@@ -98,6 +98,20 @@ async function runComprehensiveE2E() {
     studentId = loginRes.user.id;
     console.log(`✅ [POST /auth/login] Student logged in successfully`);
 
+    // Accounts created by an admin must replace the shared password before using the app.
+    if (!loginRes.user.mustChangePassword) throw new Error("New student was not asked to change their password");
+    const blocked = await fetch(`${API_BASE}/users/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+      body: JSON.stringify({ name: 'Too early' }),
+    });
+    if (blocked.status !== 403) throw new Error(`Expected 403 before password change, got ${blocked.status}`);
+    const changeRes = await fetchAPI('/auth/change-password', 'POST', {
+      currentPassword: defaultPass, newPassword: `own_${uniqueSuffix}_pass`
+    }, studentToken);
+    studentToken = changeRes.accessToken;
+    console.log(`✅ [POST /auth/change-password] Student replaced the default password`);
+
     await fetchAPI('/users/profile', 'PUT', { name: 'E2E Student Updated' }, studentToken);
     const profile = await fetchAPI('/users/me', 'GET', null, studentToken);
     if (profile.name !== 'E2E Student Updated') throw new Error("Profile update failed");
