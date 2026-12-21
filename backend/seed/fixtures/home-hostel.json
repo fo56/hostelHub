@@ -1,0 +1,2545 @@
+{
+  "source": "Exported from the \"home\" hostel (admin@home). No ids, users, password hashes or secrets.",
+  "hostel": {
+    "name": "Home",
+    "domain": "home",
+    "mealPlan": [
+      {
+        "mealName": "Breakfast",
+        "isActive": true,
+        "offDays": [],
+        "categories": [
+          {
+            "categoryName": "FRUITS",
+            "isActive": true
+          },
+          {
+            "categoryName": "SIDES",
+            "isActive": true
+          },
+          {
+            "categoryName": "MAIN_DISH",
+            "isActive": true
+          }
+        ]
+      },
+      {
+        "mealName": "Lunch",
+        "isActive": true,
+        "offDays": [],
+        "categories": [
+          {
+            "categoryName": "RAITA_AND_SALAD",
+            "isActive": true
+          },
+          {
+            "categoryName": "MAIN_SABZI",
+            "isActive": true
+          },
+          {
+            "categoryName": "SIDE_SABZI",
+            "isActive": true
+          }
+        ]
+      },
+      {
+        "mealName": "Dinner",
+        "isActive": true,
+        "offDays": [],
+        "categories": [
+          {
+            "categoryName": "MAIN_COURSE",
+            "isActive": true
+          },
+          {
+            "categoryName": "EXTRA",
+            "isActive": true
+          },
+          {
+            "categoryName": "SIDE_COURSE",
+            "isActive": true
+          },
+          {
+            "categoryName": "DESSERT",
+            "isActive": true
+          }
+        ]
+      },
+      {
+        "mealName": "Snack",
+        "isActive": true,
+        "offDays": [
+          6
+        ],
+        "categories": [
+          {
+            "categoryName": "SNACK_ITEM",
+            "isActive": true
+          },
+          {
+            "categoryName": "BEVERAGE",
+            "isActive": true
+          }
+        ]
+      }
+    ],
+    "issueCategories": [
+      {
+        "name": "Electrical",
+        "isActive": true
+      },
+      {
+        "name": "Plumbing",
+        "isActive": true
+      },
+      {
+        "name": "Carpentry",
+        "isActive": true
+      },
+      {
+        "name": "Housekeeping",
+        "isActive": true
+      }
+    ],
+    "defaultResolverNote": "Fixed the issue as requested.",
+    "menuConstraintsText": "panner on monday for dinner",
+    "menuConstraints": [
+      {
+        "action": "LIMIT",
+        "appliesTo": {
+          "tag": "Paneer"
+        },
+        "condition": {
+          "==": [
+            1,
+            1
+          ]
+        },
+        "max": 2,
+        "windowSize": 7,
+        "sourcePhrase": "Max 2 Paneer per week"
+      },
+      {
+        "action": "REQUIRE_IF",
+        "appliesTo": {
+          "tag": "Dal"
+        },
+        "condition": {
+          "==": [
+            {
+              "var": "day"
+            },
+            0
+          ]
+        },
+        "sourcePhrase": "Dal on Monday"
+      }
+    ]
+  },
+  "dishes": [
+    {
+      "name": "Apple",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Banana",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Chikoo",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Grapes",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Guava",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mango",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "INACTIVE",
+      "rejectionReason": "Deactivated by admin"
+    },
+    {
+      "name": "Melon",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Orange",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Papaya",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Pineapple",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Pomegranate",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Watermelon",
+      "mealType": "Breakfast",
+      "category": "FRUITS",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Paratha",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Besan Chilla",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bread Pakora",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 1,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Chole Bhature",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN",
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Gobi Paratha",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Idli",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Macaroni",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Masala Dosa",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Medu Vada",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Methi Paratha",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Moong Dal Chilla",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Onion Uthappam",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Paneer Paratha",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 4,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Pesarattu",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Poha",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Puri Sabzi",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rava Dosa",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Sabudana Khichdi",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Uttapam",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Vermicelli Upma",
+      "mealType": "Breakfast",
+      "category": "MAIN_DISH",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Boiled Egg",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 4,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bread",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Butter Slice",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Coconut Chutney",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Jam",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kala Chana",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mint Chutney",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mixed Sprouts",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Omelette",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 3,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Peanut Butter",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Plain Dahi",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Sambar",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Sprouts Salad",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "FIXED",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Tomato Chutney",
+      "mealType": "Breakfast",
+      "category": "SIDES",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Cham Cham",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Fruit Custard",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Gajar Ka Halwa",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Gulab Jamun",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Jalebi",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Jalebi Rabdi",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kheer",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rasgulla",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rasmalai",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 4,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rice Kheer",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 1,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Shahi Tukda",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 3,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Suji Halwa",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Vanilla Ice Cream",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 4,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY",
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Vermicelli Payasam",
+      "mealType": "Dinner",
+      "category": "DESSERT",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Butter Roti",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 1,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Fried Papad",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Garlic Chutney",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Hari Chutney",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Jeera Rice",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mixed Pickle",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Papad",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Plain Roti",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Roasted Papad",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Steamed Rice",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Tandoori Roti",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 1,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Veg Pulao",
+      "mealType": "Dinner",
+      "category": "EXTRA",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Gobi Gravy",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Baingan Masala",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bhindi Do Pyaza",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Chana Dal Lauki",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 1,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dal Bukhara",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dum Aloo",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kadhai Paneer",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kashmiri Dum Aloo",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Malai Kofta",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Matar Paneer",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Methi Matar Malai",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mix Veg",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mushroom Masala",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Navratan Korma",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Palak Paneer",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Paneer Bhurji",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 4,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Paneer Butter Masala",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Paneer Tikka Masala",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 4,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rajma Masala",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 3,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Shahi Paneer",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 4,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Soya Chaap Curry",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Veg Jalfrezi",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Veg Kolhapuri",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Veg Korma",
+      "mealType": "Dinner",
+      "category": "MAIN_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Capsicum",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Arbi Roast",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Beans Poriyal",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Beans Sabzi",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Cabbage Thoran",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Carrot Poriyal",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dry Gobi",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Gawar Phali",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Jackfruit Stir Fry",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Jeera Aloo",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kathal Ki Sabzi",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Lauki Chana Dal",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Methi Aloo",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Palak Corn",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Raw Banana Sabzi",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Soya Sabzi",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Sukhi Moong Dal",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Tinda Sabzi",
+      "mealType": "Dinner",
+      "category": "SIDE_COURSE",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Matar Gravy",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Arhar Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Besan Gatte",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Black Chana",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Chana Masala",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 3,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Chole",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dal Makhani",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dal Tadka",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kadhi Pakora",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Lobiya",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Masoor Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Matar Paneer",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 4,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mix Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 1,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Moong Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 1,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Nutrela Curry",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Panchratna Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rajma",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Salan",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Soya Chunk Curry",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Toor Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Urad Dal",
+      "mealType": "Lunch",
+      "category": "MAIN_SABZI",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "HIGH_PROTEIN"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bathua Raita",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Beetroot Salad",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Boondi Raita",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Cucumber Salad",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kachumber Salad",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Lauki Raita",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Masala Chaas",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mint Raita",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mix Veg Raita",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Onion Tomato Salad",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Pineapple Raita",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Plain Chaas",
+      "mealType": "Lunch",
+      "category": "RAITA_AND_SALAD",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Beans",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Bhujia",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Jeera",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Palak",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Baingan Bharta",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bhindi Fry",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Cabbage Peas",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Carrot Peas",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Gobi Matar",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Karela Masala",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 3,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Kundru Fry",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Lauki Sabzi",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mixed Veg Dry",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Parwal Sabzi",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Shimla Mirch Aloo",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Sukhi Arbi",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Tinda Masala",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Turai",
+      "mealType": "Lunch",
+      "category": "SIDE_SABZI",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Badam Milk",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 1,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bournvita Milk",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Coffee",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Cold Coffee",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Hot Milk",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mango Shake",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 3,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Nimbu Pani",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 2,
+      "healthScore": 3,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Rasna",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Roohafza",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "SWEET"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Salted Lassi",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 2,
+      "healthScore": 5,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Sweet Lassi",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 1,
+      "healthScore": 4,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Tea",
+      "mealType": "Snack",
+      "category": "BEVERAGE",
+      "priceScore": 1,
+      "healthScore": 3,
+      "itemClass": "FIXED",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Samosa",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Aloo Tikki",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bhel Puri",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Bread Roll",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 1,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Corn Chaat",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dahi Bhalla",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Dhokla",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "French Fries",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Fried Maggi",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 1,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Golgappa",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Grilled Sandwich",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Khandvi",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mathri",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Mirchi Bajji",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Onion Pakora",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Paneer Pakora",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 4,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "DAIRY",
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Papdi Chaat",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Pav Bhaji",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Poha Chivda",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Potato Wedges",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Vada Pav",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "FRIED"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Veg Cutlet",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 1,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    },
+    {
+      "name": "Veg Macaroni",
+      "mealType": "Snack",
+      "category": "SNACK_ITEM",
+      "priceScore": 2,
+      "healthScore": 2,
+      "itemClass": "ROTATING",
+      "tags": [
+        "VEG"
+      ],
+      "status": "ACTIVE"
+    }
+  ]
+}
