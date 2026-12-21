@@ -71,6 +71,8 @@
    ```
    *(Note: Ensure you put your valid MongoDB URI and Gemini API key here)*
 
+   **MongoDB must run as a replica set.** Admin registration creates the hostel and its first admin inside a transaction, and MongoDB only allows transactions on a replica set. MongoDB Atlas clusters are replica sets already. For a local `mongod`, start it with `--replSet rs0`, run `rs.initiate()` once in `mongosh`, and add `?replicaSet=rs0` to `MONGODB_URI`.
+
    Copy `.env.example` to `.env` in the `frontend` directory:
    ```bash
    cp frontend/.env.example frontend/.env
@@ -82,12 +84,16 @@
    VITE_APP_ENVIRONMENT=development
    ```
 
-4. **Seed the Database (Optional but Recommended):**
-   To easily generate initial admin and student accounts, you can seed the database.
+4. **Seed a Test Database (Optional but Recommended):**
+   `npm run seed` builds a separate test database with the "home" hostel: its meal plan, issue categories, menu rules and 200 dishes (from `backend/seed/fixtures/home-hostel.json`), plus an admin and five sample students.
    ```bash
    # In the backend directory
    npm run seed
    ```
+   - It writes to the database named in `MONGODB_TEST_URI` if you set it, otherwise to the cluster in `MONGODB_URI` with `_test` added to the database name (for example `hostelHub_test`). It refuses any database whose name does not end in `_test`, so your main database is never touched.
+   - Each run wipes and rebuilds that test database, so you can rerun it whenever you want a clean state.
+   - Log in as `admin@home`, or as a student (`f1.1@home`, `f1.2@home`, `f2.1@home`, `f2.2@home`, `f3.1@home`). Every account's password is `SEED_PASSWORD` if set, otherwise `password123`.
+   - To run the app against the test database, point `MONGODB_URI` at it (for example `.../hostelHub_test`).
 
 5. **Start the application:**
    In Terminal 1 (Backend):
