@@ -7,9 +7,9 @@ export function validateConstraints(
   const errors: string[] = [];
 
   const syntheticContexts = [
-    { day: 0, mealType: 'Lunch', dishTags: ['paneer', 'spicy'], weekCount: { 'paneer': 0 }, daysSinceLastServed: null, isWeekend: false },
-    { day: 3, mealType: 'Dinner', dishTags: [], weekCount: {}, daysSinceLastServed: 2, isWeekend: false },
-    { day: 6, mealType: 'Breakfast', dishTags: ['sweet'], weekCount: { 'sweet': 1 }, daysSinceLastServed: 5, isWeekend: true },
+    { day: 0, mealType: 'Lunch', dishTags: ['paneer', 'spicy'], daysSinceLastServed: null, isWeekend: false },
+    { day: 3, mealType: 'Dinner', dishTags: [], daysSinceLastServed: 2, isWeekend: false },
+    { day: 6, mealType: 'Breakfast', dishTags: ['sweet'], daysSinceLastServed: 5, isWeekend: true },
   ];
 
   for (const r of rules) {
@@ -19,6 +19,12 @@ export function validateConstraints(
 
     if (r.action === 'LIMIT' && (typeof r.max !== 'number' || r.max < 0)) {
       errors.push(`Rule "${r.sourcePhrase}" is a LIMIT rule but has an invalid or missing 'max' value.`);
+    }
+
+    // The solver places a whole week at once, so there is no "count so far
+    // this week" to give a rule. Use a LIMIT rule to cap counts instead.
+    if (r.condition && JSON.stringify(r.condition).includes('weekCount')) {
+      errors.push(`Rule "${r.sourcePhrase}" uses weekCount, which is not supported. Use a LIMIT rule to cap how often a dish appears.`);
     }
 
     // Dry run the jsonLogic
