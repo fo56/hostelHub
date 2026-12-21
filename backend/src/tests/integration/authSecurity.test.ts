@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../../app';
 import { resetRateLimits } from '../../middlewares/rateLimit.middleware';
+import bcrypt from 'bcrypt';
 import { User } from '../../models/User';
 import {
   startDatabase, stopDatabase, clearDatabase, seedTwoHostels, bearer,
@@ -173,5 +174,31 @@ describe('deactivating a user', () => {
 
     const refresh = await request(app).post('/api/auth/refresh').send({ refreshToken });
     expect(refresh.status).toBe(401);
+  });
+});
+
+describe('first-login password change, end to end', () => {
+  it('a student on the shared default cannot use the app until they change it', async () => {
+    await User.updateOne({ _id: a.student.id }, { passwordHash: await bcrypt.hash('welcome-to-hostel', 4) });
+
+    const login = await request(app)
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', freshIp())
+      .send({ username: a.student.username, password: 'welcome-to-hostel' });
+    expect(login.status).toBe(200);
+    const token = login.body.accessToken;
+
+    const blocked = await request(app).get('/api/student/votes').set('Authorization', `Bearer ${token}`);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.code).toBe('PASSWORD_CHANGE_REQUIRED');
+
+    const changed = await request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'welcome-to-hostel', newPassword: 'my-own-secret-pw' });
+    expect(changed.status).toBe(200);
+
+    const allowed = await request(app).get('/api/student/votes').set('Authorization', `Bearer ${changed.body.accessToken}`);
+    expect(allowed.status).toBe(200);
   });
 });
