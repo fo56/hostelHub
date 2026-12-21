@@ -5,12 +5,14 @@ import { useApi } from '../../hooks/useApi'
 import { useAuth } from '../../hooks/useAuth'
 import { Modal } from '../ui/modal'
 import { Input } from '../ui/input'
+import { authService } from '../../services/auth.service'
 
 export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { request } = useApi()
   const { user, updateUser } = useAuth()
   const [name, setName] = useState(user?.name || '')
   const [email, setEmail] = useState(user?.email || '')
+  const [currentPassword, setCurrentPassword] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -23,19 +25,31 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
         toast.error('Passwords do not match')
         return
       }
+      if (password && !currentPassword) {
+        toast.error('Enter your current password to set a new one')
+        return
+      }
       
       setLoading(true)
       const updates: any = {}
       if (name !== user?.name) updates.name = name
       if (email !== user?.email) updates.email = email
-      if (password) updates.password = password
+      if (password) {
+        updates.password = password
+        updates.currentPassword = currentPassword
+      }
       
       if (Object.keys(updates).length === 0) {
         toast('No changes to save')
         return
       }
 
-      await request('/users/profile', 'PUT', updates)
+      const result: any = await request('/users/profile', 'PUT', updates)
+
+      // Changing the password signs out other devices; keep this one signed in.
+      if (result?.tokens?.accessToken && result?.tokens?.refreshToken) {
+        authService.setTokens(result.tokens)
+      }
       
       const newCtx: any = {}
       if (updates.name !== undefined) newCtx.name = updates.name
@@ -89,6 +103,17 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
             placeholder="Leave blank to keep same"
           />
         </div>
+        {password && (
+          <div>
+            <label className="block text-caption text-(--color-muted) mb-1">Current Password</label>
+            <Input 
+              type="password" 
+              value={currentPassword}
+              onChange={e => setCurrentPassword(e.target.value)}
+              placeholder="Your current password"
+            />
+          </div>
+        )}
         {password && (
           <div>
             <label className="block text-caption text-(--color-muted) mb-1">Confirm New Password</label>

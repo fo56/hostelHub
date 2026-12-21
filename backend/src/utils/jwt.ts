@@ -34,7 +34,9 @@ export const generateAccessToken = (payload: JWTPayload): string => {
 
 export const generateRefreshToken = async (userId: string): Promise<string> => {
   // Generate the plain JWT
-  const token = jwt.sign({ userId }, getSecretKey(), { expiresIn: REFRESH_TOKEN_EXPIRY });
+  // jwtid makes every token unique, even two issued to the same user in the same second
+  // (otherwise the second insert hits the unique index on the token hash).
+  const token = jwt.sign({ userId }, getSecretKey(), { expiresIn: REFRESH_TOKEN_EXPIRY, jwtid: crypto.randomUUID() });
   
   // Hash the JWT for database storage
   const hashedToken = hashToken(token);

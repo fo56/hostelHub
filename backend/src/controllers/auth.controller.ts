@@ -98,6 +98,9 @@ export const registerAdmin = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+// A valid bcrypt hash of a random string, used to equalise login timing.
+const DUMMY_PASSWORD_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.4Z8Sc3H0j5vKH1kVnQ7mFfRrq6Yy';
+
 // UNIFIED LOGIN (Email & Password)
 export const login = async (req: Request, res: Response): Promise<void> => {
     const { username, password } = req.body;
@@ -109,18 +112,23 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     const user = await User.findOne({ username: username.toLowerCase() });
     if (!user) {
+      // Spend the same time as a real password check so response timing
+      // doesn't reveal whether the username exists.
+      await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+      res.status(401).json({ message: 'Invalid username or password' });
+      return;
+    }
+
+    // Check the password first, so the "deactivated" message can't be used to
+    // discover which usernames exist without knowing the password.
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash || '');
+    if (!isPasswordValid) {
       res.status(401).json({ message: 'Invalid username or password' });
       return;
     }
 
     if (user.isActive === false) {
       res.status(403).json({ message: 'Your account has been deactivated. Please contact your admin.' });
-      return;
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash || '');
-    if (!isPasswordValid) {
-      res.status(401).json({ message: 'Invalid username or password' });
       return;
     }
 
