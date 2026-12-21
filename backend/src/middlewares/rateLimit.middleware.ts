@@ -1,8 +1,22 @@
 import { Request } from 'express';
-import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator, MemoryStore } from 'express-rate-limit';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
+
+// One in-memory store per limiter. Fine for a single server process; switch to a
+// shared store (e.g. rate-limit-mongo or Redis) if you run several instances.
+const stores: MemoryStore[] = [];
+const store = () => {
+  const s = new MemoryStore();
+  stores.push(s);
+  return s;
+};
+
+/** Clears every counter. Used by tests so one test's attempts don't affect the next. */
+export const resetRateLimits = async () => {
+  await Promise.all(stores.map((s) => s.resetAll()));
+};
 
 const tooMany = (message: string) => ({ message });
 
@@ -21,6 +35,7 @@ export const loginUsernameLimiter = rateLimit({
   limit: 5,
   keyGenerator: usernameKey,
   skipSuccessfulRequests: true,
+  store: store(),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany('Too many failed login attempts for this account. Please try again in 15 minutes.'),
@@ -32,6 +47,7 @@ export const loginIpLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES,
   limit: 100,
   keyGenerator: ipKey,
+  store: store(),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany('Too many login attempts from this network. Please try again later.'),
@@ -41,6 +57,7 @@ export const refreshIpLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES,
   limit: 300,
   keyGenerator: ipKey,
+  store: store(),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany('Too many requests. Please try again later.'),
@@ -51,6 +68,7 @@ export const registerIpLimiter = rateLimit({
   windowMs: ONE_HOUR,
   limit: 5,
   keyGenerator: ipKey,
+  store: store(),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: tooMany('Too many registration attempts. Please try again later.'),

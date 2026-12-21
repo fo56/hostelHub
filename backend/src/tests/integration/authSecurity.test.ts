@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../../app';
+import { resetRateLimits } from '../../middlewares/rateLimit.middleware';
 import { User } from '../../models/User';
 import {
   startDatabase, stopDatabase, clearDatabase, seedTwoHostels, bearer,
@@ -13,6 +14,7 @@ beforeAll(startDatabase, 120_000);
 afterAll(stopDatabase);
 beforeEach(async () => {
   await clearDatabase();
+  await resetRateLimits();
   ({ a } = await seedTwoHostels());
 });
 
