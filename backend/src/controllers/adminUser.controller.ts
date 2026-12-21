@@ -9,11 +9,12 @@ import { Issue } from '../models/Issue';
 import { RefreshToken } from '../models/RefreshToken';
 import { Dish } from '../models/Dish';
 import { asyncHandler } from '../utils/asyncHandler';
+import { FALLBACK_DEFAULT_PASSWORD } from '../services/password.service';
 
-// generate simple password
-const generatePassword = (): string => {
-  return 'abcdefgh'; // 8 char hex
-};
+// NOTE: Returns the shared fallback, not a random password. Onboarding relies
+// on everyone starting with a known password; security comes from the forced
+// change on first login (User.mustChangePassword), not from this value.
+const generatePassword = (): string => FALLBACK_DEFAULT_PASSWORD;
 
 // Create User (Student/Worker)
 export const createUser = async (req: Request, res: Response) => {
@@ -74,7 +75,9 @@ export const createUser = async (req: Request, res: Response) => {
       role,
       roomNo,
       permissions: role === 'ADMIN' ? permissions : [],
-      passwordHash
+      passwordHash,
+      // The admin knows this password, so the owner must replace it on first login.
+      mustChangePassword: true
     });
 
     await newUser.save();
@@ -155,7 +158,9 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
         role: role || 'STUDENT',
         roomNo,
         permissions: role === 'ADMIN' ? permissions : [],
-        passwordHash
+        passwordHash,
+        // The admin knows this password, so the owner must replace it on first login.
+        mustChangePassword: true
       });
 
       await newUser.save();

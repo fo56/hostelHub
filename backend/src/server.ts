@@ -55,7 +55,9 @@ app.get('/', (_, res) => res.status(200).json({ message: 'Server Running' }));
 app.use('/api/auth', authRoutes);
 
 // Shared Protected Routes
-app.use('/api/users', verifyToken, userRoutes);
+// user.routes applies its own token guard per route, because /me must stay
+// reachable while a first-login password change is pending.
+app.use('/api/users', userRoutes);
 app.use('/api/issues', verifyToken, issueRoutes);
 app.use('/api/dishes', verifyToken, dishRoutes);
 app.use('/api/reviews', verifyToken, mealReviewRoutes);

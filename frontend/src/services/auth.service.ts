@@ -91,6 +91,9 @@ export interface UserData {
   role: 'ADMIN' | 'STUDENT';
   hostelId?: string;
   isPrimaryAdmin?: boolean;
+  // True while the account still uses an admin-issued password; the app shows
+  // only the change-password screen until it is false.
+  mustChangePassword?: boolean;
 }
 
 export interface LoginResponse {
@@ -189,6 +192,34 @@ class AuthService {
     } finally {
       this.clearTokens();
     }
+  }
+
+  // CHANGE PASSWORD
+  // Also used for the forced first-login change. The server answers with fresh
+  // tokens (all older sessions are revoked), so we store them here.
+  async changePassword(currentPassword: string, newPassword: string): Promise<UserData> {
+    const send = () => fetch(`${API_URL}/change-password`, {
+      method: 'POST',
+      headers: this.getAuthHeader(),
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+
+    let response = await send();
+    // The access token lasts 15 minutes and a user may sit on the forced
+    // screen longer than that. A wrong current password is a 400, so 401 here
+    // always means the token expired: refresh once and retry.
+    if (response.status === 401 && this.getRefreshToken()) {
+      await this.refreshToken();
+      response = await send();
+    }
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.message || 'Could not change password');
+    }
+
+    this.setTokens({ accessToken: result.accessToken, refreshToken: result.refreshToken });
+    return result.user;
   }
 
   // GET CURRENT USER

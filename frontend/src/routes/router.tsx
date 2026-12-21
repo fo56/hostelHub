@@ -19,6 +19,7 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
 
 // App Layout (Keep synchronous)
 import AppLayout from '../components/common/AppLayout'
+import ForcePasswordChange from '../components/common/ForcePasswordChange'
 
 // Lazy Load Pages
 const Login = lazy(() => import('../pages/Login'))
@@ -65,6 +66,12 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode,
     return <Navigate to="/login" state={{ from: location }} replace />
   }
   
+  // Replaces the whole protected area (including the top bar) so there is no
+  // way around it in the UI; the backend blocks the API until it is done.
+  if (user.mustChangePassword) {
+    return <ForcePasswordChange />
+  }
+
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return <Navigate to={`/${user.role}/dashboard`} replace />
   }

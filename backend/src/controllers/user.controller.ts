@@ -1,7 +1,8 @@
 // controllers/user.controller.ts
 import { Request, Response } from 'express';
 import { User } from '../models/User';
-import bcrypt from 'bcrypt';
+import { Hostel } from '../models/Hostel';
+import { validateNewPassword, applyNewPassword } from '../services/password.service';
 
 export const getMe = async (req: Request, res: Response) => {
     const userPayload = req.user as any;
@@ -20,7 +21,8 @@ export const getMe = async (req: Request, res: Response) => {
       username: dbUser.username ?? null,
       roomNo: dbUser.roomNo ?? null,
       isPrimaryAdmin: dbUser.isPrimaryAdmin,
-      permissions: dbUser.permissions
+      permissions: dbUser.permissions,
+      mustChangePassword: dbUser.mustChangePassword === true
     });
 };
 
@@ -60,11 +62,15 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
     }
 
     if (password) {
-      if (password.length < 8) {
-        res.status(400).json({ message: 'Password must be at least 8 characters' });
+      // Same rules as /api/auth/change-password, so the profile form cannot be
+      // used to switch back to the shared default.
+      const hostel = await Hostel.findById(dbUser.hostelId).select('defaultPassword');
+      const error = await validateNewPassword(password, hostel?.defaultPassword, dbUser.passwordHash);
+      if (error) {
+        res.status(400).json({ message: error });
         return;
       }
-      dbUser.passwordHash = await bcrypt.hash(password, 10);
+      await applyNewPassword(dbUser, password);
     }
 
     await dbUser.save();
