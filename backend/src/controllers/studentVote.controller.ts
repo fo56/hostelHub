@@ -118,7 +118,7 @@ export const saveStudentVotes = async (req: Request, res: Response) => {
       const BuilderService = require('../services/menuBuilder.service');
       
       await ComputationService.computeMenuRecommendations(hostelId.toString());
-      await BuilderService.buildMessMenu(hostelId.toString(), true, 'AUTO');
+      await BuilderService.buildMessMenu(hostelId.toString(), 'Standard', 'AUTO');
       await StudentVote.updateMany({ hostelId }, { wantsNewMenu: false });
     }
 

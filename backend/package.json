@@ -10,7 +10,8 @@
     "dev": "nodemon",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "migrate:published-menus": "ts-node -T src/migrations/archiveDuplicatePublishedMenus.ts"
   },
   "dependencies": {
     "@google/genai": "^2.22.0",
