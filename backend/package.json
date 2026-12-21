@@ -11,7 +11,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "migrate:published-menus": "ts-node -T src/migrations/archiveDuplicatePublishedMenus.ts"
+    "migrate:published-menus": "ts-node -T src/migrations/archiveDuplicatePublishedMenus.ts",
+    "seed": "ts-node -T seed/seedTestDb.ts"
   },
   "dependencies": {
     "@google/genai": "^2.22.0",
