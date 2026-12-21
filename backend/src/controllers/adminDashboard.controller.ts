@@ -26,7 +26,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
 
     // 2. Fetch Recent Activity Logs for this hostel directly via denormalized hostelId
     const recentActivity = await ActivityLog.find({ hostelId })
-      .sort({ timestamp: -1 })
+      .sort({ createdAt: -1 })
       .limit(15)
       .populate('userId', 'username role')
       .lean();
