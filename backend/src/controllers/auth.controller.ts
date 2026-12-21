@@ -5,7 +5,8 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { User } from '../models/User';
 import { Hostel } from '../models/Hostel';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken, refreshAccessToken, revokeRefreshToken } from '../utils/jwt';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken, refreshAccessToken, revokeRefreshToken, revokeAllRefreshTokens } from '../utils/jwt';
+import { isSharedDefaultPassword, validateNewPassword, applyNewPassword } from '../services/password.service';
 
 // ADMIN REGISTRATION
 export const registerAdmin = async (req: Request, res: Response): Promise<void> => {
@@ -97,6 +98,9 @@ export const registerAdmin = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+// A valid bcrypt hash of a random string, used to equalise login timing.
+const DUMMY_PASSWORD_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.4Z8Sc3H0j5vKH1kVnQ7mFfRrq6Yy';
+
 // UNIFIED LOGIN (Email & Password)
 export const login = async (req: Request, res: Response): Promise<void> => {
     const { username, password } = req.body;
@@ -108,6 +112,17 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     const user = await User.findOne({ username: username.toLowerCase() });
     if (!user) {
+      // Spend the same time as a real password check so response timing
+      // doesn't reveal whether the username exists.
+      await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+      res.status(401).json({ message: 'Invalid username or password' });
+      return;
+    }
+
+    // Check the password first, so the "deactivated" message can't be used to
+    // discover which usernames exist without knowing the password.
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash || '');
+    if (!isPasswordValid) {
       res.status(401).json({ message: 'Invalid username or password' });
       return;
     }
@@ -117,23 +132,29 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash || '');
-    if (!isPasswordValid) {
-      res.status(401).json({ message: 'Invalid username or password' });
-      return;
+    // Accounts created before mustChangePassword existed have no flag. We only
+    // see the plaintext here, so this is where we catch anyone still on the
+    // shared default and hold them until they change it.
+    if (!user.mustChangePassword) {
+      const hostel = await Hostel.findById(user.hostelId).select('defaultPassword');
+      if (isSharedDefaultPassword(password, hostel?.defaultPassword)) {
+        user.mustChangePassword = true;
+        await user.save();
+      }
     }
 
     const accessToken = generateAccessToken({
       userId: user._id.toString(),
       username: user.username,
       role: user.role,
-      hostelId: user.hostelId.toString()
+      hostelId: user.hostelId.toString(),
+      mustChangePassword: user.mustChangePassword === true
     });
     const refreshToken = await generateRefreshToken(user._id.toString());
 
     res.status(200).json({
       message: 'Login successful',
-      user: { id: user._id, name: user.name, username: user.username, email: user.email, role: user.role, isPrimaryAdmin: user.isPrimaryAdmin, permissions: user.permissions },
+      user: { id: user._id, name: user.name, username: user.username, email: user.email, role: user.role, isPrimaryAdmin: user.isPrimaryAdmin, permissions: user.permissions, mustChangePassword: user.mustChangePassword === true },
       accessToken,
       refreshToken
     });
@@ -170,4 +191,62 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
       await revokeRefreshToken(refreshToken);
     }
     res.json({ message: 'Logged out successfully' });
+};
+
+/**
+ * Change the signed-in user's password.
+ *
+ * Body: { currentPassword, newPassword }.
+ * Returns: { message, user, accessToken, refreshToken } with the new tokens
+ *   carrying mustChangePassword=false, so the client is released immediately.
+ * Side effects: saves the user, and revokes every existing refresh token for
+ *   the user (signs out other devices that knew the old password).
+ */
+// Change own password; the only route that clears the first-login password requirement.
+export const changePassword = async (req: Request, res: Response): Promise<void> => {
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || !newPassword) {
+      res.status(400).json({ message: 'Current password and new password are required' });
+      return;
+    }
+
+    const user = await User.findById(req.user?._id);
+    if (!user || user.isActive === false) {
+      res.status(401).json({ message: 'User not found or inactive' });
+      return;
+    }
+
+    // 400, not 401: the client treats 401 as an expired session and refreshes.
+    if (!(await bcrypt.compare(currentPassword, user.passwordHash || ''))) {
+      res.status(400).json({ message: 'Current password is incorrect' });
+      return;
+    }
+
+    const hostel = await Hostel.findById(user.hostelId).select('defaultPassword');
+    const error = await validateNewPassword(newPassword, hostel?.defaultPassword, user.passwordHash);
+    if (error) {
+      res.status(400).json({ message: error });
+      return;
+    }
+
+    await applyNewPassword(user, newPassword);
+    await user.save();
+
+    await revokeAllRefreshTokens(user._id.toString());
+    const accessToken = generateAccessToken({
+      userId: user._id.toString(),
+      username: user.username,
+      role: user.role,
+      hostelId: user.hostelId.toString(),
+      mustChangePassword: false
+    });
+    const refreshToken = await generateRefreshToken(user._id.toString());
+
+    res.status(200).json({
+      message: 'Password changed successfully',
+      user: { id: user._id, name: user.name, username: user.username, email: user.email, role: user.role, isPrimaryAdmin: user.isPrimaryAdmin, permissions: user.permissions, mustChangePassword: false },
+      accessToken,
+      refreshToken
+    });
 };

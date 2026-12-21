@@ -24,6 +24,8 @@ export interface JWTPayload {
   username: string;
   role: string;
   hostelId: string;
+  // Cached from User.mustChangePassword; verifyToken blocks most routes while true.
+  mustChangePassword?: boolean;
 }
 
 export const generateAccessToken = (payload: JWTPayload): string => {
@@ -32,7 +34,9 @@ export const generateAccessToken = (payload: JWTPayload): string => {
 
 export const generateRefreshToken = async (userId: string): Promise<string> => {
   // Generate the plain JWT
-  const token = jwt.sign({ userId }, getSecretKey(), { expiresIn: REFRESH_TOKEN_EXPIRY });
+  // jwtid makes every token unique, even two issued to the same user in the same second
+  // (otherwise the second insert hits the unique index on the token hash).
+  const token = jwt.sign({ userId }, getSecretKey(), { expiresIn: REFRESH_TOKEN_EXPIRY, jwtid: crypto.randomUUID() });
   
   // Hash the JWT for database storage
   const hashedToken = hashToken(token);
@@ -102,7 +106,8 @@ export const refreshAccessToken = async (userId: string): Promise<{ accessToken:
     userId: user._id.toString(),
     username: user.username,
     role: user.role,
-    hostelId: user.hostelId.toString()
+    hostelId: user.hostelId.toString(),
+    mustChangePassword: user.mustChangePassword === true
   };
   
   const accessToken = generateAccessToken(payload);
@@ -112,6 +117,15 @@ export const refreshAccessToken = async (userId: string): Promise<{ accessToken:
   const refreshToken = await generateRefreshToken(userId);
   
   return { accessToken, refreshToken };
+};
+
+/**
+ * Revoke every refresh token a user holds, signing out all their devices.
+ * Used after a password change so a session opened with the old password
+ * cannot keep refreshing.
+ */
+export const revokeAllRefreshTokens = async (userId: string): Promise<void> => {
+  await RefreshToken.deleteMany({ userId });
 };
 
 export const revokeRefreshToken = async (token: string): Promise<void> => {

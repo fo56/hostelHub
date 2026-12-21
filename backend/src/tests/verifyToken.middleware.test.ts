@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
-import { verifyToken } from '../middlewares/verifyToken.middleware';
+import { verifyToken, verifyTokenAllowPasswordChange, PASSWORD_CHANGE_REQUIRED } from '../middlewares/verifyToken.middleware';
 import jwt from 'jsonwebtoken';
 
 vi.mock('jsonwebtoken');
@@ -69,6 +69,50 @@ describe('VerifyToken Middleware', () => {
     expect(req.user?._id).toBe('user123');
     expect(req.user?.role).toBe('STUDENT');
     expect(req.user?.hostelId).toBe('hostel123');
+    expect(next).toHaveBeenCalled();
+  });
+});
+
+describe('VerifyToken Middleware - pending password change', () => {
+  const makeRes = () => ({ status: vi.fn().mockReturnThis(), json: vi.fn() }) as unknown as Response;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.JWT_SECRET = 'test-secret';
+    vi.mocked(jwt.verify).mockReturnValue({
+      userId: 'user123', role: 'STUDENT', hostelId: 'hostel123', mustChangePassword: true
+    } as any);
+  });
+
+  it('blocks ordinary routes with 403 PASSWORD_CHANGE_REQUIRED', () => {
+    const req = { headers: { authorization: 'Bearer t' } } as Request;
+    const res = makeRes();
+    const next = vi.fn();
+
+    verifyToken(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: PASSWORD_CHANGE_REQUIRED }));
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('lets the change-password routes through', () => {
+    const req = { headers: { authorization: 'Bearer t' } } as Request;
+    const next = vi.fn();
+
+    verifyTokenAllowPasswordChange(req, makeRes(), next);
+
+    expect(next).toHaveBeenCalled();
+    expect(req.user?.mustChangePassword).toBe(true);
+  });
+
+  it('treats tokens issued before the flag existed as not pending', () => {
+    vi.mocked(jwt.verify).mockReturnValue({ userId: 'u', role: 'STUDENT', hostelId: 'h' } as any);
+    const req = { headers: { authorization: 'Bearer t' } } as Request;
+    const next = vi.fn();
+
+    verifyToken(req, makeRes(), next);
+
     expect(next).toHaveBeenCalled();
   });
 });

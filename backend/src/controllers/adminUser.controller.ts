@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import bcrypt from 'bcrypt';
 import { User } from '../models/User';
 import { ActivityLog } from '../models/ActivityLog';
 import { Hostel } from '../models/Hostel';
@@ -10,9 +12,39 @@ import { RefreshToken } from '../models/RefreshToken';
 import { Dish } from '../models/Dish';
 import { asyncHandler } from '../utils/asyncHandler';
 
-// generate simple password
-const generatePassword = (): string => {
-  return 'abcdefgh'; // 8 char hex
+const ALL_PERMISSIONS = ['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'] as const;
+type Permission = (typeof ALL_PERMISSIONS)[number];
+
+const NO_DEFAULT_PASSWORD_MESSAGE =
+  'Set a default student password in Settings before adding users without a password.';
+
+// The permissions an admin actually holds. The primary admin implicitly holds all of them.
+const effectivePermissions = (admin: { isPrimaryAdmin?: boolean | null; permissions?: string[] | null }): Permission[] =>
+  admin.isPrimaryAdmin ? [...ALL_PERMISSIONS] : ((admin.permissions || []) as Permission[]);
+
+/**
+ * Validates a requested permission list for a new or edited admin.
+ * Returns the cleaned list, or an error message when the request is not allowed.
+ * An admin can only hand out permissions they hold themselves.
+ */
+const validateGrantedPermissions = (
+  requested: unknown,
+  grantor: { isPrimaryAdmin?: boolean | null; permissions?: string[] | null }
+): { permissions: Permission[] } | { error: string } => {
+  if (requested === undefined || requested === null) return { permissions: [] };
+  if (!Array.isArray(requested) || requested.some((p) => typeof p !== 'string')) {
+    return { error: 'Permissions must be a list of permission names' };
+  }
+  const unknown = requested.filter((p) => !(ALL_PERMISSIONS as readonly string[]).includes(p));
+  if (unknown.length) {
+    return { error: `Unknown permission: ${unknown.join(', ')}` };
+  }
+  const held = effectivePermissions(grantor);
+  const notHeld = requested.filter((p) => !held.includes(p as Permission));
+  if (notHeld.length) {
+    return { error: `You cannot grant a permission you do not have: ${notHeld.join(', ')}` };
+  }
+  return { permissions: [...new Set(requested as Permission[])] };
 };
 
 // Create User (Student/Worker)
@@ -58,13 +90,26 @@ export const createUser = async (req: Request, res: Response) => {
       }
     }
 
+    if (role !== 'STUDENT' && role !== 'ADMIN') {
+      return res.status(400).json({ message: 'Role must be STUDENT or ADMIN' });
+    }
+
+    let grantedPermissions: Permission[] = [];
+    if (role === 'ADMIN') {
+      const result = validateGrantedPermissions(permissions, admin);
+      if ('error' in result) return res.status(403).json({ message: result.error });
+      grantedPermissions = result.permissions;
+    }
+
     const existingUser = await User.findOne({ username });
     if (existingUser) {
       return res.status(409).json({ message: 'Generated username already exists' });
     }
 
-    const rawPassword = password || generatePassword();
-    const bcrypt = require('bcrypt');
+    const rawPassword = password || hostel.defaultPassword;
+    if (!rawPassword) {
+      return res.status(400).json({ message: NO_DEFAULT_PASSWORD_MESSAGE });
+    }
     const passwordHash = await bcrypt.hash(rawPassword, 10);
 
     const newUser = new User({
@@ -73,8 +118,10 @@ export const createUser = async (req: Request, res: Response) => {
       username,
       role,
       roomNo,
-      permissions: role === 'ADMIN' ? permissions : [],
-      passwordHash
+      permissions: grantedPermissions,
+      passwordHash,
+      // The admin knows this password, so the owner must replace it on first login.
+      mustChangePassword: true
     });
 
     await newUser.save();
@@ -116,8 +163,21 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
       return res.status(500).json({ message: 'Hostel information not found' });
     }
 
+    // Refuse the whole import up front if any row would end up with no password,
+    // rather than creating some accounts and silently skipping others.
+    if (!hostel.defaultPassword && users.some((u: any) => !u?.password)) {
+      return res.status(400).json({ message: NO_DEFAULT_PASSWORD_MESSAGE });
+    }
+
+    // Validate admin rows' permissions up front too, so nothing is created if one row is invalid.
+    for (const u of users) {
+      if (u?.role === 'ADMIN') {
+        const result = validateGrantedPermissions(u.permissions, admin);
+        if ('error' in result) return res.status(403).json({ message: result.error });
+      }
+    }
+
     const createdUsers = [];
-    const bcrypt = require('bcrypt');
 
     for (const u of users) {
       let { username, password, name, role, roomNo, permissions } = u;
@@ -145,17 +205,22 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
       const existingUser = await User.findOne({ username });
       if (existingUser) continue; // skip duplicates
 
-      const rawPassword = password || hostel.defaultPassword || generatePassword();
+      const rawPassword = password || hostel.defaultPassword;
       const passwordHash = await bcrypt.hash(rawPassword, 10);
+
+      const grantedPermissions =
+        role === 'ADMIN' ? (validateGrantedPermissions(permissions, admin) as { permissions: Permission[] }).permissions : [];
 
       const newUser = new User({
         hostelId: admin.hostelId,
         name,
         username,
-        role: role || 'STUDENT',
+        role: role === 'ADMIN' ? 'ADMIN' : 'STUDENT',
         roomNo,
-        permissions: role === 'ADMIN' ? permissions : [],
-        passwordHash
+        permissions: grantedPermissions,
+        passwordHash,
+        // The admin knows this password, so the owner must replace it on first login.
+        mustChangePassword: true
       });
 
       await newUser.save();
@@ -256,6 +321,9 @@ export const deactivateUser = async (req: Request, res: Response) => {
     user.isActive = false;
     await user.save();
 
+    // End their sessions: refresh tokens can no longer be exchanged for access tokens.
+    await RefreshToken.deleteMany({ userId: user._id });
+
     await ActivityLog.create({
       hostelId: admin.hostelId,
       userId: adminId,
@@ -324,18 +392,68 @@ export const deleteUser = async (req: Request, res: Response) => {
 // TOKEN REGENERATION ROUTES DELETED
 
 export const updateUser = asyncHandler(async (req: Request, res: Response) => {
-    const id = req.params.userId || req.params.id;
+    const adminId = req.user?._id;
+    const id = req.params.userId;
     const { name, roomNo, permissions } = req.body;
-    const userToUpdate = await User.findById(id);
+
+    const admin = await User.findById(adminId);
+    if (!admin || admin.role !== 'ADMIN' || !admin.isActive) {
+      return res.status(403).json({ message: 'Only admins can update users' });
+    }
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Scoped to the admin's own hostel: users of other hostels look like they don't exist.
+    const userToUpdate = await User.findOne({ _id: id, hostelId: admin.hostelId });
     if (!userToUpdate) return res.status(404).json({ message: 'User not found' });
 
+    const isSelf = userToUpdate._id.equals(admin._id);
+
+    // Only the primary admin may edit other admin accounts (rename, demote, change access).
+    if (userToUpdate.role === 'ADMIN' && !isSelf && !admin.isPrimaryAdmin) {
+      return res.status(403).json({ message: 'Only the primary admin can edit other admins' });
+    }
+
+    let permissionsChanged = false;
+    if (permissions !== undefined) {
+      if (isSelf) {
+        return res.status(403).json({ message: 'You cannot change your own permissions' });
+      }
+      if (!admin.isPrimaryAdmin) {
+        return res.status(403).json({ message: 'Only the primary admin can change permissions' });
+      }
+      if (userToUpdate.role !== 'ADMIN') {
+        return res.status(400).json({ message: 'Only admins have permissions' });
+      }
+      const result = validateGrantedPermissions(permissions, admin);
+      if ('error' in result) return res.status(400).json({ message: result.error });
+
+      const before = [...(userToUpdate.permissions || [])].sort().join(',');
+      const after = [...result.permissions].sort().join(',');
+      permissionsChanged = before !== after;
+      userToUpdate.permissions = result.permissions;
+    }
+
     if (name !== undefined) userToUpdate.name = name;
-    if (permissions !== undefined) userToUpdate.permissions = permissions;
-    
+
     if (roomNo !== undefined && userToUpdate.role === 'STUDENT') {
         userToUpdate.roomNo = roomNo;
     }
 
     await userToUpdate.save();
-    return res.status(200).json({ user: userToUpdate });
+
+    if (permissionsChanged) {
+      // Make the admin sign in again so their new permissions apply everywhere.
+      await RefreshToken.deleteMany({ userId: userToUpdate._id });
+      await ActivityLog.create({
+        hostelId: admin.hostelId,
+        userId: adminId,
+        action: `Changed permissions of ${userToUpdate.name || userToUpdate.username} (${userToUpdate.username}) to ${userToUpdate.permissions.join(', ') || 'none'}`,
+      });
+    }
+
+    const { passwordHash, ...safeUser } = userToUpdate.toObject();
+    return res.status(200).json({ user: safeUser });
 });

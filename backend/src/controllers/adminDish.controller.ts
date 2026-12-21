@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { Request, Response } from 'express';
 import { Dish } from '../models/Dish';
 import { ActivityLog } from '../models/ActivityLog';
@@ -113,10 +114,31 @@ export const deleteDish = async (req: Request, res: Response) => {
 
     return res.status(200).json({ message: 'Dish deleted successfully' });
 };
+const DISH_STATUSES = ['UNDER_REVIEW', 'ACTIVE', 'INACTIVE'];
+
 export const toggleDishStatus = async (req: Request, res: Response) => {
     const { id } = req.params;
     const { status, note } = req.body;
-    const dish = await Dish.findByIdAndUpdate(id, { status, rejectionReason: note || '' }, { new: true });
+    const hostelId = req.user?.hostelId;
+
+    if (!hostelId) return res.status(400).json({ message: 'User context missing' });
+
+    if (typeof status !== 'string' || !DISH_STATUSES.includes(status)) {
+        return res.status(400).json({ message: `Status must be one of ${DISH_STATUSES.join(', ')}` });
+    }
+    if (note !== undefined && note !== null && typeof note !== 'string') {
+        return res.status(400).json({ message: 'Note must be text' });
+    }
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(404).json({ message: 'Dish not found' });
+    }
+
+    // Scoped to the admin's hostel: another hostel's dish looks like it doesn't exist.
+    const dish = await Dish.findOneAndUpdate(
+        { _id: id, hostelId },
+        { status, rejectionReason: note || '' },
+        { new: true, runValidators: true }
+    );
     if (!dish) return res.status(404).json({ message: 'Dish not found' });
     return res.status(200).json(dish);
 };

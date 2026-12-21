@@ -8,6 +8,8 @@ declare global {
         email?: string;
         role: 'STUDENT' | 'ADMIN';
         hostelId: string | Types.ObjectId;
+        // Copied from the access token; see verifyToken.middleware.
+        mustChangePassword?: boolean;
       };
     }
   }

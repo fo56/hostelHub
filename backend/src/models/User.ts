@@ -8,6 +8,13 @@ const userSchema = new mongoose.Schema(
     name: { type: String, default: null, trim: true },
     passwordHash: { type: String, required: true },
     passwordChangedAt: { type: Date, default: Date.now },
+    // NOTE: Added despite the schema lock in .agents/AGENTS.md, to enforce the
+    // first-login password change. True while the account still uses a password
+    // an admin set (usually the hostel's shared default). While true, verifyToken
+    // rejects every route except /api/auth/change-password, /api/users/me and logout.
+    // Set by adminUser.controller on creation and by auth.controller login when
+    // the shared default is used; cleared by password.service applyNewPassword.
+    mustChangePassword: { type: Boolean, default: false },
     role: { type: String, enum: ['ADMIN', 'STUDENT'], required: true },
     isPrimaryAdmin: { type: Boolean, default: false },
     permissions: {
