@@ -1,3 +1,4 @@
+import { AuthRejectedError, isAuthRejection } from '../lib/authErrors';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 const API_URL = `${API_BASE_URL}/auth`;
 
@@ -154,9 +155,10 @@ class AuthService {
   async refreshToken(): Promise<TokenResponse> {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
-      throw new Error('No refresh token found');
+      throw new AuthRejectedError('No refresh token found');
     }
 
+    // A network failure rejects here and keeps the tokens: the session may be fine.
     const response = await fetch(`${API_URL}/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -164,9 +166,17 @@ class AuthService {
     });
 
     if (!response.ok) {
-      this.logout();
-      const error = await response.json();
-      throw new Error(error.message || error.error || 'Token refresh failed');
+      const error = await response.json().catch(() => ({}));
+      const message = error.message || error.error || 'Token refresh failed';
+      // Only sign out when the server refused the token. A 5xx (for example
+      // while the backend is waking up) leaves the session in place.
+      if (isAuthRejection({ status: response.status })) {
+        this.clearTokens();
+        throw new AuthRejectedError(message);
+      }
+      const unavailable: Error & { status?: number } = new Error(message);
+      unavailable.status = response.status;
+      throw unavailable;
     }
 
     const result = await response.json();

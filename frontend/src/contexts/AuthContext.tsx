@@ -3,6 +3,7 @@ import { authService } from '../services/auth.service'
 import type { UserData } from '../services/auth.service'
 import { createContext } from 'react'
 import { logger } from '../lib/logger'
+import { isAuthRejection } from '../lib/authErrors'
 
 export type UserRole = 'ADMIN' | 'STUDENT' | 'WORKER'
 
@@ -27,37 +28,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isInitializing, setIsInitializing] = useState(true) // Gating the initial render
   const [error, setError] = useState<string | null>(null)
 
+  // Set when a saved session couldn't be checked because the server didn't
+  // answer. The tokens are kept and the user is asked to retry.
+  const [serverUnreachable, setServerUnreachable] = useState(false)
+
+  const signOutLocally = () => {
+    authService.clearTokens()
+    setUser(null)
+  }
+
   // On mount, check if token exists and restore session
-  useEffect(() => {
-    const checkSession = async () => {
-      const token = authService.getAccessToken();
-      if (token) {
-        try {
-          const user = await authService.getMe();
-          setUser(user);
-        } catch (error: any) {
-          if (error.status === 401 || error.message?.includes('401')) {
-            try {
-              await authService.refreshToken();
-              const refreshedUser = await authService.getMe();
-              setUser(refreshedUser);
-            } catch (refreshError) {
-              logger.error('AUTH', 'Failed to restore session via refresh', refreshError);
-              authService.clearTokens();
-              setUser(null);
+  const checkSession = useCallback(async () => {
+    setServerUnreachable(false)
+    const token = authService.getAccessToken();
+    if (token) {
+      try {
+        setUser(await authService.getMe());
+      } catch (error: any) {
+        if (error?.status === 401) {
+          try {
+            await authService.refreshToken();
+            setUser(await authService.getMe());
+          } catch (refreshError) {
+            if (isAuthRejection(refreshError)) {
+              logger.error('AUTH', 'Session was refused on refresh', refreshError);
+              signOutLocally();
+            } else {
+              logger.error('AUTH', 'Could not reach the server to refresh the session', refreshError);
+              setServerUnreachable(true);
             }
-          } else {
-            // Token invalid or other error
-            logger.error('AUTH', 'Failed to restore session via /me', error);
-            authService.clearTokens();
-            setUser(null);
           }
+        } else if (isAuthRejection(error)) {
+          logger.error('AUTH', 'Session was refused by /me', error);
+          signOutLocally();
+        } else {
+          // Network error or 5xx: the server didn't answer, so keep the session.
+          logger.error('AUTH', 'Could not reach the server to restore the session', error);
+          setServerUnreachable(true);
         }
       }
-      setIsInitializing(false);
-    };
-    checkSession();
+    }
+    setIsInitializing(false);
   }, []);
+
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
+  const retrySession = useCallback(() => {
+    setIsInitializing(true)
+    checkSession()
+  }, [checkSession])
 
   const login = useCallback(async (credentials: { email: string; password: string }) => {
     setIsLoading(true)
@@ -106,6 +127,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession,
     updateUser,
     isAuthenticated: !!user
+  }
+
+  if (serverUnreachable && !isInitializing) {
+    return (
+      <div role="alert" className="flex flex-col items-center justify-center min-h-[100vh] w-full gap-4 px-6 text-center">
+        <h1 className="text-lg font-semibold">Can't reach the server</h1>
+        <p className="text-muted max-w-sm">
+          You're still signed in. Check your connection, or wait a moment if the server is starting up, then try again.
+        </p>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={retrySession}
+            className="px-4 py-2 rounded-md bg-ink text-canvas font-medium"
+          >
+            Try again
+          </button>
+          <button
+            type="button"
+            onClick={() => { signOutLocally(); setServerUnreachable(false) }}
+            className="px-4 py-2 rounded-md border border-hairline"
+          >
+            Sign out
+          </button>
+        </div>
+      </div>
+    )
   }
 
   if (isInitializing) {
