@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { MealReview } from '../models/MealReview';
 import { Dish } from '../models/Dish';
 import mongoose from 'mongoose';
+import { hostelToday } from '../utils/hostelTime';
 
 const VALID_MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 
@@ -53,10 +54,9 @@ export const submitMealReview = async (req: Request, res: Response) => {
       });
     }
 
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
-
-    if (servedDate > today) {
+    // Compare calendar days in the hostel's time zone: between midnight and
+    // 5:30 AM in India, the hostel's today is already tomorrow in UTC.
+    if (servedDate.toISOString().slice(0, 10) > hostelToday().date) {
       return res.status(400).json({
         message: 'Cannot review a future meal'
       });
