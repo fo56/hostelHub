@@ -5,10 +5,13 @@
  * that still have to replace their admin-issued password.
  *
  * Boundaries: does not check roles or permissions (see requireRole /
- * requirePermission) and does not touch the database.
+ * requirePermission). It does one indexed read per request to make sure the
+ * account still exists and is active, so deactivating or deleting a user
+ * locks them out at once instead of when their access token expires.
  */
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { User } from '../models/User';
 
 interface JwtPayload {
   userId: string;
@@ -34,7 +37,7 @@ export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
  * issues fresh tokens so the user is not held after a successful change.
  */
 const buildVerifyToken = (allowPendingPasswordChange: boolean) =>
-  (req: Request, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     let decoded: JwtPayload;
     try {
       const authHeader = req.headers.authorization;
@@ -61,6 +64,11 @@ const buildVerifyToken = (allowPendingPasswordChange: boolean) =>
         message: 'You must change your password before continuing',
         code: PASSWORD_CHANGE_REQUIRED,
       });
+    }
+
+    const account = await User.findById(decoded.userId).select('isActive').lean();
+    if (!account || account.isActive === false) {
+      return res.status(401).json({ message: 'Account is inactive or no longer exists' });
     }
 
     next();
