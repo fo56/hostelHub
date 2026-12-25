@@ -9,15 +9,11 @@ import {
   deleteUser,
   updateUser,
 } from '../controllers/adminUser.controller';
-import { verifyToken } from '../middlewares/verifyToken.middleware';
-import { requireRole } from '../middlewares/requireRole.middleware';
 import { requirePermission } from '../middlewares/requirePermission.middleware';
 
 const router = Router();
 
-// All routes require admin authentication and MANAGE_USERS permission
-router.use(verifyToken);
-router.use(requireRole('ADMIN'));
+// app.ts already requires a signed-in admin; every route here also needs MANAGE_USERS.
 router.use(requirePermission('MANAGE_USERS'));
 
 // Create user
@@ -43,7 +39,5 @@ router.patch('/:userId/reactivate', reactivateUser);
 
 // Delete user
 router.delete('/:userId', deleteUser);
-
-// Deleted setup url regeneration
 
 export default router;

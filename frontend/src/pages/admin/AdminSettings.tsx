@@ -12,10 +12,54 @@ import { Trash2, Plus, Ban, CheckCircle, Sparkles } from 'lucide-react'
 
 const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
+const SECTIONS = [
+  { id: 'general', label: 'General' },
+  { id: 'meals', label: 'Mess Menu Config' },
+  { id: 'maintenance', label: 'Maintenance' },
+  { id: 'constraints', label: 'AI Menu Rules' },
+  { id: 'danger', label: 'Danger Zone' }
+]
+
+const sectionLinkColor = (id: string, isActive: boolean) => {
+  if (id === 'danger') {
+    return isActive ? 'bg-(--color-semantic-error)/10 text-(--color-semantic-error)' : 'text-(--color-semantic-error) hover:bg-surface-soft'
+  }
+  return isActive ? 'bg-(--color-primary)/10 text-(--color-primary)' : 'text-ink hover:bg-surface-soft'
+}
+
+interface CategoryActionsProps {
+  isActive: boolean
+  iconSize: number
+  onToggle: () => void
+  onDelete: () => void
+}
+
+/** Activate/deactivate and delete buttons for a meal or issue category. */
+function CategoryActions({ isActive, iconSize, onToggle, onDelete }: CategoryActionsProps) {
+  return (
+    <>
+      <button
+        onClick={onToggle}
+        className={`p-1.5 rounded transition-colors ${isActive ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success)'}`}
+        title={isActive ? "Deactivate" : "Activate"}
+      >
+        {isActive ? <Ban size={iconSize} /> : <CheckCircle size={iconSize} />}
+      </button>
+      <button
+        onClick={onDelete}
+        className="p-1.5 text-muted hover:text-(--color-semantic-error) hover:bg-canvas rounded transition-colors"
+        title="Delete Permanently"
+      >
+        <Trash2 size={iconSize} />
+      </button>
+    </>
+  )
+}
+
 export default function AdminSettings() {
   const { request } = useApi()
   const { logout } = useAuth()
-  const [activeSection, setActiveSection] = useState<'general' | 'meals' | 'maintenance' | 'constraints' | 'danger'>('general')
+  const [activeSection, setActiveSection] = useState('general')
   const [settings, setSettings] = useState<any>(null)
   const [initialSettings, setInitialSettings] = useState<any>(null)
   const [saving, setSaving] = useState(false)
@@ -28,7 +72,7 @@ export default function AdminSettings() {
   const [previewErrors, setPreviewErrors] = useState<string[]>([])
   const [previewing, setPreviewing] = useState(false)
 
-  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean, type: 'mealCat' | 'issueCat', mealIndex?: number, catIndex: number, replacementCatIndex?: number } | null>(null)
+  const [deleteModal, setDeleteModal] = useState<{ type: 'mealCat' | 'issueCat', mealIndex?: number, catIndex: number, replacementCatIndex?: number } | null>(null)
   const [categoryReassignments, setCategoryReassignments] = useState<any[]>([])
 
   const fetchSettings = () => {
@@ -50,7 +94,7 @@ export default function AdminSettings() {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          setActiveSection(entry.target.id as any)
+          setActiveSection(entry.target.id)
         }
       })
     }, { rootMargin: '-20% 0px -60% 0px', threshold: 0 })
@@ -123,10 +167,7 @@ export default function AdminSettings() {
       setPreviewedText(constraintsText)
     } catch (err: any) {
       if (err.message === 'Could not produce a consistent rule set') {
-        // The API returns 422 with the errors array if validation fails. 
-        // Our useApi will throw an Error with the message, so we can't easily get the error array unless we modify useApi.
-        // Wait, useApi returns the parsed json on success, but throws on error.
-        // I will just show the error message. Wait, let me handle the 422 properly if I can.
+        // useApi passes on the 422's message but not its list of errors.
         setPreviewErrors(['Validation failed: Check your logic for conflicting rules.'])
       } else {
         toast.error(err.message || 'Failed to parse constraints')
@@ -251,11 +292,9 @@ export default function AdminSettings() {
         {/* Navigation Sidebar */}
         <div className="lg:w-64 shrink-0 hidden lg:block">
           <div className="sticky top-24 flex flex-col gap-1 border border-hairline p-2 rounded-lg bg-canvas">
-            <a href="#general" className={`px-3 py-2 text-body rounded transition-colors ${activeSection === 'general' ? 'bg-(--color-primary)/10 text-(--color-primary) ' : 'text-ink hover:bg-surface-soft'}`}>General</a>
-            <a href="#meals" className={`px-3 py-2 text-body rounded transition-colors ${activeSection === 'meals' ? 'bg-(--color-primary)/10 text-(--color-primary) ' : 'text-ink hover:bg-surface-soft'}`}>Mess Menu Config</a>
-            <a href="#maintenance" className={`px-3 py-2 text-body rounded transition-colors ${activeSection === 'maintenance' ? 'bg-(--color-primary)/10 text-(--color-primary) ' : 'text-ink hover:bg-surface-soft'}`}>Maintenance</a>
-            <a href="#constraints" className={`px-3 py-2 text-body rounded transition-colors ${activeSection === 'constraints' ? 'bg-(--color-primary)/10 text-(--color-primary) ' : 'text-ink hover:bg-surface-soft'}`}>AI Menu Rules</a>
-            <a href="#danger" className={`px-3 py-2 text-body rounded transition-colors ${activeSection === 'danger' ? 'bg-(--color-semantic-error)/10 text-(--color-semantic-error) ' : 'text-(--color-semantic-error) hover:bg-surface-soft'}`}>Danger Zone</a>
+            {SECTIONS.map(({ id, label }) => (
+              <a key={id} href={`#${id}`} className={`px-3 py-2 text-body rounded transition-colors ${sectionLinkColor(id, activeSection === id)}`}>{label}</a>
+            ))}
           </div>
         </div>
 
@@ -293,7 +332,7 @@ export default function AdminSettings() {
                 </div>
                 <button 
                   onClick={() => toggleMealActive(mIdx)}
-                  className={`p-2 rounded transition-colors ${meal.isActive !== false ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success) hover:bg-surface-hover bg-canvas border border-hairline'}`}
+                  className={`p-2 rounded transition-colors ${meal.isActive !== false ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success) bg-canvas border border-hairline'}`}
                   title={meal.isActive !== false ? "Deactivate Meal" : "Activate Meal"}
                 >
                   {meal.isActive !== false ? <Ban size={20} /> : <CheckCircle size={20} />}
@@ -313,7 +352,7 @@ export default function AdminSettings() {
                         className={`px-3 py-1 text-body-sm rounded-full border transition-colors ${
                           isOff 
                             ? 'bg-(--color-semantic-error) text-white border-transparent' 
-                            : 'bg-surface-soft text-muted border-hairline hover:bg-surface-hover hover:text-ink'
+                            : 'bg-surface-soft text-muted border-hairline hover:text-ink'
                         }`}
                       >
                         {day}
@@ -335,20 +374,12 @@ export default function AdminSettings() {
                     <div key={cIdx} className={`flex items-center justify-between p-2 rounded border ${cat.isActive ? 'bg-surface-soft border-hairline' : 'bg-canvas border-hairline opacity-60'}`}>
                       <span className={`text-body ${cat.isActive ? 'text-ink' : 'text-muted line-through'}`}>{cat.categoryName}</span>
                       <div className="flex items-center gap-2">
-                        <button 
-                          onClick={() => toggleMealCategoryActive(mIdx, cIdx)}
-                          className={`p-1.5 rounded transition-colors ${cat.isActive ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success) hover:bg-surface-hover'}`}
-                          title={cat.isActive ? "Deactivate" : "Activate"}
-                        >
-                          {cat.isActive ? <Ban size={16} /> : <CheckCircle size={16} />}
-                        </button>
-                        <button 
-                          onClick={() => setDeleteModal({ isOpen: true, type: 'mealCat', mealIndex: mIdx, catIndex: cIdx })}
-                          className="p-1.5 text-muted hover:text-(--color-semantic-error) hover:bg-canvas rounded transition-colors"
-                          title="Delete Permanently"
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        <CategoryActions
+                          isActive={cat.isActive}
+                          iconSize={16}
+                          onToggle={() => toggleMealCategoryActive(mIdx, cIdx)}
+                          onDelete={() => setDeleteModal({ type: 'mealCat', mealIndex: mIdx, catIndex: cIdx })}
+                        />
                       </div>
                     </div>
                   ))}
@@ -381,20 +412,12 @@ export default function AdminSettings() {
                 <span className={`text-body ${cat.isActive ? 'text-ink' : 'text-muted line-through'}`}>{cat.name}</span>
                 <div className="flex items-center gap-3">
                   <span className="text-body-xs text-muted uppercase">{cat.isActive ? 'Active' : 'Inactive'}</span>
-                  <button 
-                    onClick={() => toggleIssueCategoryActive(cIdx)}
-                    className={`p-1.5 rounded transition-colors ${cat.isActive ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success) hover:bg-surface-hover'}`}
-                    title={cat.isActive ? "Deactivate" : "Activate"}
-                  >
-                    {cat.isActive ? <Ban size={18} /> : <CheckCircle size={18} />}
-                  </button>
-                  <button 
-                    onClick={() => setDeleteModal({ isOpen: true, type: 'issueCat', catIndex: cIdx })}
-                    className="p-1.5 text-muted hover:text-(--color-semantic-error) hover:bg-canvas rounded transition-colors"
-                    title="Delete Permanently"
-                  >
-                    <Trash2 size={18} />
-                  </button>
+                  <CategoryActions
+                    isActive={cat.isActive}
+                    iconSize={18}
+                    onToggle={() => toggleIssueCategoryActive(cIdx)}
+                    onDelete={() => setDeleteModal({ type: 'issueCat', catIndex: cIdx })}
+                  />
                 </div>
               </div>
             ))}

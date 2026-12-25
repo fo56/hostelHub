@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import { User } from '../models/User';
 import { StudentVote } from '../models/StudentVote';
 import { Dish } from '../models/Dish';
@@ -23,8 +24,7 @@ export const getStudentStats = async (req: Request, res: Response) => {
 
       // Dish Catalog and Vote Counts
       const allDishes = await Dish.find({ hostelId });
-      
-      const mongoose = require('mongoose');
+
       const dishVotesAggr = await StudentVote.aggregate([
         { $match: { hostelId: new mongoose.Types.ObjectId(hostelId as string) } },
         { $unwind: "$votes" },

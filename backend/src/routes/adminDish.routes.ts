@@ -1,6 +1,4 @@
 import express from 'express';
-import { verifyToken } from '../middlewares/verifyToken.middleware';
-import { requireRole } from '../middlewares/requireRole.middleware';
 import { requirePermission } from '../middlewares/requirePermission.middleware';
 import {
   fetchDishes,
@@ -13,8 +11,6 @@ import {
 import { createAdminDish } from '../controllers/dish.controller';
 
 const router = express.Router();
-
-router.use(verifyToken, requireRole('ADMIN'));
 
 // GET /api/admin/dishes?status=ACTIVE | UNDER_REVIEW
 router.get('/', requirePermission('MANAGE_MENU'), fetchDishes);

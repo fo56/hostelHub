@@ -67,7 +67,7 @@ hostelHub/
 │   │   ├── scripts/          # benchmarkSolver.ts, seedDatabase.ts
 │   │   ├── services/         # 5 menu-related services (the algorithmic core)
 │   │   ├── types/            # express.d.ts, javascript-lp-solver.d.ts
-│   │   ├── utils/            # jwt.ts, logger.ts, asyncHandler.ts, formatMeal.ts
+│   │   ├── utils/            # jwt.ts, logger.ts
 │   │   ├── tests/            # 5 test files (vitest)
 │   │   └── server.ts         # Entry point
 │   ├── seed.ts               # Database seeder (100 students, dishes, votes, reviews, issues)
@@ -82,7 +82,7 @@ hostelHub/
 │   │   ├── lib/              # constants, logger, types, utils
 │   │   ├── pages/
 │   │   │   ├── admin/        # Dashboard, Dishes, Issues, MessMenu, Register, Settings, Users
-│   │   │   │   └── components/  # DishModals, MenuGenerator, MenuSlotsTable, UserModals
+│   │   │   │   └── components/  # DishModals, MenuSlotsTable, UserModals
 │   │   │   └── student/      # Dashboard, Issues, Stats, Voting
 │   │   ├── routes/           # router.tsx
 │   │   └── services/         # auth.service.ts
@@ -662,7 +662,7 @@ Returns: total students, active voters, current constraints (sourcePhrase + acti
 - Mongoose validation errors → 400 with joined messages.
 - All other errors → 500 with generic message.
 
-Most controllers do **not** wrap in try/catch — they rely on Express 5's automatic async error propagation or the `asyncHandler` utility for routes that need explicit forwarding.
+Most controllers do **not** wrap in try/catch — they rely on Express 5's automatic async error propagation.
 
 ### Logging
 
@@ -818,7 +818,7 @@ Returns `200 OK` with "Hostel deleted" but **does nothing**. No actual deletion 
 
 #### 10. Inconsistent Error Handling Patterns
 
-Some controllers use `asyncHandler` wrapper, most don't. Some catch errors manually, some rely on Express 5 async error propagation. The `studentStats.controller.ts` is the only controller with its own try/catch that returns 500.
+Some catch errors manually, some rely on Express 5 async error propagation. The `studentStats.controller.ts` is the only controller with its own try/catch that returns 500.
 
 #### 11. `bcrypt` Import Inconsistency
 
@@ -885,8 +885,6 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `generateRefreshToken(userId)` | `utils/jwt.ts` | Creates JWT, SHA-256 hashes it, stores in DB |
 | `verifyRefreshToken(token)` | `utils/jwt.ts` | Verifies + deletes (rotation), returns userId |
 | `refreshAccessToken(userId)` | `utils/jwt.ts` | Issues new access + refresh token pair |
-| `asyncHandler(fn)` | `utils/asyncHandler.ts` | Wraps async route handlers to forward errors to Express error middleware |
-| `formatMeal(mealDishes)` | `utils/formatMeal.ts` | Transforms populated menu dish data into a clean response shape |
 | `logger.*` | `utils/logger.ts` | Structured console logging |
 
 #### Frontend Hooks
@@ -946,7 +944,6 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 |--------|------|---------|
 | `GET` | `/api/student/menu/today` | Today's served dishes |
 | `GET` | `/api/student/menu/current` | Full published menu |
-| `GET` | `/api/student/dishes/active` | Active dishes grouped by meal |
 | `GET` | `/api/student/votes` | Voting dashboard data |
 | `POST` | `/api/student/votes` | Save vote preferences |
 | `GET` | `/api/student/stats` | Transparency stats |

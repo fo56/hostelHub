@@ -2,7 +2,6 @@ import mongoose from 'mongoose';
 import { logger } from '../utils/logger';
 import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
-import crypto from 'crypto';
 import { User } from '../models/User';
 import { Hostel } from '../models/Hostel';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken, refreshAccessToken, revokeRefreshToken, revokeAllRefreshTokens } from '../utils/jwt';
@@ -160,8 +159,6 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     });
 };
 
-
-
 // REFRESH TOKEN
 export const refresh = async (req: Request, res: Response): Promise<void> => {
     const { refreshToken } = req.body;
@@ -202,7 +199,6 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
  * Side effects: saves the user, and revokes every existing refresh token for
  *   the user (signs out other devices that knew the old password).
  */
-// Change own password; the only route that clears the first-login password requirement.
 export const changePassword = async (req: Request, res: Response): Promise<void> => {
     const { currentPassword, newPassword } = req.body || {};
 

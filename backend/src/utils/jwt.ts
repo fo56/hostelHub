@@ -55,15 +55,6 @@ export const generateRefreshToken = async (userId: string): Promise<string> => {
   return token;
 };
 
-export const verifyAccessToken = (token: string): JWTPayload | null => {
-  try {
-    const payload = jwt.verify(token, getSecretKey()) as JWTPayload;
-    return payload;
-  } catch (error) {
-    return null;
-  }
-};
-
 export const verifyRefreshToken = async (token: string): Promise<string | null> => {
   try {
     // Verify the JWT signature and expiry first

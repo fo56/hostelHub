@@ -3,15 +3,13 @@ import { authService } from '../services/auth.service';
 import toast from 'react-hot-toast';
 import { apiCache } from '../lib/apiCache';
 import { isAuthRejection, SERVER_UNREACHABLE_MESSAGE } from '../lib/authErrors';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+import { API_BASE_URL } from '../lib/constants';
 
 let refreshPromise: Promise<any> | null = null;
 
 interface RequestOptions {
-  headers?: Record<string, string>;
-  body?: unknown;
   skipToast?: boolean;
+  skipCache?: boolean;
 }
 
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
@@ -26,7 +24,7 @@ export const useApi = () => {
       endpoint: string,
       method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'GET',
       body?: unknown,
-      options?: RequestOptions & { skipCache?: boolean }
+      options?: RequestOptions
     ) => {
       const isGet = method === 'GET';
       const cacheKey = endpoint;
@@ -42,7 +40,6 @@ export const useApi = () => {
       let token = getToken();
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...options?.headers,
       };
 
       if (token) {
@@ -138,7 +135,5 @@ export const useApi = () => {
     []
   );
 
-  const fetchApi = request; // Alias for compatibility with some components
-
-  return { request, fetchApi };
+  return { request };
 };

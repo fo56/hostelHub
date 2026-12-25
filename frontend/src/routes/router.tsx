@@ -1,31 +1,14 @@
-import React, { lazy, Suspense } from 'react'
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-
-class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean}> {
-  state = { hasError: false };
-  static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(error: any) {
-    if (error?.message?.includes('dynamically imported module') || error?.name === 'ChunkLoadError' || error?.message?.includes('fetch')) {
-      window.location.reload();
-    }
-  }
-  render() {
-    if (this.state.hasError) return <div className="p-8 text-center text-muted">Failed to load page content. Please <button onClick={() => window.location.reload()} className="underline text-ink hover:text-muted transition-colors">refresh</button>.</div>;
-    return this.props.children;
-  }
-}
-
-
-// App Layout (Keep synchronous)
 import AppLayout from '../components/common/AppLayout'
+import ErrorBoundary from '../components/common/ErrorBoundary'
 import ForcePasswordChange from '../components/common/ForcePasswordChange'
 
 // Lazy Load Pages
 const Login = lazy(() => import('../pages/Login'))
 const Home = lazy(() => import('../pages/Home'))
 const AdminRegister = lazy(() => import('../pages/admin/AdminRegister'))
-
 
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))
 const AdminUsers = lazy(() => import('../pages/admin/AdminUsers'))
@@ -110,7 +93,6 @@ export default function AppRoutes() {
             <Route path="stats" element={<StudentStats />} />
             <Route index element={<Navigate to="dashboard" replace />} />
           </Route>
-
 
           {/* ───── DEFAULT ───── */}
           <Route path="*" element={<Navigate to="/" replace />} />

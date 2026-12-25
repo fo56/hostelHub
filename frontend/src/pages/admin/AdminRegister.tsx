@@ -1,17 +1,10 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authService } from '../../services/auth.service'
-import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-
-const DEFAULT_MEALS = [
-  { mealName: 'Breakfast', offDays: [] as number[], categories: [{ categoryName: 'Main Course' }, { categoryName: 'Beverage' }, { categoryName: 'Bread' }, { categoryName: 'Condiment' }] },
-  { mealName: 'Lunch', offDays: [] as number[], categories: [{ categoryName: 'Main Course' }, { categoryName: 'Lentils' }, { categoryName: 'Rice' }, { categoryName: 'Sides' }, { categoryName: 'Condiment' }, { categoryName: 'Bread' }] },
-  { mealName: 'Snack', offDays: [] as number[], categories: [{ categoryName: 'Snacks' }] },
-  { mealName: 'Dinner', offDays: [] as number[], categories: [{ categoryName: 'Main Course' }, { categoryName: 'Lentils' }, { categoryName: 'Rice' }, { categoryName: 'Sides' }, { categoryName: 'Dessert' }, { categoryName: 'Bread' }] }
-];
 
 export default function AdminRegister() {
   const [formData, setFormData] = useState({
@@ -23,9 +16,7 @@ export default function AdminRegister() {
   })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  
+
   const navigate = useNavigate()
   const { setSession } = useAuth()
 
@@ -50,8 +41,7 @@ export default function AdminRegister() {
         hostelName: formData.hostelName,
         adminName: formData.adminName,
         adminEmail: formData.adminEmail,
-        adminPassword: formData.adminPassword,
-        mealPlan: DEFAULT_MEALS
+        adminPassword: formData.adminPassword
       });
       
       // Auto-login the user after registration
@@ -102,22 +92,12 @@ export default function AdminRegister() {
 
           <div>
             <label htmlFor="adminPassword" className="block text-body-sm mb-2">Password</label>
-            <div className="relative">
-              <Input type={showPassword ? "text" : "password"} id="adminPassword" name="adminPassword" value={formData.adminPassword} onChange={handleChange} placeholder="Enter password" required className="pr-10" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition-colors focus:outline-none">
-                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
+            <PasswordInput id="adminPassword" name="adminPassword" value={formData.adminPassword} onChange={handleChange} placeholder="Enter password" required />
           </div>
 
           <div>
             <label htmlFor="confirmPassword" className="block text-body-sm mb-2">Confirm Password</label>
-            <div className="relative">
-              <Input type={showConfirmPassword ? "text" : "password"} id="confirmPassword" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="Confirm password" required className="pr-10" />
-              <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted hover:text-ink transition-colors focus:outline-none">
-                {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
-            </div>
+            <PasswordInput id="confirmPassword" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="Confirm password" required />
           </div>
 
           <Button variant="primary" type="submit" disabled={loading} className="w-full mt-6">

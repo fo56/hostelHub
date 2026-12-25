@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApi } from "../../hooks/useApi";
+import { compareValues, useSort } from "../../hooks/useSort";
+import { ItemClassBadge, ScoreBar, StarRating, VoteCount } from "../../components/common/DishCells";
 import {
   Card,
   CardHeader,
@@ -19,23 +21,20 @@ import { Pagination } from "../../components/ui/pagination";
 import { Users, FileText, Database, Activity, Search } from "lucide-react";
 import { Input } from "../../components/ui/input";
 import { Modal } from "../../components/ui/modal";
+import { SortableHead } from "../../components/ui/sortable-head";
 
+const ITEMS_PER_PAGE = 15;
 
 export default function StudentStats() {
-  const { fetchApi } = useApi();
+  const { request } = useApi();
   const [stats, setStats] = useState<any>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-
-  // Pagination State
+  const { sortConfig, handleSort } = useSort();
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15;
 
-  // Reviews Modal State
   const [reviewsModal, setReviewsModal] = useState<{
-    isOpen: boolean;
     dish: any;
     reviews: any[];
     loading: boolean;
@@ -48,7 +47,7 @@ export default function StudentStats() {
   const loadStats = async () => {
     setIsLoading(true);
     try {
-      const data = await fetchApi("/student/stats");
+      const data = await request("/student/stats");
       setStats(data);
     } catch (err: any) {
       setError(err.message || "Failed to load stats");
@@ -57,47 +56,27 @@ export default function StudentStats() {
     }
   };
 
-  const filteredDishes =
+  const dishes =
     stats?.dishCatalog?.filter(
       (dish: any) =>
         dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         dish.category.toLowerCase().includes(searchTerm.toLowerCase()),
     ) || [];
 
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
-
-  const sortedDishes = [...filteredDishes].sort((a, b) => {
-    if (!sortConfig) return 0;
+  if (sortConfig) {
     const { key, direction } = sortConfig;
-    
-    let valA = a[key];
-    let valB = b[key];
-
-    if (valA == null) valA = '';
-    if (valB == null) valB = '';
-
-    if (typeof valA === 'string' && typeof valB === 'string') {
-      return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-    }
-    
-    if (valA < valB) return direction === 'asc' ? -1 : 1;
-    if (valA > valB) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+    dishes.sort((a: any, b: any) => compareValues(a[key], b[key], direction));
+  }
+  const paginatedDishes = dishes.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const sortProps = { sortConfig, onSort: handleSort, className: "hover:bg-hairline/20" };
 
   const openReviewsModal = async (dish: any) => {
-    setReviewsModal({ isOpen: true, dish, reviews: [], loading: true });
+    setReviewsModal({ dish, reviews: [], loading: true });
     try {
-      const data = await fetchApi(`/reviews/dish/${dish.id || dish._id}`);
-      setReviewsModal({ isOpen: true, dish, reviews: data, loading: false });
-    } catch (err: any) {
-      setReviewsModal({ isOpen: true, dish, reviews: [], loading: false });
+      const data = await request(`/reviews/dish/${dish.id || dish._id}`);
+      setReviewsModal({ dish, reviews: data, loading: false });
+    } catch {
+      setReviewsModal({ dish, reviews: [], loading: false });
     }
   };
 
@@ -200,203 +179,74 @@ export default function StudentStats() {
               </div>
             </CardHeader>
             <CardContent className="p-0 flex flex-col">
-              {sortedDishes.length > 0 && (
+              {dishes.length > 0 && (
                 <Pagination
                   currentPage={currentPage}
-                  totalPages={Math.ceil(sortedDishes.length / itemsPerPage)}
+                  totalPages={Math.ceil(dishes.length / ITEMS_PER_PAGE)}
                   onPageChange={setCurrentPage}
-                  totalItems={sortedDishes.length}
-                  itemsPerPage={itemsPerPage}
+                  totalItems={dishes.length}
+                  itemsPerPage={ITEMS_PER_PAGE}
                 />
               )}
-              <div className="overflow-x-auto w-full">
-                <Table>
-                  <TableHeader className="bg-surface-soft">
-                    <TableRow>
-                      <TableHead className="text-center sticky left-0 bg-surface-soft z-10 cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('name')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Dish Name <span className="w-3 inline-block text-center">{sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('mealType')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Meal Type <span className="w-3 inline-block text-center">{sortConfig?.key === 'mealType' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('category')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Category <span className="w-3 inline-block text-center">{sortConfig?.key === 'category' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('type')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Type <span className="w-3 inline-block text-center">{sortConfig?.key === 'type' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('avgRating')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Rating <span className="w-3 inline-block text-center">{sortConfig?.key === 'avgRating' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('priceScore')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Price <span className="w-3 inline-block text-center">{sortConfig?.key === 'priceScore' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('healthScore')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Health <span className="w-3 inline-block text-center">{sortConfig?.key === 'healthScore' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center">Tags</TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('status')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Status <span className="w-3 inline-block text-center">{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center cursor-pointer hover:bg-hairline/20 transition-colors" onClick={() => handleSort('totalVotes')}>
-                        <div className="flex items-center justify-center gap-1">
-                          Votes <span className="w-3 inline-block text-center">{sortConfig?.key === 'totalVotes' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                        </div>
-                      </TableHead>
-                      <TableHead className="text-center">Reviews</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedDishes.length > 0 ? (
-                      (() => {
-                        const paginatedDishes = sortedDishes.slice(
-                          (currentPage - 1) * itemsPerPage,
-                          currentPage * itemsPerPage,
-                        );
-
-                        return (
-                          <>
-                            {paginatedDishes.map((dish: any) => (
-                              <TableRow
-                                key={dish.id}
-                                className="transition-colors hover:bg-surface-soft cursor-pointer"
-                                onClick={() => openReviewsModal(dish)}
-                              >
-                                <TableCell className="text-ink text-center whitespace-nowrap sticky left-0 z-10 bg-canvas group-hover:bg-surface-soft shadow-[1px_0_0_0_var(--color-hairline)]">
-                                  {dish.name}
-                                </TableCell>
-                                <TableCell className="text-muted text-center whitespace-nowrap">
-                                  {dish.mealType}
-                                </TableCell>
-                                <TableCell className="text-muted text-center">
-                                  {dish.category || "-"}
-                                </TableCell>
-                                <TableCell className="text-muted text-center">
-                                  <span
-                                    className={`inline-flex px-2 py-1 rounded text-caption uppercase  tracking-wider border ${dish.type === "FIXED" ? "bg-ink border-ink text-canvas" : "bg-transparent border-hairline text-muted"}`}
-                                  >
-                                    {dish.type || "ROTATING"}
-                                  </span>
-                                </TableCell>
-                                <TableCell className="text-center font-mono text-data text-semantic-warning">
-                                  {dish.avgRating !== "-" ? (
-                                    <div className="flex items-center justify-center gap-1">
-                                      <span>★</span>
-                                      <span>{dish.avgRating}</span>
-                                    </div>
-                                  ) : (
-                                    <span className="text-muted">
-                                      No ratings
-                                    </span>
-                                  )}
-                                </TableCell>
-                                <TableCell className="text-center">
-                                  {dish.priceScore !== "-" ? (
-                                    <div
-                                      className="flex items-center justify-center gap-2"
-                                      title={`Price: ${dish.priceScore}/5`}
-                                    >
-                                      <div className="w-12 h-1.5 bg-hairline rounded-full overflow-hidden">
-                                        <div
-                                          className="h-full bg-ink"
-                                          style={{
-                                            width: `${(Number(dish.priceScore) / 5) * 100}%`,
-                                          }}
-                                        />
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <span className="text-muted">—</span>
-                                  )}
-                                </TableCell>
-                                <TableCell className="text-center">
-                                  {dish.healthScore !== "-" ? (
-                                    <div
-                                      className="flex items-center justify-center gap-2"
-                                      title={`Health: ${dish.healthScore}/5`}
-                                    >
-                                      <div className="w-12 h-1.5 bg-hairline rounded-full overflow-hidden">
-                                        <div
-                                          className="h-full bg-ink"
-                                          style={{
-                                            width: `${(Number(dish.healthScore) / 5) * 100}%`,
-                                          }}
-                                        />
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <span className="text-muted">—</span>
-                                  )}
-                                </TableCell>
-                                <TableCell
-                                  className="text-center truncate max-w-[150px]"
-                                  title={dish.tags?.join(", ")}
-                                >
-                                  {dish.tags?.join(", ") || "—"}
-                                </TableCell>
-                                <TableCell className="text-center">
-                                  <Badge
-                                    variant={
-                                      dish.status === "ACTIVE"
-                                        ? "success"
-                                        : "outline"
-                                    }
-                                  >
-                                    {dish.status}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="text-center">
-                                  <span
-                                    className={
-                                      dish.totalVotes > 0
-                                        ? "text-ink"
-                                        : "text-muted"
-                                    }
-                                  >
-                                    {dish.totalVotes || 0}
-                                  </span>
-                                  <span className="text-muted text-body-sm">
-                                    {" "}
-                                    / {stats.activeVotingStudents}
-                                  </span>
-                                </TableCell>
-                                <TableCell className="text-center text-muted">
-                                  {dish.numRatings || 0}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </>
-                        );
-                      })()
-                    ) : (
-                      <TableRow>
-                        <TableCell
-                          colSpan={11}
-                          className="h-24 text-center text-muted"
-                        >
-                          No dishes found matching your search.
+              <Table>
+                <TableHeader className="bg-surface-soft">
+                  <TableRow>
+                    <SortableHead label="Dish Name" sortKey="name" {...sortProps} className="sticky left-0 bg-surface-soft z-10 hover:bg-hairline/20" />
+                    <SortableHead label="Meal Type" sortKey="mealType" {...sortProps} />
+                    <SortableHead label="Category" sortKey="category" {...sortProps} />
+                    <SortableHead label="Type" sortKey="type" {...sortProps} />
+                    <SortableHead label="Rating" sortKey="avgRating" {...sortProps} />
+                    <SortableHead label="Price" sortKey="priceScore" {...sortProps} />
+                    <SortableHead label="Health" sortKey="healthScore" {...sortProps} />
+                    <TableHead className="text-center">Tags</TableHead>
+                    <SortableHead label="Status" sortKey="status" {...sortProps} />
+                    <SortableHead label="Votes" sortKey="totalVotes" {...sortProps} />
+                    <TableHead className="text-center">Reviews</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dishes.length > 0 ? (
+                    paginatedDishes.map((dish: any) => (
+                      <TableRow
+                        key={dish.id}
+                        className="transition-colors hover:bg-surface-soft cursor-pointer"
+                        onClick={() => openReviewsModal(dish)}
+                      >
+                        <TableCell className="text-ink text-center whitespace-nowrap sticky left-0 z-10 bg-canvas group-hover:bg-surface-soft shadow-[1px_0_0_0_var(--color-hairline)]">
+                          {dish.name}
                         </TableCell>
+                        <TableCell className="text-muted text-center whitespace-nowrap">{dish.mealType}</TableCell>
+                        <TableCell className="text-muted text-center">{dish.category || "-"}</TableCell>
+                        <TableCell className="text-muted text-center"><ItemClassBadge itemClass={dish.type} /></TableCell>
+                        <TableCell className="text-center font-mono text-data text-semantic-warning">
+                          <StarRating rating={dish.avgRating !== "-" ? dish.avgRating : null} />
+                        </TableCell>
+                        <TableCell className="text-center"><ScoreBar label="Price" score={dish.priceScore} /></TableCell>
+                        <TableCell className="text-center"><ScoreBar label="Health" score={dish.healthScore} /></TableCell>
+                        <TableCell className="text-center truncate max-w-[150px]" title={dish.tags?.join(", ")}>
+                          {dish.tags?.join(", ") || "—"}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={dish.status === "ACTIVE" ? "success" : "outline"}>{dish.status}</Badge>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <VoteCount votes={dish.totalVotes} voters={stats.activeVotingStudents} />
+                        </TableCell>
+                        <TableCell className="text-center text-muted">{dish.numRatings || 0}</TableCell>
                       </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={11}
+                        className="h-24 text-center text-muted"
+                      >
+                        No dishes found matching your search.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </div>
@@ -404,7 +254,7 @@ export default function StudentStats() {
 
       {/* DISH REVIEWS MODAL */}
       <Modal
-        isOpen={reviewsModal?.isOpen || false}
+        isOpen={!!reviewsModal}
         onClose={() => setReviewsModal(null)}
         title={`Reviews for ${reviewsModal?.dish?.name || "Dish"}`}
       >

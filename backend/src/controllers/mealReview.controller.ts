@@ -1,4 +1,3 @@
-import { logger } from '../utils/logger';
 import { Request, Response } from 'express';
 import { MealReview } from '../models/MealReview';
 import { Dish } from '../models/Dish';

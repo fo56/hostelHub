@@ -1,60 +1,41 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import toast from 'react-hot-toast'
-import { Modal } from '../../../components/ui/modal'
-import { Button } from '../../../components/ui/button'
-import { Input } from '../../../components/ui/input'
-import { Select } from '../../../components/ui/select'
-import { useApi } from '../../../hooks/useApi'
-import { formatDate } from '../../../lib/utils'
+import { Modal } from '@/components/ui/modal'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
+import { useApi } from '@/hooks/useApi'
 
-export function EditDishModal({ isOpen, onClose, onSuccess, dish, mealPlan }: any) {
+// Each modal here is mounted only while it is open, so its form starts fresh every time.
+
+interface DishFormModalProps {
+  /** The dish to edit, or null to add a new one. */
+  dish: any | null
+  mealPlan: any[]
+  onClose: () => void
+  onSaved: () => void
+}
+
+export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModalProps) {
   const { request } = useApi()
   const [formData, setFormData] = useState({
-    name: '',
-    mealType: 'Lunch',
-    category: 'Main Course',
-    tags: '',
-    priceScore: 3,
-    healthScore: 3,
-    itemClass: 'ROTATING',
+    name: dish?.name ?? '',
+    mealType: dish?.mealType ?? (mealPlan[0]?.mealName || 'Lunch'),
+    category: dish?.category ?? (mealPlan[0]?.categories?.[0]?.categoryName || 'Main Course'),
+    tags: dish?.tags?.join(', ') ?? '',
+    priceScore: dish?.priceScore || 3,
+    healthScore: dish?.healthScore || 3,
+    itemClass: dish?.itemClass || 'ROTATING'
   })
-  const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    if (isOpen) {
-      if (dish) {
-        setFormData({
-          name: dish.name,
-          mealType: dish.mealType,
-          category: dish.category,
-          tags: dish.tags ? dish.tags.join(', ') : '',
-          priceScore: dish.priceScore || 3,
-          healthScore: dish.healthScore || 3,
-          itemClass: dish.itemClass || 'ROTATING',
-        })
-      } else {
-        setFormData({
-          name: '',
-          mealType: mealPlan[0]?.mealName || 'Lunch',
-          category: mealPlan[0]?.categories?.[0]?.categoryName || 'Main Course',
-          tags: '',
-          priceScore: 3,
-          healthScore: 3,
-          itemClass: 'ROTATING',
-        })
-      }
-    }
-  }, [dish, isOpen, mealPlan])
+  const categoriesOf = (mealName: string) => mealPlan.find((m) => m.mealName === mealName)?.categories
 
-  const handleSaveDish = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      setSaving(true)
       const payload = {
         ...formData,
-        tags: formData.tags ? formData.tags.split(',').map((t: string) => t.trim()) : [],
-        priceScore: Number(formData.priceScore),
-        healthScore: Number(formData.healthScore)
+        tags: formData.tags ? formData.tags.split(',').map((t: string) => t.trim()) : []
       }
 
       if (dish) {
@@ -65,220 +46,153 @@ export function EditDishModal({ isOpen, onClose, onSuccess, dish, mealPlan }: an
         toast.success('Dish created successfully!')
       }
 
-      onSuccess()
       onClose()
+      onSaved()
     } catch (err: unknown) {
       toast.error((err as Error).message || 'Failed to save dish')
-    } finally {
-      setSaving(false)
     }
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={dish ? 'Edit Dish' : 'Add New Dish'}>
-      <div className="p-6">
-        <form onSubmit={handleSaveDish} className="space-y-4">
+    <Modal isOpen onClose={onClose} title={dish ? 'Edit Dish' : 'Add New Dish'}>
+      <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <div>
+          <label className="block text-body-sm mb-1.5">Dish Name</label>
+          <Input
+            type="text"
+            required
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder="e.g. Paneer Butter Masala"
+          />
+        </div>
+
+        <div className="grid grid-cols-2 gap-5">
           <div>
-            <label className="block text-body-sm text-muted mb-1">Dish Name</label>
+            <label className="block text-body-sm mb-1.5">Meal Type</label>
+            <Select
+              value={formData.mealType}
+              onChange={(e) => {
+                const mealType = e.target.value
+                setFormData({ ...formData, mealType, category: categoriesOf(mealType)?.[0]?.categoryName || '' })
+              }}
+              className="w-full"
+            >
+              {mealPlan.map((m) => (
+                <option key={m.mealName} value={m.mealName}>{m.mealName}</option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-body-sm mb-1.5">Category</label>
+            <Select
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              className="w-full"
+            >
+              {categoriesOf(formData.mealType)?.map((cat: any) => (
+                <option key={cat.categoryName} value={cat.categoryName}>{cat.categoryName}</option>
+              )) || <option value="">Select Meal Type</option>}
+            </Select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-5">
+          <div>
+            <label className="block text-body-sm mb-1.5">Schedule Type</label>
+            <Select
+              value={formData.itemClass}
+              onChange={(e) => setFormData({ ...formData, itemClass: e.target.value })}
+              className="w-full"
+            >
+              <option value="FIXED">Fixed Daily</option>
+              <option value="ROTATING">Rotating (Occasional)</option>
+            </Select>
+          </div>
+
+          <div>
+            <label className="block text-body-sm mb-1.5">Tags <span className="text-muted text-body-xs ml-1">(Comma separated)</span></label>
             <Input
               type="text"
-              required
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="Paneer Butter Masala"
+              value={formData.tags}
+              onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+              placeholder="e.g. spicy, vegan, sweet"
             />
           </div>
+        </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Meal Type</label>
-              <Select
-                value={formData.mealType}
-                onChange={(e) => {
-                  const newMeal = e.target.value;
-                  const mealData = mealPlan.find((m: any) => m.mealName === newMeal);
-                  const firstCat = mealData?.categories?.[0]?.categoryName || '';
-                  setFormData({ ...formData, mealType: newMeal, category: firstCat })
-                }}
-                className="w-full"
-              >
-                {mealPlan.map((m: any) => (
-                  <option key={m.mealName} value={m.mealName}>{m.mealName}</option>
-                ))}
-              </Select>
-            </div>
-
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Fixed</label>
-              <Select
-                value={formData.itemClass}
-                onChange={(e) => setFormData({ ...formData, itemClass: e.target.value })}
-                className="w-full"
-              >
-                <option value="FIXED">Fixed</option>
-                <option value="ROTATING">Rotating</option>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Category</label>
-              <Select
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full"
-              >
-                {mealPlan.find((m: any) => m.mealName === formData.mealType)?.categories?.map((cat: any) => (
-                  <option key={cat.categoryName} value={cat.categoryName}>{cat.categoryName}</option>
-                )) || <option value="">Select Meal Type</option>}
-              </Select>
-            </div>
-
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Tags (comma separated)</label>
-              <Input
-                type="text"
-                value={formData.tags}
-                onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                placeholder="spicy, North Indian"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Price Score (1–5)</label>
+        <div className="grid grid-cols-2 gap-5">
+          {([['priceScore', 'Price Score'], ['healthScore', 'Health Score']] as const).map(([field, label]) => (
+            <div key={field}>
+              <label className="block text-body-sm mb-1.5 flex items-center justify-between">
+                <span>{label}</span>
+                <span className="text-muted text-body-xs bg-surface px-1.5 py-0.5 rounded">1-5</span>
+              </label>
               <Input
                 type="number"
                 min="1"
                 max="5"
-                value={formData.priceScore}
-                onChange={(e) => setFormData({ ...formData, priceScore: Number(e.target.value) })}
+                value={formData[field]}
+                onChange={(e) => setFormData({ ...formData, [field]: Number(e.target.value) })}
               />
             </div>
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Health Score (1–5)</label>
-              <Input
-                type="number"
-                min="1"
-                max="5"
-                value={formData.healthScore}
-                onChange={(e) => setFormData({ ...formData, healthScore: Number(e.target.value) })}
-              />
-            </div>
-          </div>
+          ))}
+        </div>
 
-          <div className="flex justify-end space-x-2 pt-4 border-t border-hairline mt-6">
-            <Button variant="secondary" type="button" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" disabled={saving}>
-              {saving ? 'Saving...' : (dish ? 'Update Dish' : 'Save Dish')}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Modal>
-  )
-}
-
-export function DeleteDishModal({ isOpen, onClose, onSuccess, dishId }: any) {
-  const { request } = useApi()
-  const [deleting, setDeleting] = useState(false)
-
-  const deleteDish = async () => {
-    if (!dishId) return
-    try {
-      setDeleting(true)
-      await request(`/admin/dishes/${dishId}`, 'DELETE')
-      toast.success('Dish deleted successfully!')
-      onSuccess()
-      onClose()
-    } catch (err: unknown) {
-      toast.error((err as Error).message || 'Failed to delete dish')
-    } finally {
-      setDeleting(false)
-    }
-  }
-
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Delete Dish">
-      <div className="p-6">
-        <p className="text-body text-ink mb-6">Are you sure you want to permanently delete this dish? This action cannot be undone.</p>
-        <div className="flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={deleteDish} disabled={deleting} className="bg-(--color-semantic-error) hover:bg-(--color-semantic-error)/90 border-(--color-semantic-error)">
-            {deleting ? 'Deleting...' : 'Delete'}
+        <div className="flex justify-end gap-3 pt-4">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit">
+            {dish ? 'Save Changes' : 'Create Dish'}
           </Button>
         </div>
-      </div>
+      </form>
     </Modal>
   )
 }
 
-export function ApproveDishModal({ isOpen, onClose, onSuccess, dishId }: any) {
-  const { request } = useApi()
-  const [approveScores, setApproveScores] = useState({ priceScore: 3, healthScore: 3 })
-  const [approving, setApproving] = useState(false)
+interface ApproveDishModalProps {
+  onClose: () => void
+  onApprove: (scores: { priceScore: number; healthScore: number }) => void
+}
 
-  const approve = async (e: React.FormEvent) => {
+export function ApproveDishModal({ onClose, onApprove }: ApproveDishModalProps) {
+  const [scores, setScores] = useState({ priceScore: 3, healthScore: 3 })
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!dishId) return
-    const { priceScore, healthScore } = approveScores
-
-    if (Number.isNaN(priceScore) || Number.isNaN(healthScore) || priceScore < 1 || priceScore > 5 || healthScore < 1 || healthScore > 5) {
+    if (Object.values(scores).some((score) => Number.isNaN(score) || score < 1 || score > 5)) {
       toast.error('Invalid score. Price and Health scores must be numbers between 1 and 5.')
       return
     }
-
-    try {
-      setApproving(true)
-      await request(`/admin/dishes/${dishId}/approve`, 'POST', { priceScore, healthScore })
-      toast.success('Dish approved successfully!')
-      onSuccess()
-      onClose()
-    } catch (err: unknown) {
-      toast.error((err as Error).message || 'Failed to approve dish')
-    } finally {
-      setApproving(false)
-    }
+    onApprove(scores)
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Approve Dish">
+    <Modal isOpen onClose={onClose} title="Approve Dish">
       <div className="p-6">
-        <form onSubmit={approve} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-body-sm text-muted">Assign initial price and health scores for this suggested dish.</p>
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Price Score (1–5)</label>
-              <Input
-                type="number"
-                min="1"
-                max="5"
-                required
-                value={approveScores.priceScore}
-                onChange={(e) => setApproveScores({ ...approveScores, priceScore: Number(e.target.value) })}
-              />
-            </div>
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Health Score (1–5)</label>
-              <Input
-                type="number"
-                min="1"
-                max="5"
-                required
-                value={approveScores.healthScore}
-                onChange={(e) => setApproveScores({ ...approveScores, healthScore: Number(e.target.value) })}
-              />
-            </div>
+            {([['priceScore', 'Price Score (1–5)'], ['healthScore', 'Health Score (1–5)']] as const).map(([field, label]) => (
+              <div key={field}>
+                <label className="block text-body-sm text-muted mb-1">{label}</label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="5"
+                  required
+                  value={scores[field]}
+                  onChange={(e) => setScores({ ...scores, [field]: Number(e.target.value) })}
+                />
+              </div>
+            ))}
           </div>
           <div className="flex justify-end space-x-2 pt-4 border-t border-hairline mt-6">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={approving} className="bg-(--color-semantic-success) hover:bg-(--color-semantic-success)/90 border-(--color-semantic-success)">
-              {approving ? 'Approving...' : 'Approve'}
-            </Button>
+            <Button variant="primary" type="submit" className="bg-(--color-semantic-success) hover:bg-(--color-semantic-success)/90 border-(--color-semantic-success)">Approve</Button>
           </div>
         </form>
       </div>
@@ -286,52 +200,56 @@ export function ApproveDishModal({ isOpen, onClose, onSuccess, dishId }: any) {
   )
 }
 
-export function RejectDishModal({ isOpen, onClose, onSuccess, dishId }: any) {
-  const { request } = useApi()
-  const [rejectReason, setRejectReason] = useState('')
-  const [rejecting, setRejecting] = useState(false)
+interface DishReasonModalProps {
+  title: string
+  label: string
+  placeholder: string
+  requiredMessage: string
+  confirmLabel: string
+  confirmClassName: string
+  onClose: () => void
+  onConfirm: (reason: string) => void
+}
 
-  const reject = async (e: React.FormEvent) => {
+/** Asks for the reason a dish is being rejected or deactivated. */
+export function DishReasonModal({
+  title,
+  label,
+  placeholder,
+  requiredMessage,
+  confirmLabel,
+  confirmClassName,
+  onClose,
+  onConfirm
+}: DishReasonModalProps) {
+  const [reason, setReason] = useState('')
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!dishId) return
-    if (!rejectReason || !rejectReason.trim()) {
-      toast.error('Rejection reason is required.')
+    if (!reason.trim()) {
+      toast.error(requiredMessage)
       return
     }
-
-    try {
-      setRejecting(true)
-      await request(`/admin/dishes/${dishId}/reject`, 'POST', { reason: rejectReason })
-      toast.success('Dish rejected successfully!')
-      onSuccess()
-      onClose()
-      setRejectReason('')
-    } catch (err: unknown) {
-      toast.error((err as Error).message || 'Failed to reject dish')
-    } finally {
-      setRejecting(false)
-    }
+    onConfirm(reason)
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Reject Dish">
+    <Modal isOpen onClose={onClose} title={title}>
       <div className="p-6">
-        <form onSubmit={reject} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-body-sm text-muted mb-1">Reason for Rejection</label>
+            <label className="block text-body-sm text-muted mb-1">{label}</label>
             <Input
               type="text"
               required
-              placeholder="Too expensive to prepare, unhygienic..."
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder={placeholder}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
             />
           </div>
           <div className="flex justify-end space-x-2 pt-4 border-t border-hairline mt-6">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={rejecting} className="bg-(--color-semantic-error) hover:bg-(--color-semantic-error)/90 border-(--color-semantic-error)">
-              {rejecting ? 'Rejecting...' : 'Reject'}
-            </Button>
+            <Button variant="primary" type="submit" className={confirmClassName}>{confirmLabel}</Button>
           </div>
         </form>
       </div>
@@ -339,84 +257,29 @@ export function RejectDishModal({ isOpen, onClose, onSuccess, dishId }: any) {
   )
 }
 
-export function ToggleStatusModal({ isOpen, onClose, onSuccess, dishId, currentStatus }: any) {
-  const { request } = useApi()
-  const [toggleNote, setToggleNote] = useState('')
-  const [toggling, setToggling] = useState(false)
-
-  const handleToggleStatus = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!dishId) return
-    const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-
-    if (newStatus === 'INACTIVE' && (!toggleNote || !toggleNote.trim())) {
-      toast.error('A note is required when deactivating a dish.')
-      return
-    }
-
-    try {
-      setToggling(true)
-      await request(`/admin/dishes/${dishId}/toggle-status`, 'PATCH', { status: newStatus, note: toggleNote })
-      toast.success(`Dish ${newStatus === 'ACTIVE' ? 'activated' : 'deactivated'} successfully!`)
-      onSuccess()
-      onClose()
-      setToggleNote('')
-    } catch (err: unknown) {
-      toast.error((err as Error).message || 'Failed to toggle status')
-    } finally {
-      setToggling(false)
-    }
-  }
-
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title={currentStatus === 'ACTIVE' ? "Deactivate Dish" : "Activate Dish"}>
-      <div className="p-6">
-        <form onSubmit={handleToggleStatus} className="space-y-4">
-          <p className="text-body text-ink">
-            {currentStatus === 'ACTIVE' 
-              ? 'Are you sure you want to deactivate this dish? It will no longer be available in the menu generation pool.' 
-              : 'Are you sure you want to reactivate this dish? It will become available in the menu generation pool.'}
-          </p>
-          {currentStatus === 'ACTIVE' && (
-            <div>
-              <label className="block text-body-sm text-muted mb-1">Note / Reason for Deactivation</label>
-              <Input
-                type="text"
-                required
-                placeholder="Temporarily out of season, unhygienic..."
-                value={toggleNote}
-                onChange={(e) => setToggleNote(e.target.value)}
-              />
-            </div>
-          )}
-          <div className="flex justify-end space-x-2 pt-4 border-t border-hairline mt-6">
-            <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={toggling} className={currentStatus === 'ACTIVE' ? "bg-(--color-semantic-warning) hover:bg-(--color-semantic-warning)/90 border-(--color-semantic-warning)" : "bg-(--color-semantic-success) hover:bg-(--color-semantic-success)/90 border-(--color-semantic-success)"}>
-              {toggling ? 'Processing...' : (currentStatus === 'ACTIVE' ? 'Deactivate' : 'Activate')}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </Modal>
-  )
+interface DishReviewsModalProps {
+  dish: any
+  reviews: any[]
+  loading: boolean
+  onClose: () => void
 }
 
-export function DishReviewsModal({ isOpen, onClose, data }: any) {
+export function DishReviewsModal({ dish, reviews, loading, onClose }: DishReviewsModalProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={`Reviews for ${data?.dish?.name || 'Dish'}`}>
+    <Modal isOpen onClose={onClose} title={`Reviews for ${dish.name || 'Dish'}`}>
       <div className="p-4 max-h-[60vh] overflow-y-auto custom-scrollbar">
-        {data?.loading ? (
+        {loading ? (
           <div className="text-center text-muted text-body py-8">Loading reviews...</div>
-        ) : data?.reviews?.length === 0 ? (
+        ) : reviews.length === 0 ? (
           <div className="text-center text-muted text-body py-8">No reviews yet for this dish.</div>
         ) : (
           <div className="space-y-4">
-            {data?.reviews?.map((r: any) => (
+            {reviews.map((r) => (
               <div key={r._id} className="p-4 bg-surface-soft border border-hairline rounded flex flex-col gap-2">
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="text-ink block">{r.studentId?.name || 'Unknown Student'}</span>
-                    <span className="text-caption text-muted">{formatDate(r.createdAt, true)}</span>
+                    <span className="text-caption text-muted">{new Date(r.createdAt).toLocaleString()}</span>
                   </div>
                   <span className="text-body-sm font-mono text-semantic-warning bg-semantic-warning/10 px-2 py-1 rounded">★ {r.rating}</span>
                 </div>

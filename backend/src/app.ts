@@ -21,8 +21,6 @@ import { verifyToken } from './middlewares/verifyToken.middleware';
 import { requireRole } from './middlewares/requireRole.middleware';
 import { errorHandler } from './middlewares/errorHandler';
 
-
-
 const app: Express = express();
 
 // Behind a hosting proxy (Render, Railway, Nginx...) the client IP is in X-Forwarded-For.
@@ -58,7 +56,7 @@ app.use('/api/reviews', verifyToken, mealReviewRoutes);
 // Student Specific Routes (Handles Menu, Notifications, and Votes)
 app.use('/api/student', verifyToken, requireRole('STUDENT'), studentRoutes);
 
-// Admin Specific Routes
+// Admin Specific Routes. Sign-in and role are checked here; each router checks permissions.
 app.use('/api/admin/menu', verifyToken, requireRole('ADMIN'), adminMenuRoutes);
 app.use('/api/admin/users', verifyToken, requireRole('ADMIN'), adminUserRoutes);
 app.use('/api/admin/dishes', verifyToken, requireRole('ADMIN'), adminDishRoutes);
