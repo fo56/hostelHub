@@ -35,6 +35,14 @@ export const getStudentVotes = async (req: Request, res: Response) => {
       .populate('votes.dishes', '_id name mealType category healthScore priceScore')
       .lean();
 
+    // Leave out dishes that can't be voted for any more. The page sends these
+    // votes back when saving, and saveStudentVotes refuses such dishes.
+    const availableIds = new Set(availableDishes.map((d) => d._id.toString()));
+    const votes = (voteRecord?.votes || []).map((v) => ({
+      ...v,
+      dishes: v.dishes.filter((d) => availableIds.has(d._id.toString())),
+    }));
+
     // 3. Fetch all INACTIVE/Rejected dishes
     const inactiveDishes = await Dish.find({
       hostelId,
@@ -47,7 +55,7 @@ export const getStudentVotes = async (req: Request, res: Response) => {
       mealPlan: hostel.mealPlan,
       availableDishes,
       inactiveDishes,
-      votes: voteRecord?.votes || [],
+      votes,
       wantsNewMenu: voteRecord?.wantsNewMenu || false
     });
 };

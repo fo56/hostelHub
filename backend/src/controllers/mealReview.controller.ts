@@ -130,6 +130,18 @@ export const submitMealReview = async (req: Request, res: Response) => {
 
 };
 
+// Students see each other's ratings and comments, but not who wrote them.
 export const getDishReviews = async (req: Request, res: Response) => {
-    return res.status(200).json({ reviews: [] });
+    const { dishId } = req.params;
+    if (!mongoose.isValidObjectId(dishId)) {
+      return res.status(400).json({ message: 'Invalid dishId' });
+    }
+
+    const reviews = await MealReview.find({ hostelId: req.user!.hostelId, dishId })
+      .select('rating comment servedOn')
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+
+    return res.status(200).json({ reviews });
 };

@@ -74,7 +74,7 @@ export default function StudentStats() {
     setReviewsModal({ dish, reviews: [], loading: true });
     try {
       const data = await request(`/reviews/dish/${dish.id || dish._id}`);
-      setReviewsModal({ dish, reviews: data, loading: false });
+      setReviewsModal({ dish, reviews: data.reviews, loading: false });
     } catch {
       setReviewsModal({ dish, reviews: [], loading: false });
     }
@@ -275,11 +275,7 @@ export default function StudentStats() {
                   className="p-3 bg-surface border border-hairline rounded-md"
                 >
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-body-sm text-ink">
-                      {r.studentId?.name ||
-                        r.studentId?.username ||
-                        "Unknown Student"}
-                    </span>
+                    <span className="text-body-sm text-ink">Student</span>
                     <span className="text-body-sm font-mono text-semantic-warning bg-semantic-warning/10 px-2 py-1 rounded">
                       ★ {r.rating}
                     </span>
