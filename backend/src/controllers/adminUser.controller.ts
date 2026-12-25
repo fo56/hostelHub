@@ -18,6 +18,28 @@ type Permission = (typeof ALL_PERMISSIONS)[number];
 const NO_DEFAULT_PASSWORD_MESSAGE =
   'Set a default student password in Settings before adding users without a password.';
 
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Highest number N already used in usernames of the form `<prefix>N@<domain>`
+ * in this hostel, or 0. Counting users instead breaks after a delete: with
+ * 101.1 deleted and 101.2 left, a count of 1 hands out 101.2 again.
+ */
+const highestUsernameNumber = async (hostelId: mongoose.Types.ObjectId, prefix: string, domain: string): Promise<number> => {
+  const pattern = new RegExp(`^${escapeRegex(prefix)}(\\d+)@${escapeRegex(domain)}$`);
+  const users = await User.find({ hostelId, username: pattern }).select('username').lean();
+  return users.reduce((max, u) => Math.max(max, Number(pattern.exec(u.username)?.[1] ?? 0)), 0);
+};
+
+const nextStudentUsername = async (hostelId: mongoose.Types.ObjectId, roomNo: string, domain: string) =>
+  `${roomNo}.${(await highestUsernameNumber(hostelId, `${roomNo}.`, domain)) + 1}@${domain}`;
+
+/** The primary admin is admin@<domain> (number 1); others are secadmin2, secadmin3, ... */
+const nextAdminUsername = async (hostelId: mongoose.Types.ObjectId, domain: string) => {
+  const highest = Math.max(1, await highestUsernameNumber(hostelId, 'secadmin', domain));
+  return `secadmin${highest + 1}@${domain}`;
+};
+
 // The permissions an admin actually holds. The primary admin implicitly holds all of them.
 const effectivePermissions = (admin: { isPrimaryAdmin?: boolean | null; permissions?: string[] | null }): Permission[] =>
   admin.isPrimaryAdmin ? [...ALL_PERMISSIONS] : ((admin.permissions || []) as Permission[]);
@@ -78,13 +100,9 @@ export const createUser = async (req: Request, res: Response) => {
       }
     } else {
       if (role === 'STUDENT') {
-         const existingInRoom = await User.countDocuments({ hostelId: hostel._id, roomNo });
-         const nextId = existingInRoom + 1;
-         username = `${roomNo}.${nextId}@${hostel.domain}`;
+         username = await nextStudentUsername(hostel._id, roomNo, hostel.domain);
       } else if (role === 'ADMIN') {
-         const existingAdmins = await User.countDocuments({ hostelId: hostel._id, role: 'ADMIN' });
-         const nextId = existingAdmins + 1;
-         username = nextId === 1 ? `admin@${hostel.domain}` : `secadmin${nextId}@${hostel.domain}`;
+         username = await nextAdminUsername(hostel._id, hostel.domain);
       } else {
          return res.status(400).json({ message: 'Username is required' });
       }
@@ -190,13 +208,9 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
         }
       } else {
         if (role === 'STUDENT' && roomNo) {
-          const existingInRoom = await User.countDocuments({ hostelId: hostel._id, roomNo });
-          const nextId = existingInRoom + 1;
-          username = `${roomNo}.${nextId}@${hostel.domain}`;
+          username = await nextStudentUsername(hostel._id, roomNo, hostel.domain);
         } else if (role === 'ADMIN') {
-          const existingAdmins = await User.countDocuments({ hostelId: hostel._id, role: 'ADMIN' });
-          const nextId = existingAdmins + 1;
-          username = nextId === 1 ? `admin@${hostel.domain}` : `secadmin${nextId}@${hostel.domain}`;
+          username = await nextAdminUsername(hostel._id, hostel.domain);
         } else {
           continue; // skip invalid user
         }
