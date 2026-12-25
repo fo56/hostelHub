@@ -17,10 +17,10 @@ graph TB
     end
 
     subgraph "Backend (Express + TypeScript)"
-        Server[server.ts]
+        Server[app.ts / server.ts]
         MW[Middleware Stack]
-        Controllers[15 Controllers]
-        Services[5 Menu Services]
+        Controllers[14 Controllers]
+        Services[7 Menu Services + Passwords]
         Models[10 Mongoose Models]
     end
 
@@ -56,7 +56,8 @@ graph LR
     Helmet --> CORS
     CORS --> JSON[express.json]
     JSON --> VT{verifyToken}
-    VT -->|Invalid| R401[401 Unauthorized]
+    VT -->|Invalid or inactive account| R401[401 Unauthorized]
+    VT -->|Password change pending| R403c[403 PASSWORD_CHANGE_REQUIRED]
     VT -->|Valid| RR{requireRole}
     RR -->|Wrong Role| R403a[403 Forbidden]
     RR -->|Correct Role| RP{requirePermission}
@@ -116,13 +117,17 @@ flowchart TD
     G -->|Yes| H[Store new tokens]
     H --> I[Retry GET /api/users/me]
     I --> E
-    G -->|No| J[Clear tokens]
+    G -->|Refused| J[Clear tokens]
+    G -->|Server unreachable| U[Keep session, offer retry]
     J --> C
     
     C --> K[User submits credentials]
     K -->|POST /api/auth/login| L{Valid?}
     L -->|Yes| M[Store tokens + set user]
-    M --> N[Redirect to dashboard]
+    M --> MC{mustChangePassword?}
+    MC -->|Yes| FP[ForcePasswordChange screen]
+    FP --> N[Redirect to dashboard]
+    MC -->|No| N
     L -->|No| O[Show error]
     
     subgraph "On any API 401"
@@ -149,9 +154,9 @@ stateDiagram-v2
     ACTIVE --> INACTIVE: Admin toggles status
     INACTIVE --> ACTIVE: Admin toggles status
     
-    ACTIVE --> [*]: Admin deletes (cascade to 6 collections)
-    INACTIVE --> [*]: Admin deletes (cascade to 6 collections)
-    UNDER_REVIEW --> [*]: Admin deletes (cascade to 6 collections)
+    ACTIVE --> [*]: Admin deletes (cleans up 5 collections)
+    INACTIVE --> [*]: Admin deletes (cleans up 5 collections)
+    UNDER_REVIEW --> [*]: Admin deletes (cleans up 5 collections)
 ```
 
 ---
@@ -161,11 +166,11 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> DRAFT: Admin generates menu
-    [*] --> DRAFT: Auto-generated (50%+ wantsNewMenu)
+    [*] --> DRAFT: Auto-generated (50%+ of active students want a new menu)
 
     DRAFT --> PUBLISHED: Admin publishes selected variant
     DRAFT --> ARCHIVED: Other variants archived on publish
-    DRAFT --> [*]: Deleted before regeneration
+    DRAFT --> [*]: Deleted by admin or before regeneration
 
     PUBLISHED --> ARCHIVED: New menu published (implicit)
     ARCHIVED --> [*]: Admin deletes

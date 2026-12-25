@@ -69,7 +69,7 @@ function RaiseIssueForm({ onSuccess, onCancel }: RaiseIssueFormProps) {
       )}
       <div>
         <label htmlFor="category" className="block text-body-sm text-muted mb-1">Issue Category *</label>
-        <Select id="category" name="category" value={formData.category} onChange={handleChange} required className="w-full">
+        <Select id="category" name="category" value={formData.category} onChange={handleChange} className="w-full">
           <option value="">Select a category</option>
           {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
         </Select>

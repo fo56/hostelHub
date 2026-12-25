@@ -230,3 +230,43 @@ describe('automatic menu generation from votes', () => {
     expect(await MessMenu.countDocuments({ hostelId: a.id })).toBe(1);
   });
 });
+
+describe('votes for a dish that is no longer available', () => {
+  it('are left out when loading, so the student can save again', async () => {
+    const kept = await Dish.create({ hostelId: a.id, name: 'Kept dish', mealType: 'Lunch', category: 'Main Course', status: 'ACTIVE', itemClass: 'ROTATING' });
+    await StudentVote.create({ hostelId: a.id, userId: a.student.id, votes: [{ mealName: 'Lunch', categoryName: 'Main Course', dishes: [a.dishId, kept._id] }] });
+    await Dish.updateOne({ _id: a.dishId }, { status: 'INACTIVE' });
+
+    const loaded = await request(app).get('/api/student/votes').set(bearer(a.student));
+    expect(loaded.body.votes).toHaveLength(1);
+    expect(loaded.body.votes[0].dishes.map((d: any) => d._id)).toEqual([kept.id]);
+
+    const votes = loaded.body.votes.map((v: any) => ({ ...v, dishes: v.dishes.map((d: any) => d._id) }));
+    const saved = await request(app).post('/api/student/votes').set(bearer(a.student)).send({ votes });
+    expect(saved.status).toBe(200);
+  });
+});
+
+describe('reviews of a dish', () => {
+  const getReviews = (who: SeededHostel['student'], dishId: unknown) =>
+    request(app).get(`/api/reviews/dish/${dishId}`).set(bearer(who));
+
+  it('are returned without the names of the students', async () => {
+    await MealReview.create({ hostelId: a.id, studentId: a.student.id, dishId: a.dishId, mealType: 'Lunch', servedOn: new Date('2026-12-01'), rating: 4, comment: 'Good' });
+
+    const res = await getReviews(a.student, a.dishId);
+    expect(res.status).toBe(200);
+    expect(res.body.reviews).toHaveLength(1);
+    expect(res.body.reviews[0]).toMatchObject({ rating: 4, comment: 'Good' });
+    expect(res.body.reviews[0]).not.toHaveProperty('studentId');
+  });
+
+  it('are not visible to another hostel', async () => {
+    await MealReview.create({ hostelId: a.id, studentId: a.student.id, dishId: a.dishId, mealType: 'Lunch', servedOn: new Date('2026-12-01'), rating: 4 });
+    expect((await getReviews(b.student, a.dishId)).body.reviews).toEqual([]);
+  });
+
+  it('need a valid dish id', async () => {
+    expect((await getReviews(a.student, 'nope')).status).toBe(400);
+  });
+});

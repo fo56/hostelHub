@@ -7,7 +7,7 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
 }
 
 const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, children, value, onChange, disabled, ...props }, ref) => {
+  ({ className, children, name, value, onChange, disabled, ...props }, ref) => {
     const [isOpen, setIsOpen] = useState(false)
     const containerRef = useRef<HTMLDivElement>(null)
 
@@ -17,7 +17,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       if (React.isValidElement(child) && child.type === 'option') {
         const optionChild = child as React.ReactElement<{ value?: string; children?: any }>;
         options.push({
-          value: optionChild.props.value || optionChild.props.children,
+          value: optionChild.props.value ?? optionChild.props.children,
           label: optionChild.props.children
         })
       }
@@ -38,7 +38,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const handleSelect = (val: string) => {
       if (onChange) {
         // Create a fake event object to match the expected onChange signature
-        onChange({ target: { value: val } } as any)
+        onChange({ target: { name, value: val } } as any)
       }
       setIsOpen(false)
     }
@@ -51,7 +51,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
           onClick={() => !disabled && setIsOpen(!isOpen)}
         >
-          <span className={selectedOption ? "text-ink" : "text-muted"}>
+          <span className={selectedOption?.value ? "text-ink" : "text-muted"}>
             {selectedOption ? selectedOption.label : "Select..."}
           </span>
           <ChevronDown className={`w-4 h-4 text-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
@@ -79,6 +79,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         {/* Hidden native select for form integration/refs if needed */}
         <select
           ref={ref}
+          name={name}
           value={value}
           onChange={(e) => handleSelect(e.target.value)}
           className="hidden"
