@@ -1,46 +1,17 @@
-type LogLevel = 'INFO' | 'WARN' | 'ERROR' | 'DEBUG';
+type LogLevel = 'info' | 'warn' | 'error' | 'debug';
 
-const getTimestamp = () => new Date().toISOString();
-
-const logMessage = (level: LogLevel, context: string, message: string, data?: any) => {
-  const formattedMessage = `[${getTimestamp()}] [${level}] [${context}] ${message}`;
-  
+const logAt = (level: LogLevel) => (context: string, message: string, data?: any) => {
+  const line = `[${new Date().toISOString()}] [${level.toUpperCase()}] [${context}] ${message}`;
   if (data !== undefined) {
-    switch (level) {
-      case 'ERROR':
-        console.error(formattedMessage, data);
-        break;
-      case 'WARN':
-        console.warn(formattedMessage, data);
-        break;
-      case 'INFO':
-        console.info(formattedMessage, data);
-        break;
-      case 'DEBUG':
-        console.debug(formattedMessage, data);
-        break;
-    }
+    console[level](line, data);
   } else {
-    switch (level) {
-      case 'ERROR':
-        console.error(formattedMessage);
-        break;
-      case 'WARN':
-        console.warn(formattedMessage);
-        break;
-      case 'INFO':
-        console.info(formattedMessage);
-        break;
-      case 'DEBUG':
-        console.debug(formattedMessage);
-        break;
-    }
+    console[level](line);
   }
 };
 
 export const logger = {
-  info: (context: string, message: string, data?: any) => logMessage('INFO', context, message, data),
-  warn: (context: string, message: string, data?: any) => logMessage('WARN', context, message, data),
-  error: (context: string, message: string, data?: any) => logMessage('ERROR', context, message, data),
-  debug: (context: string, message: string, data?: any) => logMessage('DEBUG', context, message, data),
+  info: logAt('info'),
+  warn: logAt('warn'),
+  error: logAt('error'),
+  debug: logAt('debug'),
 };

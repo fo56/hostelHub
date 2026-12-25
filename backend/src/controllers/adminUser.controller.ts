@@ -4,13 +4,8 @@ import bcrypt from 'bcrypt';
 import { User } from '../models/User';
 import { ActivityLog } from '../models/ActivityLog';
 import { Hostel } from '../models/Hostel';
-import crypto from 'crypto';
 import { StudentVote } from '../models/StudentVote';
-import { MealReview } from '../models/MealReview';
-import { Issue } from '../models/Issue';
 import { RefreshToken } from '../models/RefreshToken';
-import { Dish } from '../models/Dish';
-import { asyncHandler } from '../utils/asyncHandler';
 
 const ALL_PERMISSIONS = ['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'] as const;
 type Permission = (typeof ALL_PERMISSIONS)[number];
@@ -69,9 +64,9 @@ const validateGrantedPermissions = (
   return { permissions: [...new Set(requested as Permission[])] };
 };
 
-// Create User (Student/Worker)
+// Create user (student or admin)
 export const createUser = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     let { username, password, name, role, roomNo, permissions } = req.body;
 
     if (!role) {
@@ -164,7 +159,7 @@ export const createUser = async (req: Request, res: Response) => {
 
 // Bulk Create Users
 export const bulkCreateUsers = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     const { users } = req.body; // Array of { username, password, name?, role, roomNo? }
 
     if (!Array.isArray(users)) {
@@ -260,7 +255,7 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
 
 // Get all users for hostel (with filters)
 export const getUsers = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     const { role, status } = req.query;
 
     const admin = await User.findById(adminId);
@@ -276,7 +271,7 @@ export const getUsers = async (req: Request, res: Response) => {
     const hostel = await Hostel.findById(admin.hostelId);
     if (!hostel) return res.status(500).json({ message: 'Hostel not found' });
 
-    const users = await User.find(query).select('-passwordHash -emailVerificationToken').lean();
+    const users = await User.find(query).select('-passwordHash').lean();
     
     const usersWithPrimaryAdmin = users.map(u => ({
       ...u,
@@ -288,7 +283,7 @@ export const getUsers = async (req: Request, res: Response) => {
 
 // Get single user
 export const getUser = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     const { userId } = req.params;
 
     const admin = await User.findById(adminId);
@@ -299,7 +294,7 @@ export const getUser = async (req: Request, res: Response) => {
     const user = await User.findOne({
       _id: userId,
       hostelId: admin.hostelId,
-    }).select('-passwordHash -emailVerificationToken');
+    }).select('-passwordHash');
 
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -316,7 +311,7 @@ export const getUser = async (req: Request, res: Response) => {
 
 // Deactivate user
 export const deactivateUser = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     const { userId } = req.params;
 
     const admin = await User.findById(adminId);
@@ -348,7 +343,7 @@ export const deactivateUser = async (req: Request, res: Response) => {
 
 // Reactivate user
 export const reactivateUser = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     const { userId } = req.params;
 
     const admin = await User.findById(adminId);
@@ -372,7 +367,7 @@ export const reactivateUser = async (req: Request, res: Response) => {
 
 // Delete user
 export const deleteUser = async (req: Request, res: Response) => {
-    const adminId = (req as any).user?._id;
+    const adminId = req.user?._id;
     const { userId } = req.params;
 
     const admin = await User.findById(adminId);
@@ -403,9 +398,7 @@ export const deleteUser = async (req: Request, res: Response) => {
     return res.status(200).json({ message: 'User and all associated records deleted successfully' });
 };
 
-// TOKEN REGENERATION ROUTES DELETED
-
-export const updateUser = asyncHandler(async (req: Request, res: Response) => {
+export const updateUser = async (req: Request, res: Response) => {
     const adminId = req.user?._id;
     const id = req.params.userId;
     const { name, roomNo, permissions } = req.body;
@@ -470,4 +463,4 @@ export const updateUser = asyncHandler(async (req: Request, res: Response) => {
 
     const { passwordHash, ...safeUser } = userToUpdate.toObject();
     return res.status(200).json({ user: safeUser });
-});
+};

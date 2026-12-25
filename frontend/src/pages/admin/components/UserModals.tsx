@@ -7,6 +7,29 @@ import { Select } from '../../../components/ui/select'
 import { Textarea } from '../../../components/ui/textarea'
 import { useApi } from '../../../hooks/useApi'
 
+const PERMISSIONS = ['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS']
+
+function PermissionsField({ value, onChange }: { value: string[]; onChange: (permissions: string[]) => void }) {
+  return (
+    <div>
+      <label className="block text-body-sm mb-2">Permissions</label>
+      <div className="grid grid-cols-2 gap-2">
+        {PERMISSIONS.map(p => (
+          <label key={p} className="flex items-center gap-2 text-body-sm capitalize">
+            <input
+              type="checkbox"
+              checked={value.includes(p)}
+              onChange={(e) => onChange(e.target.checked ? [...value, p] : value.filter(x => x !== p))}
+              className="rounded border-(--color-hairline) text-(--color-primary) focus:ring-(--color-primary)"
+            />
+            {p.replace('MANAGE_', '').toLowerCase()}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function CreateUserModal({ isOpen, onClose, onSuccess, currentUser }: any) {
   const { request } = useApi()
   const [form, setForm] = useState<any>({ role: 'STUDENT' })
@@ -62,27 +85,10 @@ export function CreateUserModal({ isOpen, onClose, onSuccess, currentUser }: any
             </div>
           )}
           {form.role === 'ADMIN' && (
-            <div>
-              <label className="block text-body-sm mb-2">Permissions</label>
-              <div className="grid grid-cols-2 gap-2">
-                {['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'].map(p => (
-                  <label key={p} className="flex items-center gap-2 text-body-sm capitalize">
-                    <input
-                      type="checkbox"
-                      checked={(form.permissions || []).includes(p)}
-                      onChange={(e) => {
-                        const newPerms = e.target.checked 
-                          ? [...(form.permissions || []), p]
-                          : (form.permissions || []).filter((x: string) => x !== p);
-                        setForm({ ...form, permissions: newPerms });
-                      }}
-                      className="rounded border-(--color-hairline) text-(--color-primary) focus:ring-(--color-primary)"
-                    />
-                    {p.replace('MANAGE_', '').toLowerCase()}
-                  </label>
-                ))}
-              </div>
-            </div>
+            <PermissionsField
+              value={form.permissions || []}
+              onChange={(permissions) => setForm({ ...form, permissions })}
+            />
           )}
           <div>
             <label className="block text-body-sm mb-1">Username / Login ID <span className="text-muted">(Optional)</span></label>
@@ -336,27 +342,10 @@ export function EditUserModal({ isOpen, onClose, onSuccess, user }: any) {
           </div>
         )}
         {user?.role === 'ADMIN' && (
-          <div>
-            <label className="block text-body-sm mb-2">Permissions</label>
-            <div className="grid grid-cols-2 gap-2">
-              {['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'].map(p => (
-                <label key={p} className="flex items-center gap-2 text-body-sm capitalize">
-                  <input
-                    type="checkbox"
-                    checked={(editForm.permissions || []).includes(p)}
-                    onChange={(e) => {
-                      const newPerms = e.target.checked 
-                        ? [...(editForm.permissions || []), p]
-                        : (editForm.permissions || []).filter((x: string) => x !== p);
-                      setEditForm({ ...editForm, permissions: newPerms });
-                    }}
-                    className="rounded border-(--color-hairline) text-(--color-primary) focus:ring-(--color-primary)"
-                  />
-                  {p.replace('MANAGE_', '').toLowerCase()}
-                </label>
-              ))}
-            </div>
-          </div>
+          <PermissionsField
+            value={editForm.permissions || []}
+            onChange={(permissions) => setEditForm({ ...editForm, permissions })}
+          />
         )}
         <div className="bg-surface-soft p-3 rounded border border-hairline text-body-sm text-muted">
           <p><strong>Note:</strong> Usernames and Login IDs are permanent and cannot be changed.</p>

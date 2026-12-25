@@ -33,7 +33,7 @@
 ## Installation and Setup
 
 ### Prerequisites
-- Node.js (v18.x or higher)
+- Node.js (v22.12 or higher)
 - Active MongoDB instance (v6.0+ local or MongoDB Atlas)
 
 ### Local Development
@@ -80,8 +80,6 @@
    **Frontend `.env` configuration:**
    ```env
    VITE_API_URL=http://localhost:8000/api
-   VITE_APP_NAME=HostelHub
-   VITE_APP_ENVIRONMENT=development
    ```
 
 4. **Seed a Test Database (Optional but Recommended):**
@@ -110,7 +108,7 @@ The application will now be running. The frontend operates on `http://localhost:
 ---
 
 ## Technical Stack
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS v4, React Router v7, Lucide React (Icons), React Hot Toast (Notifications).
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Lucide React (Icons), React Hot Toast (Notifications).
 - **Backend**: Node.js, Express.js, TypeScript, jsonwebtoken.
 - **Database**: MongoDB & Mongoose ODM.
 - **Algorithms**: javascript-lp-solver (MILP constraint engine), json-logic-js.

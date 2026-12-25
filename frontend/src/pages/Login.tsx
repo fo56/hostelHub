@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Eye, EyeOff, AlertCircle, CheckCircle } from 'lucide-react'
+import { PasswordInput } from '@/components/ui/password-input'
+import { AlertCircle, CheckCircle } from 'lucide-react'
 import { authService } from '@/services/auth.service'
 
 export default function Login() {
@@ -14,8 +14,7 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [adminLoading, setAdminLoading] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [credentialsSaved, setCredentialsSaved] = useState(false)
 
   // Load saved credentials on mount
@@ -44,12 +43,12 @@ export default function Login() {
       return
     }
 
-    setAdminLoading(true)
+    setLoading(true)
     try {
       const user = await login({ email: username, password })
       navigate(`/${user.role.toLowerCase()}/dashboard`)
     } catch (err) {
-      const errorMessage = err instanceof Error ? (err as Error).message : 'Login failed'
+      const errorMessage = err instanceof Error ? err.message : 'Login failed'
 
       if (errorMessage.includes('Invalid username or password')) {
         setError('Invalid username or password. Please check and try again.')
@@ -61,11 +60,9 @@ export default function Login() {
         setError(errorMessage || 'An error occurred during login. Please try again.')
       }
     } finally {
-      setAdminLoading(false)
+      setLoading(false)
     }
   }
-
-
 
   const errorDisplay = error || authError;
 
@@ -76,8 +73,6 @@ export default function Login() {
           <h1 className="text-headline text-ink mb-1">Sign in</h1>
           <p className="text-muted text-body-sm">Sign in to your account</p>
         </div>
-
-
 
         {credentialsSaved && !error && (
           <div className="p-4 border border-(--color-semantic-success) rounded bg-(--color-canvas) flex items-start gap-3">
@@ -109,41 +104,26 @@ export default function Login() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter username"
-                disabled={adminLoading}
+                disabled={loading}
               />
             </div>
             <div className="space-y-1">
               <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  key={showPassword ? 'visible' : 'hidden'}
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  disabled={adminLoading}
-                  autoComplete={showPassword ? 'current-password' : 'new-password'}
-                  className="pr-10"
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted hover:text-ink transition-colors focus:outline-none"
-                  onClick={() => setShowPassword(!showPassword)}
-                  disabled={adminLoading}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                disabled={loading}
+                autoComplete="new-password"
+              />
             </div>
 
-            <Button type="submit" className="w-full" disabled={adminLoading}>
-              {adminLoading ? 'Signing in...' : 'Sign in'}
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>
         </div>
-
 
         <p className="text-center text-body-sm text-muted">
           First time?{' '}

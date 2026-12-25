@@ -1,18 +1,12 @@
 import PDFDocument from 'pdfkit';
-import { logger } from '../utils/logger';
 import { Request, Response } from 'express';
 import { Issue } from '../models/Issue';
 import { User } from '../models/User';
 import { Hostel } from '../models/Hostel';
 import { ActivityLog } from '../models/ActivityLog';
 
-interface AuthRequest extends Request {
-  userId?: string;
-  user?: any; // To bypass type checking in this example, but usually typed properly
-}
-
 // CREATE ISSUE
-export const createIssue = async (req: AuthRequest, res: Response): Promise<void> => {
+export const createIssue = async (req: Request, res: Response): Promise<void> => {
     const { category, priority, description } = req.body;
     const userId = req.user?._id;
 
@@ -61,7 +55,7 @@ export const createIssue = async (req: AuthRequest, res: Response): Promise<void
 };
 
 // GET ALL ISSUES (Admin)
-export const getAllIssues = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getAllIssues = async (req: Request, res: Response): Promise<void> => {
     const userId = req.user?._id;
     
     const user = await User.findById(userId);
@@ -79,7 +73,7 @@ export const getAllIssues = async (req: AuthRequest, res: Response): Promise<voi
 };
 
 // GET MY ISSUES (Student)
-export const getMyIssues = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getMyIssues = async (req: Request, res: Response): Promise<void> => {
     const userId = req.user?._id;
 
     const issues = await Issue.find({ raisedBy: userId })
@@ -91,7 +85,7 @@ export const getMyIssues = async (req: AuthRequest, res: Response): Promise<void
 };
 
 // UPDATE ISSUE STATUS (Admin)
-export const updateIssueStatus = async (req: AuthRequest, res: Response): Promise<void> => {
+export const updateIssueStatus = async (req: Request, res: Response): Promise<void> => {
     const { issueId } = req.params;
     const { status, resolverNote } = req.body;
     const userId = req.user?._id;
@@ -144,7 +138,7 @@ export const updateIssueStatus = async (req: AuthRequest, res: Response): Promis
 };
 
 // DELETE ISSUE
-export const deleteIssue = async (req: AuthRequest, res: Response): Promise<void> => {
+export const deleteIssue = async (req: Request, res: Response): Promise<void> => {
     const { issueId } = req.params;
     const userId = req.user?._id;
 
@@ -185,7 +179,7 @@ export const deleteIssue = async (req: AuthRequest, res: Response): Promise<void
     res.status(200).json({ message: 'Issue deleted successfully' });
 };
 
-export const getIssueCategories = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getIssueCategories = async (req: Request, res: Response): Promise<void> => {
     const userId = req.user?._id;
     const user = await User.findById(userId);
     if (!user) {
@@ -201,8 +195,6 @@ export const getIssueCategories = async (req: AuthRequest, res: Response): Promi
 
     res.status(200).json({ categories });
 };
-
-
 
 export const exportIssuesPdf = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;

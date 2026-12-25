@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useApi } from '../../hooks/useApi'
-import { useAuth } from '../../hooks/useAuth'
-import { logger } from '../../lib/logger'
-import type { MealType, Dish } from '../../lib/types'
+import { logError } from '../../lib/logger'
+import type { Dish } from '../../lib/types'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Plus, ChevronDown, Ban } from 'lucide-react'
+import { ConfirmModal } from '../../components/ui/confirm-modal'
 import { Modal } from '../../components/ui/modal'
 import { Select } from '../../components/ui/select'
 
@@ -14,7 +14,7 @@ import { Select } from '../../components/ui/select'
 function SuggestDishModal({ isOpen, onClose, mealPlan }: { isOpen: boolean, onClose: () => void, mealPlan: any[] }) {
   const { request } = useApi()
   const [name, setName] = useState('')
-  const [mealType, setMealType] = useState<MealType | ''>('')
+  const [mealType, setMealType] = useState('')
   const [category, setCategory] = useState('')
   const [tags, setTags] = useState('')
   const [loading, setLoading] = useState(false)
@@ -65,7 +65,7 @@ function SuggestDishModal({ isOpen, onClose, mealPlan }: { isOpen: boolean, onCl
             className="w-full"
             value={mealType}
             onChange={e => {
-              setMealType(e.target.value as MealType)
+              setMealType(e.target.value)
               setCategory('') // reset category when meal changes
             }}
           >
@@ -108,8 +108,6 @@ function SuggestDishModal({ isOpen, onClose, mealPlan }: { isOpen: boolean, onCl
 
 export default function StudentVoting() {
   const { request } = useApi()
-  const { user } = useAuth()
-  const hostelId = user?.hostelId || ''
 
   const [mealPlan, setMealPlan] = useState<any[]>([])
   const [dishes, setDishes] = useState<Dish[]>([])
@@ -120,7 +118,6 @@ export default function StudentVoting() {
   const [initialWantsNewMenu, setInitialWantsNewMenu] = useState(false)
 
   const [isConfirmToggleOpen, setIsConfirmToggleOpen] = useState(false)
-  const [pendingToggleState, setPendingToggleState] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -164,14 +161,14 @@ export default function StudentVoting() {
           setExpandedMeal(data.mealPlan[0].mealName)
         }
       } catch (err) {
-        logger.error('APP', 'Failed to load student data:', err)
+        logError('APP', 'Failed to load student data:', err)
       } finally {
         setLoading(false)
       }
     }
 
     init()
-  }, [hostelId, request])
+  }, [request])
 
   const toggleDish = (mealName: string, categoryName: string, dishId: string) => {
     const key = `${mealName}-${categoryName}`
@@ -225,13 +222,8 @@ export default function StudentVoting() {
 
   if (loading) return <div className="p-4 text-center text-body text-(--color-ink)">Loading meal choices...</div>
 
-  const handleToggleClick = () => {
-    setPendingToggleState(!wantsNewMenu)
-    setIsConfirmToggleOpen(true)
-  }
-
   const confirmToggle = () => {
-    setWantsNewMenu(pendingToggleState)
+    setWantsNewMenu(!wantsNewMenu)
     setIsConfirmToggleOpen(false)
   }
 
@@ -280,7 +272,7 @@ export default function StudentVoting() {
 
             <button
               type="button"
-              onClick={handleToggleClick}
+              onClick={() => setIsConfirmToggleOpen(true)}
               className={`px-3 py-1.5 min-h-[36px] rounded text-body-sm  transition-all border flex items-center justify-center gap-2 whitespace-nowrap w-auto ${wantsNewMenu
                 ? 'bg-(--color-semantic-error)/10 border-(--color-semantic-error)/30 text-(--color-semantic-error) shadow-sm'
                 : 'bg-surface border-hairline text-ink hover:border-ink/30'
@@ -321,6 +313,8 @@ export default function StudentVoting() {
                   const key = `${meal.mealName}-${cat.categoryName}`
                   const selectedCount = selections[key]?.length || 0
                   const availableForCategory = dishes.filter(d => d.mealType === meal.mealName && d.category === cat.categoryName)
+
+                  const inactiveForCategory = inactiveDishes.filter(d => d.mealType === meal.mealName && d.category === cat.categoryName)
 
                   if (availableForCategory.length === 0) return null;
 
@@ -379,13 +373,11 @@ export default function StudentVoting() {
                           )
                         })}
 
-                        {inactiveDishes.filter(d => d.mealType === meal.mealName && d.category === cat.categoryName).length > 0 && (
+                        {inactiveForCategory.length > 0 && (
                           <div className="mt-4 border-t border-hairline/50 pt-3">
                             <h4 className="text-[10px] uppercase tracking-wider text-muted mb-2 px-1">Deactivated / Rejected</h4>
                             <div className="flex flex-col gap-2">
-                              {inactiveDishes
-                                .filter(d => d.mealType === meal.mealName && d.category === cat.categoryName)
-                                .map(dish => (
+                              {inactiveForCategory.map(dish => (
                                   <div key={dish._id} className="w-full px-4 py-3 text-left bg-surface/30 border border-hairline/50 rounded-lg">
                                     <div className="flex justify-between w-full items-start gap-2">
                                       <span className="leading-tight text-body whitespace-normal text-muted line-through">
@@ -403,8 +395,6 @@ export default function StudentVoting() {
                             </div>
                           </div>
                         )}
-
-                        {/* empty check removed as we now hide the category entirely */}
                       </div>
                     </div>
                   )
@@ -437,21 +427,16 @@ export default function StudentVoting() {
 
       <SuggestDishModal isOpen={isSuggestModalOpen} onClose={() => setIsSuggestModalOpen(false)} mealPlan={mealPlan} />
 
-      <Modal isOpen={isConfirmToggleOpen} onClose={() => setIsConfirmToggleOpen(false)} title="Confirm Action">
-        <div className="p-6">
-          <p className="text-body text-ink mb-6">
-            {pendingToggleState
-              ? 'Are you sure you want to request a new menu? If 50% of voting students do this, the current menu will be discarded and a new one will be generated instantly.'
-              : 'Are you sure you want to cancel your request for a new menu?'}
-          </p>
-          <div className="flex justify-end gap-3">
-            <Button variant="secondary" onClick={() => setIsConfirmToggleOpen(false)}>Cancel</Button>
-            <Button variant="primary" onClick={confirmToggle}>
-              {pendingToggleState ? 'Yes, Request New Menu' : 'Yes, Cancel Request'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <ConfirmModal
+        isOpen={isConfirmToggleOpen}
+        onClose={() => setIsConfirmToggleOpen(false)}
+        onConfirm={confirmToggle}
+        title="Confirm Action"
+        message={wantsNewMenu
+          ? 'Are you sure you want to cancel your request for a new menu?'
+          : 'Are you sure you want to request a new menu? If 50% of voting students do this, the current menu will be discarded and a new one will be generated instantly.'}
+        confirmLabel={wantsNewMenu ? 'Yes, Cancel Request' : 'Yes, Request New Menu'}
+      />
     </div>
   )
 }

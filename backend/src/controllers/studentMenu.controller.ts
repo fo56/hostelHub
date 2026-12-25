@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { formatMeal } from '../utils/formatMeal';
 import * as MenuRetrieve from '../services/menuRetrieve.service';
 /**
  * GET CURRENT MESS MENU (latest published)

@@ -1,5 +1,4 @@
 import { MessMenu } from '../models/MessMenu'
-import { formatMeal } from '../utils/formatMeal';
 import { hostelToday } from '../utils/hostelTime';
 
 // CURRENT PUBLISHED MENU

@@ -1,11 +1,8 @@
-import React, { useState, useCallback, useEffect } from 'react'
+import { createContext, useState, useCallback, useEffect } from 'react'
 import { authService } from '../services/auth.service'
 import type { UserData } from '../services/auth.service'
-import { createContext } from 'react'
-import { logger } from '../lib/logger'
+import { logError } from '../lib/logger'
 import { isAuthRejection } from '../lib/authErrors'
-
-export type UserRole = 'ADMIN' | 'STUDENT' | 'WORKER'
 
 export interface AuthContextType {
   user: UserData | null
@@ -19,8 +16,6 @@ export interface AuthContextType {
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null)
-
-
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserData | null>(null)
@@ -51,19 +46,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setUser(await authService.getMe());
           } catch (refreshError) {
             if (isAuthRejection(refreshError)) {
-              logger.error('AUTH', 'Session was refused on refresh', refreshError);
+              logError('AUTH', 'Session was refused on refresh', refreshError);
               signOutLocally();
             } else {
-              logger.error('AUTH', 'Could not reach the server to refresh the session', refreshError);
+              logError('AUTH', 'Could not reach the server to refresh the session', refreshError);
               setServerUnreachable(true);
             }
           }
         } else if (isAuthRejection(error)) {
-          logger.error('AUTH', 'Session was refused by /me', error);
+          logError('AUTH', 'Session was refused by /me', error);
           signOutLocally();
         } else {
           // Network error or 5xx: the server didn't answer, so keep the session.
-          logger.error('AUTH', 'Could not reach the server to restore the session', error);
+          logError('AUTH', 'Could not reach the server to restore the session', error);
           setServerUnreachable(true);
         }
       }
@@ -169,12 +164,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   )
-}
-// Add this below your AuthProvider component
-export function useAuth() {
-  const context = React.useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
 }

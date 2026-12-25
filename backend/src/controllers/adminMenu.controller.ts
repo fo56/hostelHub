@@ -1,4 +1,3 @@
-import { logger } from '../utils/logger';
 import { Request, Response } from 'express';
 import mongoose, { isValidObjectId } from 'mongoose';
 import { MessMenu } from '../models/MessMenu';
@@ -38,7 +37,6 @@ export const generateFinalMenu = async (req: Request, res: Response) => {
     // Build multiple menu variants (saved as draft by default)
     const menuStandard = await BuilderService.buildMessMenu(hostelId.toString(), 'Standard', 'MANUAL');
     const menuLowRep = await BuilderService.buildMessMenu(hostelId.toString(), 'Low Repetition', 'MANUAL');
-
 
     await ActivityLog.create({
       hostelId,

@@ -1,6 +1,4 @@
 import express from 'express';
-import { verifyToken } from '../middlewares/verifyToken.middleware';
-import { requireRole } from '../middlewares/requireRole.middleware';
 import { requirePermission } from '../middlewares/requirePermission.middleware';
 import {
   getVotingStats,
@@ -13,8 +11,6 @@ import {
 } from '../controllers/adminMenu.controller';
 
 const router = express.Router();
-
-router.use(verifyToken, requireRole('ADMIN'));
 
 router.get('/voting/stats', requirePermission('MANAGE_MENU'), getVotingStats);
 router.post('/generate', requirePermission('MANAGE_MENU'), generateFinalMenu);

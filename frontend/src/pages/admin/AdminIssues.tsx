@@ -1,12 +1,17 @@
-import { logger } from '../../lib/logger'
 import { useEffect, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
+import { compareValues, useSort } from '../../hooks/useSort';
+import { API_BASE_URL } from '../../lib/constants';
+import { logError } from '../../lib/logger';
+import { authService } from '../../services/auth.service';
 import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '../../components/ui/table';
 import { Badge } from '../../components/ui/badge';
 import { Select } from '../../components/ui/select';
 import { Pagination } from '../../components/ui/pagination';
+import { SortableHead } from '../../components/ui/sortable-head';
+import { TabBar } from '../../components/ui/tab-bar';
 import { Modal } from '../../components/ui/modal';
 import { Textarea } from '../../components/ui/textarea';
 import toast from 'react-hot-toast';
@@ -27,6 +32,24 @@ interface Issue {
   updatedAt: string;
 }
 
+const ITEMS_PER_PAGE = 15;
+const PRIORITY_ORDER: Record<string, number> = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+const STATUS_ORDER: Record<string, number> = { OPEN: 1, CLOSED: 2 };
+
+const sortValue = (issue: Issue, key: string) => {
+  if (key === 'priority') return PRIORITY_ORDER[issue.priority] || 0;
+  if (key === 'status') return STATUS_ORDER[issue.status] || 0;
+  if (key === 'createdAt') return new Date(issue.createdAt).getTime();
+  return issue[key as keyof Issue];
+};
+
+/** The student's current name, or the one saved with the issue unless that is only a login ID. */
+const reporterName = (issue: Issue) => {
+  if (issue.raisedBy?.name) return issue.raisedBy.name;
+  if (issue.raisedByName && !issue.raisedByName.includes('@')) return issue.raisedByName;
+  return 'No Name Set';
+};
+
 export default function AdminIssues() {
   const { request } = useApi();
   const [issues, setIssues] = useState<Issue[]>([]);
@@ -38,15 +61,12 @@ export default function AdminIssues() {
   const [filterPriority, setFilterPriority] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ACTIVE');
 
-  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15;
-
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const { sortConfig, handleSort } = useSort();
 
   useEffect(() => {
     fetchIssues();
-    request('/admin/settings', 'GET').then(res => setSettings(res)).catch(err => logger.error('APP', 'Failed to fetch settings', err));
+    request('/admin/settings', 'GET').then(res => setSettings(res)).catch(err => logError('APP', 'Failed to fetch settings', err));
   }, []);
 
   const fetchIssues = async () => {
@@ -54,14 +74,12 @@ export default function AdminIssues() {
       const response = await request('/issues/admin/all', 'GET');
       setIssues(response.issues || []);
     } catch (error: any) {
-      logger.error('APP', 'Failed to fetch issues:', error);
+      logError('APP', 'Failed to fetch issues:', error);
       toast.error('Failed to load issues');
     } finally {
       setLoading(false);
     }
   };
-
-
 
   const handleStatusUpdate = async (issueId: string, newStatus: string, resolverNote?: string) => {
     try {
@@ -87,61 +105,22 @@ export default function AdminIssues() {
     return matchCategory && matchPriority && matchStatus;
   });
 
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
-
-  const sortedIssues = [...filteredIssues].sort((a, b) => {
-    if (!sortConfig) return 0;
-    
+  if (sortConfig) {
     const { key, direction } = sortConfig;
-    
-    let valA: any = a[key as keyof Issue];
-    let valB: any = b[key as keyof Issue];
-
-    if (key === 'priority') {
-      const pMap: Record<string, number> = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
-      valA = pMap[a.priority] || 0;
-      valB = pMap[b.priority] || 0;
-    } else if (key === 'status') {
-      const sMap: Record<string, number> = { OPEN: 1, CLOSED: 2 };
-      valA = sMap[a.status] || 0;
-      valB = sMap[b.status] || 0;
-    } else if (key === 'createdAt') {
-      valA = new Date(a.createdAt).getTime();
-      valB = new Date(b.createdAt).getTime();
-    }
-    
-    if (valA === valB) return 0;
-    
-    if (typeof valA === 'string' && typeof valB === 'string') {
-      return direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-    }
-    
-    if (valA < valB) return direction === 'asc' ? -1 : 1;
-    if (valA > valB) return direction === 'asc' ? 1 : -1;
-    return 0;
-  });
+    filteredIssues.sort((a, b) => compareValues(sortValue(a, key), sortValue(b, key), direction));
+  }
+  const paginatedIssues = filteredIssues.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const handleDownloadPdf = () => {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
-    let url = `${baseUrl}/issues/admin/export.pdf?status=${encodeURIComponent(filterStatus)}`;
+    let url = `${API_BASE_URL}/issues/admin/export.pdf?status=${encodeURIComponent(filterStatus)}`;
     if (filterCategory !== 'ALL') {
       url += `&category=${encodeURIComponent(filterCategory)}`;
     }
     
-    // Retrieve token from local storage or wherever it is stored
-    const token = localStorage.getItem('accessToken') || localStorage.getItem('token'); 
-    
-    // Create a temporary link element to trigger the download, since we need to pass the Authorization header,
-    // we fetch it as a blob first.
+    // A plain link can't send the Authorization header, so fetch the file and download it as a blob.
     fetch(url, {
       headers: {
-        'Authorization': `Bearer ${token}`
+        'Authorization': `Bearer ${authService.getAccessToken()}`
       }
     })
     .then(res => {
@@ -160,39 +139,23 @@ export default function AdminIssues() {
     })
     .catch(err => {
       toast.error('Failed to download PDF');
-      logger.error('APP', 'Error downloading PDF:', err);
+      logError('APP', 'Error downloading PDF:', err);
     });
   };
+
+  const categoryTabs = [{ value: 'ALL', label: 'All' }, ...categories.map(c => ({ value: c, label: c }))];
+  const sortProps = { sortConfig, onSort: handleSort };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col-reverse sm:flex-row justify-between items-start sm:items-end border-b border-hairline mb-6 gap-3 sm:gap-0">
-        <div className="flex overflow-x-auto w-full sm:w-auto no-scrollbar">
-          <button
-            onClick={() => { setFilterCategory('ALL'); setCurrentPage(1); }}
-            className={`py-3 px-4 border-b-2  text-body whitespace-nowrap transition-colors -mb-[1px] ${
-              filterCategory === 'ALL'
-                ? 'border-ink text-ink'
-                : 'border-transparent text-muted hover:text-ink hover:border-hairline'
-            }`}
-          >
-            All
-          </button>
-          {categories.map(c => (
-            <button
-              key={c}
-              onClick={() => { setFilterCategory(c); setCurrentPage(1); }}
-              className={`py-3 px-4 border-b-2  text-body whitespace-nowrap capitalize transition-colors -mb-[1px] ${
-                filterCategory === c
-                  ? 'border-ink text-ink'
-                  : 'border-transparent text-muted hover:text-ink hover:border-hairline'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        
+        <TabBar
+          tabs={categoryTabs}
+          active={filterCategory}
+          onChange={(category) => { setFilterCategory(category); setCurrentPage(1); }}
+          tabClassName="capitalize"
+        />
+
         <div className="flex items-center gap-3 pb-2 w-full md:w-auto">
           <Select
             value={filterStatus}
@@ -228,134 +191,88 @@ export default function AdminIssues() {
         <div className="p-8 text-center text-body text-muted">No issues found matching your filters.</div>
       )}
 
-      {!loading && filteredIssues.length > 0 && (() => {
-        const totalItems = sortedIssues.length;
-        const totalPages = Math.ceil(totalItems / itemsPerPage);
-        const paginatedIssues = sortedIssues.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
-
-        return (
-          <Card className="overflow-hidden shadow-none border-hairline flex flex-col">
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-            />
-            <div className="overflow-x-auto w-full">
-              <Table>
-                <TableHeader>
-                <TableRow className="bg-surface-soft">
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('category')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Category <span className="w-3 inline-block text-center">{sortConfig?.key === 'category' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="w-[300px] cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('description')}>
-                    <div className="flex items-center gap-1">
-                      Issue <span className="w-3 inline-block text-center">{sortConfig?.key === 'description' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('raisedByName')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Raised By <span className="w-3 inline-block text-center">{sortConfig?.key === 'raisedByName' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('roomNo')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Room No <span className="w-3 inline-block text-center">{sortConfig?.key === 'roomNo' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('createdAt')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Date <span className="w-3 inline-block text-center">{sortConfig?.key === 'createdAt' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('status')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Status <span className="w-3 inline-block text-center">{sortConfig?.key === 'status' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('priority')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Priority <span className="w-3 inline-block text-center">{sortConfig?.key === 'priority' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                  <TableHead className="text-center cursor-pointer hover:bg-surface transition-colors" onClick={() => handleSort('resolverNote')}>
-                    <div className="flex items-center justify-center gap-1">
-                      Note <span className="w-3 inline-block text-center">{sortConfig?.key === 'resolverNote' ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''}</span>
-                    </div>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedIssues.map((issue) => (
-                  <TableRow key={issue._id} className="transition-colors hover:bg-surface-soft">
-                    <TableCell className="text-center capitalize text-ink">
-                      {issue.category}
-                    </TableCell>
-                    <TableCell className="max-w-[300px] leading-tight">
-                      <p className={`${issue.status === 'CLOSED' ? 'line-through text-(--color-ink)/50' : 'text-(--color-ink)/80'}`}>
-                        {issue.description}
-                      </p>
-                    </TableCell>
-                    <TableCell className="text-center text-muted">
-                      {(() => {
-                        let nameToUse = issue.raisedBy && typeof issue.raisedBy === 'object' ? issue.raisedBy.name : null;
-                        if (!nameToUse && issue.raisedByName && !issue.raisedByName.includes('@')) {
-                          nameToUse = issue.raisedByName;
+      {!loading && filteredIssues.length > 0 && (
+        <Card className="overflow-hidden shadow-none border-hairline flex flex-col">
+          <Pagination
+            currentPage={currentPage}
+            totalPages={Math.ceil(filteredIssues.length / ITEMS_PER_PAGE)}
+            onPageChange={setCurrentPage}
+            totalItems={filteredIssues.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+          />
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-surface-soft">
+                <SortableHead label="Category" sortKey="category" {...sortProps} />
+                <SortableHead label="Issue" sortKey="description" align="left" className="w-[300px] hover:bg-surface" {...sortProps} />
+                <SortableHead label="Raised By" sortKey="raisedByName" {...sortProps} />
+                <SortableHead label="Room No" sortKey="roomNo" {...sortProps} />
+                <SortableHead label="Date" sortKey="createdAt" {...sortProps} />
+                <SortableHead label="Status" sortKey="status" {...sortProps} />
+                <SortableHead label="Priority" sortKey="priority" {...sortProps} />
+                <SortableHead label="Note" sortKey="resolverNote" {...sortProps} />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {paginatedIssues.map((issue) => (
+                <TableRow key={issue._id} className="transition-colors hover:bg-surface-soft">
+                  <TableCell className="text-center capitalize text-ink">
+                    {issue.category}
+                  </TableCell>
+                  <TableCell className="max-w-[300px] leading-tight">
+                    <p className={`${issue.status === 'CLOSED' ? 'line-through text-(--color-ink)/50' : 'text-(--color-ink)/80'}`}>
+                      {issue.description}
+                    </p>
+                  </TableCell>
+                  <TableCell className="text-center text-muted">
+                    {reporterName(issue)}
+                  </TableCell>
+                  <TableCell className="text-center text-muted font-mono text-body-sm">
+                    {issue.roomNo}
+                  </TableCell>
+                  <TableCell className="text-center text-muted whitespace-nowrap font-mono">
+                    {formatDate(issue.createdAt)}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <button
+                      onClick={() => {
+                        if (issue.status === 'CLOSED') {
+                          handleStatusUpdate(issue._id, 'OPEN');
+                        } else {
+                          setClosePrompt({
+                            issueId: issue._id,
+                            note: settings?.defaultResolverNote || "Fixed the issue as requested."
+                          });
                         }
-                        return nameToUse || 'No Name Set';
-                      })()}
-                    </TableCell>
-                    <TableCell className="text-center text-muted font-mono text-body-sm">
-                      {issue.roomNo}
-                    </TableCell>
-                    <TableCell className="text-center text-muted whitespace-nowrap font-mono">
-                      {formatDate(issue.createdAt)}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <button
-                        onClick={() => {
-                          if (issue.status === 'CLOSED') {
-                            handleStatusUpdate(issue._id, 'OPEN');
-                          } else {
-                            setClosePrompt({
-                              issueId: issue._id,
-                              note: settings?.defaultResolverNote || "Fixed the issue as requested."
-                            });
-                          }
-                        }}
-                        className={`p-1.5 rounded transition-colors ${
-                          issue.status === 'CLOSED'
-                            ? 'text-(--color-semantic-success) hover:bg-(--color-semantic-success)/10'
-                            : 'text-muted hover:text-(--color-ink) hover:bg-surface'
-                        }`}
-                        title={issue.status === 'CLOSED' ? 'Reopen Issue' : 'Close Issue'}
-                      >
-                        {issue.status === 'CLOSED' ? (
-                          <CheckCircle className="w-5 h-5" />
-                        ) : (
-                          <XCircle className="w-5 h-5" />
-                        )}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={issue.priority === 'URGENT' || issue.priority === 'HIGH' ? 'error' : 'warning'} className="px-2 py-1 rounded uppercase tracking-wider">
-                        {issue.priority}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-center text-muted max-w-[200px] truncate" title={issue.resolverNote || ''}>
-                      {issue.resolverNote ? issue.resolverNote : '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                      }}
+                      className={`p-1.5 rounded transition-colors ${
+                        issue.status === 'CLOSED'
+                          ? 'text-(--color-semantic-success) hover:bg-(--color-semantic-success)/10'
+                          : 'text-muted hover:text-(--color-ink) hover:bg-surface'
+                      }`}
+                      title={issue.status === 'CLOSED' ? 'Reopen Issue' : 'Close Issue'}
+                    >
+                      {issue.status === 'CLOSED' ? (
+                        <CheckCircle className="w-5 h-5" />
+                      ) : (
+                        <XCircle className="w-5 h-5" />
+                      )}
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge variant={issue.priority === 'URGENT' || issue.priority === 'HIGH' ? 'error' : 'warning'} className="px-2 py-1 rounded uppercase tracking-wider">
+                      {issue.priority}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-center text-muted max-w-[200px] truncate" title={issue.resolverNote || ''}>
+                    {issue.resolverNote ? issue.resolverNote : '—'}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </Card>
-        );
-      })()}
+      )}
 
       <Modal isOpen={!!closePrompt} onClose={() => setClosePrompt(null)} title="Resolve Issue">
         <div className="p-6">

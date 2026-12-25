@@ -1,6 +1,7 @@
 import { AuthRejectedError, isAuthRejection } from '../lib/authErrors';
 import { clearApiCache } from '../lib/apiCache';
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+import { API_BASE_URL } from '../lib/constants';
+
 const API_URL = `${API_BASE_URL}/auth`;
 
 // Type for PasswordCredential from Credential Management API
@@ -72,12 +73,6 @@ export interface AdminRegisterRequest {
   adminName: string;
   adminEmail: string;
   adminPassword: string;
-  mealPlan?: any[];
-}
-
-export interface LoginRequest {
-  username: string;
-  password: string;
 }
 
 export interface TokenResponse {
@@ -104,8 +99,6 @@ export interface LoginResponse {
   accessToken: string;
   refreshToken: string;
 }
-
-
 
 class AuthService {
   // ADMIN REGISTRATION
@@ -149,8 +142,6 @@ class AuthService {
 
     return result;
   }
-
-
 
   // REFRESH TOKEN
   async refreshToken(): Promise<TokenResponse> {
@@ -269,10 +260,6 @@ class AuthService {
     clearApiCache();
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
-  }
-
-  isAuthenticated(): boolean {
-    return !!this.getAccessToken();
   }
 
   async getSavedCredentials(): Promise<{ email: string; password: string } | null> {

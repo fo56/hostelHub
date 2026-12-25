@@ -34,6 +34,13 @@ export default function AdminDashboard() {
     return <div className="p-8 text-center text-semantic-error">Failed to load dashboard.</div>;
   }
 
+  const summaryCards = [
+    { label: 'Registered Students', value: stats.totalStudents, color: '' },
+    { label: 'Active Dishes', value: stats.activeDishes, color: '' },
+    { label: 'Open Issues', value: stats.openIssues, color: 'text-semantic-error' },
+    { label: 'Total Votes', value: stats.totalVotes, color: 'text-ink' }
+  ];
+
   return (
     <div className="w-full mx-auto sm:p-4 space-y-6 pb-6">
       <div className="flex justify-end items-center mb-2">
@@ -47,37 +54,12 @@ export default function AdminDashboard() {
 
       {/* Summary Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Students */}
-        <div className="bg-canvas p-4 sm:rounded border-y sm:border-x border-hairline flex flex-col justify-between transition">
-          <div className="flex justify-between items-start">
-            <h3 className="text-muted text-body-sm">Registered Students</h3>
+        {summaryCards.map(({ label, value, color }) => (
+          <div key={label} className="bg-canvas p-4 sm:rounded border-y sm:border-x border-hairline flex flex-col justify-between transition">
+            <h3 className="text-muted text-body-sm">{label}</h3>
+            <p className={`text-data font-mono mt-4 ${color}`}>{value}</p>
           </div>
-          <p className="text-data font-mono mt-4">{stats.totalStudents}</p>
-        </div>
-
-        {/* Active Dishes */}
-        <div className="bg-canvas p-4 sm:rounded border-y sm:border-x border-hairline flex flex-col justify-between transition">
-          <div className="flex justify-between items-start">
-            <h3 className="text-muted text-body-sm">Active Dishes</h3>
-          </div>
-          <p className="text-data font-mono mt-4">{stats.activeDishes}</p>
-        </div>
-
-        {/* Open Issues */}
-        <div className="bg-canvas p-4 sm:rounded border-y sm:border-x border-hairline flex flex-col justify-between transition">
-          <div className="flex justify-between items-start">
-            <h3 className="text-muted text-body-sm">Open Issues</h3>
-          </div>
-          <p className="text-data font-mono mt-4 text-semantic-error">{stats.openIssues}</p>
-        </div>
-
-        {/* Total Votes */}
-        <div className="bg-canvas p-4 sm:rounded border-y sm:border-x border-hairline flex flex-col justify-between transition">
-          <div className="flex justify-between items-start">
-            <h3 className="text-muted text-body-sm">Total Votes</h3>
-          </div>
-          <p className="text-data font-mono mt-4 text-ink">{stats.totalVotes}</p>
-        </div>
+        ))}
       </div>
 
       {/* Activity Log Section */}

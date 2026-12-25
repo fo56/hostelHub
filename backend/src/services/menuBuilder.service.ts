@@ -39,7 +39,7 @@ function ruleApplies(rule: Rule, ctx: RuleContext): boolean {
   return true;
 }
 
-function passesAllowIf(candidate: any, ctx: RuleContext, rules: Rule[]): boolean {
+function passesAllowIf(ctx: RuleContext, rules: Rule[]): boolean {
   for (const rule of rules.filter(r => ruleApplies(r, ctx))) {
     if (rule.action === 'ALLOW_IF') {
        try {
@@ -130,7 +130,7 @@ export function solveMealAssignment(
         isWeekend: day >= 5,
       };
 
-      if (!passesAllowIf(c, ctx, rules)) continue; 
+      if (!passesAllowIf(ctx, rules)) continue; 
 
       const varKey = `dish_${c.dishId}_${day}`;
       

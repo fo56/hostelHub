@@ -1,6 +1,5 @@
-
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table'
-const localDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+import { MENU_DAYS } from '../../../lib/constants'
 
 export function MenuSlotsTable({ menu, swapDish }: any) {
   if (!menu || !menu.meals) return null;
@@ -16,7 +15,7 @@ export function MenuSlotsTable({ menu, swapDish }: any) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {localDays.map((day, dayIndex) => (
+          {MENU_DAYS.map((day, dayIndex) => (
             <TableRow key={day}>
               <TableCell className="text-ink sticky left-0 bg-surface z-10 border-r border-hairline text-center">
                 {day}

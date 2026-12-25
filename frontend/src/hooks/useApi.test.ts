@@ -15,7 +15,7 @@ vi.mock('../services/auth.service', () => ({
 describe('useApi Hook', () => {
   beforeEach(() => {
     localStorage.clear();
-    global.fetch = vi.fn();
+    globalThis.fetch = vi.fn();
   });
 
   afterEach(() => {
@@ -24,7 +24,7 @@ describe('useApi Hook', () => {
 
   it('should make a GET request and return data', async () => {
     const mockData = { id: 1, name: 'Test' };
-    (global.fetch as any).mockResolvedValueOnce({
+    (globalThis.fetch as any).mockResolvedValueOnce({
       ok: true,
       json: async () => mockData
     });
@@ -34,7 +34,7 @@ describe('useApi Hook', () => {
     const data = await result.current.request('/test-endpoint');
     
     expect(data).toEqual(mockData);
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/test-endpoint'),
       expect.objectContaining({
         method: 'GET'
@@ -45,7 +45,7 @@ describe('useApi Hook', () => {
   it('should include Authorization header if token exists in localStorage', async () => {
     localStorage.setItem('accessToken', 'mock-token');
     
-    (global.fetch as any).mockResolvedValueOnce({
+    (globalThis.fetch as any).mockResolvedValueOnce({
       ok: true,
       json: async () => ({ success: true })
     });
@@ -54,7 +54,7 @@ describe('useApi Hook', () => {
     
     await result.current.request('/auth-endpoint');
     
-    expect(global.fetch).toHaveBeenCalledWith(
+    expect(globalThis.fetch).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({
         headers: expect.objectContaining({
@@ -65,7 +65,7 @@ describe('useApi Hook', () => {
   });
 
   it('should throw an error if the request fails (e.g. 403 Forbidden)', async () => {
-    (global.fetch as any).mockResolvedValueOnce({
+    (globalThis.fetch as any).mockResolvedValueOnce({
       ok: false,
       status: 403,
       json: async () => ({ message: 'Forbidden' })
@@ -83,7 +83,7 @@ describe('useApi Hook', () => {
       localStorage.setItem('accessToken', 'expired');
       localStorage.setItem('refreshToken', 'refresh');
       Object.defineProperty(window, 'location', { configurable: true, value: { href: '/student' } });
-      (global.fetch as any).mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) });
+      (globalThis.fetch as any).mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) });
     });
     afterEach(() => {
       Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });

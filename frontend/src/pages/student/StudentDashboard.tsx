@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApi } from '../../hooks/useApi'
-import { logger } from '../../lib/logger'
+import { MENU_DAYS } from '../../lib/constants'
+import { logError } from '../../lib/logger'
 import { hostelToday } from '../../lib/hostelTime'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
@@ -10,9 +11,6 @@ import { Card } from '../../components/ui/card'
 import { Input } from '../../components/ui/input'
 import { ChevronDown, ExternalLink, Utensils } from 'lucide-react'
 import { formatDate } from '../../lib/utils'
-
-const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
 
 export default function StudentDashboard() {
   const { request } = useApi()
@@ -53,7 +51,7 @@ export default function StudentDashboard() {
         setTodayDishes([])
       }
     } catch (err: any) {
-      logger.error('APP', 'Failed to load dashboard data:', err)
+      logError('APP', 'Failed to load dashboard data:', err)
       toast.error('Failed to load menu data')
     } finally {
       setLoading(false)
@@ -239,66 +237,56 @@ export default function StudentDashboard() {
       </Card>
 
       {/* Full Weekly Menu */}
-      {menu && (
-        <Card className="overflow-hidden shadow-none border-hairline">
-          <div className="p-4 border-b bg-surface-soft">
-            <h2 className="text-card-title text-ink leading-tight">Weekly Menu</h2>
-            {menu.generatedAt && (
-              <p className="text-caption text-muted mt-1">Generated: <span className="font-mono text-data">{formatDate(menu.generatedAt)}</span></p>
-            )}
-          </div>
-          <div className="overflow-x-auto w-full">
-            <Table className="table-fixed min-w-[800px]">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[100px] lg:w-[120px] sticky left-0 bg-surface-soft z-10 border-r border-hairline">Day</TableHead>
-                  {menu.meals.map((m: any) => (
-                    <TableHead key={m.mealName}>
-                      <div className="flex flex-col">
-                        <span>{m.mealName}</span>
-                        {m.startTime && m.endTime && <span className="text-[10px] text-muted tracking-wide">({m.startTime} - {m.endTime})</span>}
-                      </div>
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {days.map((day, index) => (
-                  <TableRow key={day}>
-                    <TableCell className="text-body text-ink sticky left-0 bg-canvas z-10 border-r border-hairline">{day}</TableCell>
-                    {menu.meals.map((meal: any) => {
-                      const item = meal.slots?.[index]
-                      const rotatingNames = item?.rotatingItems?.map((r: any) => r.item?.name).filter(Boolean) || []
-                      const fixedNames = item?.fixedItems?.map((d: any) => d.name).filter(Boolean) || []
+      <Card className="overflow-hidden shadow-none border-hairline">
+        <div className="p-4 border-b bg-surface-soft">
+          <h2 className="text-card-title text-ink leading-tight">Weekly Menu</h2>
+          {menu.generatedAt && (
+            <p className="text-caption text-muted mt-1">Generated: <span className="font-mono text-data">{formatDate(menu.generatedAt)}</span></p>
+          )}
+        </div>
+        <Table className="table-fixed min-w-[800px]">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-[100px] lg:w-[120px] sticky left-0 bg-surface-soft z-10 border-r border-hairline">Day</TableHead>
+              {menu.meals.map((m: any) => (
+                <TableHead key={m.mealName}>{m.mealName}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MENU_DAYS.map((day, index) => (
+              <TableRow key={day}>
+                <TableCell className="text-body text-ink sticky left-0 bg-canvas z-10 border-r border-hairline">{day}</TableCell>
+                {menu.meals.map((meal: any) => {
+                  const item = meal.slots?.[index]
+                  const rotatingNames = item?.rotatingItems?.map((r: any) => r.item?.name).filter(Boolean) || []
+                  const fixedNames = item?.fixedItems?.map((d: any) => d.name).filter(Boolean) || []
 
-                      return (
-                        <TableCell key={meal.mealName} className="text-body text-ink align-top py-2">
-                          {(rotatingNames.length > 0 || fixedNames.length > 0) ? (
-                            <div className="whitespace-normal leading-tight">
-                              {rotatingNames.length > 0 && (
-                                <span className="text-ink">{rotatingNames.join(', ')}</span>
-                              )}
-                              {rotatingNames.length > 0 && fixedNames.length > 0 && (
-                                <span className="text-ink">, </span>
-                              )}
-                              {fixedNames.length > 0 && (
-                                <span className="text-muted">{fixedNames.join(', ')}</span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-muted">{item?.status === 'CLOSED' ? 'Closed' : '-'}</span>
+                  return (
+                    <TableCell key={meal.mealName} className="text-body text-ink align-top py-2">
+                      {(rotatingNames.length > 0 || fixedNames.length > 0) ? (
+                        <div className="whitespace-normal leading-tight">
+                          {rotatingNames.length > 0 && (
+                            <span className="text-ink">{rotatingNames.join(', ')}</span>
                           )}
-                        </TableCell>
-                      )
-                    })}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </Card>
-      )}
-
+                          {rotatingNames.length > 0 && fixedNames.length > 0 && (
+                            <span className="text-ink">, </span>
+                          )}
+                          {fixedNames.length > 0 && (
+                            <span className="text-muted">{fixedNames.join(', ')}</span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-muted">{item?.status === 'CLOSED' ? 'Closed' : '-'}</span>
+                      )}
+                    </TableCell>
+                  )
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   )
 }
