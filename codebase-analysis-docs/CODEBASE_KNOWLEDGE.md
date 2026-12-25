@@ -341,7 +341,7 @@ erDiagram
 #### Dish — The Core Content Entity (`backend/src/models/Dish.ts`)
 - **`itemClass`**: `FIXED` (appears every day) vs `ROTATING` (assigned by solver).
 - **`status`**: `UNDER_REVIEW` → `ACTIVE` (approved) or `INACTIVE` (rejected/deactivated).
-- **Cascade delete hook**: `findOneAndDelete` post-hook cleans up StudentVote, MealReview, MenuRecommendation, MessMenu fixed items, and Hostel menuConstraints referencing the deleted dish. See gotcha 1 for a gap with rotating items. **Critical**: This means you must use `findOneAndDelete()` not `deleteOne()` to trigger cleanup.
+- **Cascade delete hook**: `findOneAndDelete` post-hook cleans up StudentVote, MealReview, MenuRecommendation, MessMenu slots, and Hostel menuConstraints referencing the deleted dish. **Critical**: This means you must use `findOneAndDelete()` not `deleteOne()` to trigger cleanup.
 
 #### MessMenu — The Weekly Schedule (`backend/src/models/MessMenu.ts`)
 - **`meals`**: Array of `{ mealName, slots: DaySlot[7] }`. Each slot has `status` (SCHEDULED/CLOSED), `fixedItems` (Dish refs), `rotatingItems` (array of `{category, item: Dish ref}`).
@@ -524,7 +524,7 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 
 **Dish deletion** (`DELETE /api/admin/dishes/:id` via `adminDish.controller.deleteDish`):
 - Uses `findOneAndDelete` which triggers the **cascade delete hook** on the Dish model.
-- Cleans up: `StudentVote` (removes dish from vote arrays), `MealReview` (deletes all reviews), `MenuRecommendation` (deletes all), `MessMenu` (removes from fixed items), `Hostel.menuConstraints` (removes constraint rules referencing the dish).
+- Cleans up: `StudentVote` (removes dish from vote arrays), `MealReview` (deletes all reviews), `MenuRecommendation` (deletes all), `MessMenu` (removes from fixed and rotating slots), `Hostel.menuConstraints` (removes constraint rules referencing the dish).
 
 #### Entry Points
 
@@ -771,7 +771,7 @@ When a dish is deleted via `findOneAndDelete`, a post-hook updates **5 collectio
 
 The one exception is deleting a whole hostel, which removes every related collection itself.
 
-> **Known gap**: the hook compares `rotatingItems.item` (a Dish ID) with `MenuRecommendation` IDs, so a deleted dish is not removed from the rotating slots of existing menus. It populates as `null` there.
+> **Older data**: dishes deleted before December 2026 were not removed from rotating slots. Menus from then can still hold their IDs, which populate as `null`.
 
 #### 2. Day Index Convention Mismatch
 

@@ -35,14 +35,10 @@ dishSchema.post('findOneAndDelete', async function (doc) {
     // 2. Remove from MealReview
     await mongoose.model('MealReview').deleteMany({ dishId });
 
-    // 3. Find MenuRecommendations to remove from MessMenu
-    const recs = await mongoose.model('MenuRecommendation').find({ dishId }, '_id');
-    const recIds = recs.map(r => r._id);
-
-    // 4. Delete MenuRecommendations
+    // 3. Delete MenuRecommendations
     await mongoose.model('MenuRecommendation').deleteMany({ dishId });
 
-    // 5. Remove from MessMenu (fixedItems & rotatingItems)
+    // 4. Remove from MessMenu (fixedItems & rotatingItems)
     const menus = await mongoose.model('MessMenu').find({ hostelId });
     for (const menu of menus) {
       let modified = false;
@@ -53,11 +49,9 @@ dishSchema.post('findOneAndDelete', async function (doc) {
             slot.fixedItems = slot.fixedItems.filter((id: any) => id.toString() !== dishId.toString());
             if (slot.fixedItems.length !== initialLength) modified = true;
           }
-          if (recIds.length > 0 && slot.rotatingItems && slot.rotatingItems.length > 0) {
+          if (slot.rotatingItems && slot.rotatingItems.length > 0) {
             const initialLength = slot.rotatingItems.length;
-            slot.rotatingItems = slot.rotatingItems.filter((ri: any) => {
-               return !recIds.some(rId => rId.toString() === ri.item?.toString());
-            });
+            slot.rotatingItems = slot.rotatingItems.filter((ri: any) => ri.item?.toString() !== dishId.toString());
             if (slot.rotatingItems.length !== initialLength) modified = true;
           }
         });
@@ -68,7 +62,7 @@ dishSchema.post('findOneAndDelete', async function (doc) {
       }
     }
 
-    // 6. Remove from Hostel menuConstraints
+    // 5. Remove from Hostel menuConstraints
     await mongoose.model('Hostel').updateMany(
       { _id: hostelId },
       { $pull: { menuConstraints: { 'appliesTo.dishId': dishId } } }

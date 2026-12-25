@@ -75,21 +75,22 @@ export default function AdminMessMenu() {
 
   const swapDish = (mealIndex: number, dayIndex: number, itemIndex: number, direction: 'up' | 'down') => {
     const slots = menu.meals[mealIndex].slots;
+    // Match by category: a day can have fewer dishes than another, so the same
+    // position isn't always the same category.
+    const { category } = slots[dayIndex].rotatingItems[itemIndex];
     
     let targetDayIndex = dayIndex;
-    let found = false;
+    let targetItemIndex = -1;
     
     while (true) {
       targetDayIndex = direction === 'up' ? targetDayIndex - 1 : targetDayIndex + 1;
       if (targetDayIndex < 0 || targetDayIndex > 6) break;
       
-      if (slots[targetDayIndex] && slots[targetDayIndex].rotatingItems && slots[targetDayIndex].rotatingItems.length > itemIndex) {
-        found = true;
-        break;
-      }
+      targetItemIndex = slots[targetDayIndex]?.rotatingItems?.findIndex((r: any) => r.category === category) ?? -1;
+      if (targetItemIndex !== -1) break;
     }
     
-    if (!found) {
+    if (targetItemIndex === -1) {
       toast.error('No valid day to swap with in that direction');
       return;
     }
@@ -97,8 +98,8 @@ export default function AdminMessMenu() {
     const newMenu = JSON.parse(JSON.stringify(menu));
     const newSlots = newMenu.meals[mealIndex].slots;
     const currentItem = newSlots[dayIndex].rotatingItems[itemIndex];
-    newSlots[dayIndex].rotatingItems[itemIndex] = newSlots[targetDayIndex].rotatingItems[itemIndex];
-    newSlots[targetDayIndex].rotatingItems[itemIndex] = currentItem;
+    newSlots[dayIndex].rotatingItems[itemIndex] = newSlots[targetDayIndex].rotatingItems[targetItemIndex];
+    newSlots[targetDayIndex].rotatingItems[targetItemIndex] = currentItem;
     setMenu(newMenu);
 
     // Auto-save
