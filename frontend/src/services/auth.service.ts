@@ -1,4 +1,5 @@
 import { AuthRejectedError, isAuthRejection } from '../lib/authErrors';
+import { clearApiCache } from '../lib/apiCache';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 const API_URL = `${API_BASE_URL}/auth`;
 
@@ -250,6 +251,8 @@ class AuthService {
 
   // TOKEN MANAGEMENT
   setTokens(tokens: TokenResponse): void {
+    // A new session must not see responses cached for the previous one.
+    clearApiCache();
     localStorage.setItem('accessToken', tokens.accessToken);
     localStorage.setItem('refreshToken', tokens.refreshToken);
   }
@@ -263,6 +266,7 @@ class AuthService {
   }
 
   clearTokens(): void {
+    clearApiCache();
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
   }
