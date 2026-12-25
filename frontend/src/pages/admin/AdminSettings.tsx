@@ -166,6 +166,7 @@ export default function AdminSettings() {
 
   const [deleteHostelModal, setDeleteHostelModal] = useState(false)
   const [deleteHostelConfirm, setDeleteHostelConfirm] = useState('')
+  const [deleteHostelPassword, setDeleteHostelPassword] = useState('')
   const [deletingHostel, setDeletingHostel] = useState(false)
 
   const handleDeleteHostel = async () => {
@@ -175,7 +176,7 @@ export default function AdminSettings() {
     }
     try {
       setDeletingHostel(true)
-      await request('/admin/settings/hostel', 'DELETE')
+      await request('/admin/settings/hostel', 'DELETE', { password: deleteHostelPassword })
       toast.success('Hostel deleted successfully')
       logout()
     } catch (err: any) {
@@ -183,6 +184,7 @@ export default function AdminSettings() {
     } finally {
       setDeletingHostel(false)
       setDeleteHostelModal(false)
+      setDeleteHostelPassword('')
     }
   }
 
@@ -510,7 +512,7 @@ export default function AdminSettings() {
                   value={deleteModal.replacementCatIndex ?? ''}
                   onChange={e => setDeleteModal({ ...deleteModal, replacementCatIndex: e.target.value ? Number(e.target.value) : undefined })}
                 >
-                  <option value="">-- Do not reassign (Dishes will be deleted) --</option>
+                  <option value="">-- Do not reassign (Dishes will be deactivated) --</option>
                   {settings?.mealPlan[deleteModal.mealIndex!]?.categories.map((c: any, i: number) => 
                     i !== deleteModal.catIndex ? (
                       <option key={i} value={i}>{c.categoryName}</option>
@@ -533,7 +535,7 @@ export default function AdminSettings() {
             Are you absolutely sure you want to permanently delete this hostel? All data will be wiped out.
           </p>
           <div className="bg-(--color-semantic-error)/10 text-(--color-semantic-error) p-3 rounded text-body-sm mb-4">
-            <strong>Warning:</strong> This action is irreversible. Please type <strong>DELETE</strong> to confirm.
+            <strong>Warning:</strong> This action is irreversible. Please type <strong>DELETE</strong> and enter your password to confirm. Only the primary admin can do this.
             <div className="mt-3">
               <Input
                 type="text"
@@ -542,13 +544,22 @@ export default function AdminSettings() {
                 onChange={e => setDeleteHostelConfirm(e.target.value)}
               />
             </div>
+            <div className="mt-3">
+              <Input
+                type="password"
+                placeholder="Your password"
+                autoComplete="current-password"
+                value={deleteHostelPassword}
+                onChange={e => setDeleteHostelPassword(e.target.value)}
+              />
+            </div>
           </div>
           <div className="flex gap-3 justify-end">
             <Button variant="secondary" onClick={() => setDeleteHostelModal(false)}>Cancel</Button>
             <Button 
               variant="danger" 
               onClick={handleDeleteHostel}
-              disabled={deletingHostel || deleteHostelConfirm !== 'DELETE'}
+              disabled={deletingHostel || deleteHostelConfirm !== 'DELETE' || !deleteHostelPassword}
             >
               {deletingHostel ? 'Deleting...' : 'Permanently Delete'}
             </Button>

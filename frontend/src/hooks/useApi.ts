@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { authService } from '../services/auth.service';
 import toast from 'react-hot-toast';
+import { apiCache } from '../lib/apiCache';
 import { isAuthRejection, SERVER_UNREACHABLE_MESSAGE } from '../lib/authErrors';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
@@ -13,7 +14,6 @@ interface RequestOptions {
   skipToast?: boolean;
 }
 
-const apiCache = new Map<string, { data: any, timestamp: number }>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 export const useApi = () => {
@@ -55,7 +55,7 @@ export const useApi = () => {
         credentials: 'include',
       };
 
-      if (body && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+      if (body && method !== 'GET') {
         config.body = JSON.stringify(body);
       }
 

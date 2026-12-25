@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import bcrypt from 'bcrypt';
 import { Hostel } from '../models/Hostel';
 import { Dish } from '../models/Dish';
 import { ActivityLog } from '../models/ActivityLog';
@@ -39,51 +41,74 @@ export const getSettings = async (req: Request, res: Response) => {
     });
 };
 
+type MealPlanInput = Array<{ mealName: string; categories: Array<{ categoryName: string }> }>;
+
+const isMealPlan = (v: unknown): v is MealPlanInput =>
+  Array.isArray(v) &&
+  v.every((m) =>
+    m && typeof m.mealName === 'string' &&
+    Array.isArray(m.categories) &&
+    m.categories.every((c: any) => c && typeof c.categoryName === 'string' && c.categoryName.trim())
+  );
+
+const isIssueCategories = (v: unknown) =>
+  Array.isArray(v) && v.every((c) => c && typeof c.name === 'string' && c.name.trim());
+
 export const updateSettings = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
-    const { mealPlan, issueCategories, defaultPassword } = req.body;
+    const { issueCategories, defaultPassword, categoryReassignments } = req.body ?? {};
+    const mealPlan: MealPlanInput | undefined = req.body?.mealPlan;
+
+    // A missing or malformed field must never be read as "delete everything in it".
+    if (mealPlan !== undefined && !isMealPlan(mealPlan)) {
+      return res.status(400).json({ message: 'mealPlan must be a list of meals, each with a list of categories' });
+    }
+    if (issueCategories !== undefined && !isIssueCategories(issueCategories)) {
+      return res.status(400).json({ message: 'issueCategories must be a list of named categories' });
+    }
+    if (categoryReassignments !== undefined && !Array.isArray(categoryReassignments)) {
+      return res.status(400).json({ message: 'categoryReassignments must be a list' });
+    }
+    if (defaultPassword !== undefined && (typeof defaultPassword !== 'string' || !defaultPassword.trim())) {
+      return res.status(400).json({ message: 'Default password cannot be empty' });
+    }
 
     const hostel = await Hostel.findById(hostelId);
     if (!hostel) return res.status(404).json({ message: 'Hostel not found' });
 
-    // Handle cascading deletes for meal categories
-    // If a category was deleted entirely from the payload, we need to delete its dishes.
-    // The frontend will actually handle soft-delete (isActive: false). 
-    // If it's missing entirely from the array, it means it was explicitly HARD deleted.
-    const oldMealPlan = hostel.mealPlan;
-    
-    for (const oldMeal of oldMealPlan) {
-      const newMeal = mealPlan.find((m: any) => m.mealName === oldMeal.mealName);
-      if (newMeal) {
+    if (mealPlan) {
+      // The settings page can remove a category but never a whole meal, so a
+      // meal missing from the payload is a bad request, not a delete.
+      const missingMeal = hostel.mealPlan.find((old) => !mealPlan.some((m) => m.mealName === old.mealName));
+      if (missingMeal) {
+        return res.status(400).json({ message: `mealPlan is missing the meal "${missingMeal.mealName}"` });
+      }
+
+      for (const oldMeal of hostel.mealPlan) {
+        const newMeal = mealPlan.find((m) => m.mealName === oldMeal.mealName)!;
         for (const oldCat of oldMeal.categories) {
-          const catExists = newMeal.categories.find((c: any) => c.categoryName === oldCat.categoryName);
-          if (!catExists) {
-            // Category was permanently deleted
-            const dishesToDelete = await Dish.find({ hostelId, mealType: oldMeal.mealName, category: oldCat.categoryName });
-            for (const d of dishesToDelete) {
-              await Dish.findOneAndDelete({ _id: d._id });
-            }
+          if (newMeal.categories.some((c) => c.categoryName === oldCat.categoryName)) continue;
+
+          // The category was removed. Move its dishes if the admin chose a
+          // replacement category; otherwise deactivate them. Dishes are never
+          // hard-deleted here, so their reviews and votes are kept.
+          const move = (categoryReassignments ?? []).find((r: any) =>
+            r && r.mealName === oldMeal.mealName && r.oldCategory === oldCat.categoryName &&
+            newMeal.categories.some((c) => c.categoryName === r.newCategory)
+          );
+          const filter = { hostelId, mealType: oldMeal.mealName, category: oldCat.categoryName };
+          if (move) {
+            await Dish.updateMany(filter, { $set: { category: move.newCategory } });
+          } else {
+            await Dish.updateMany(filter, { $set: { status: 'INACTIVE' } });
           }
         }
-      } else {
-         // Entire meal was deleted (unlikely but possible)
-         const dishesToDelete = await Dish.find({ hostelId, mealType: oldMeal.mealName });
-         for (const d of dishesToDelete) {
-           await Dish.findOneAndDelete({ _id: d._id });
-         }
       }
+      hostel.set('mealPlan', mealPlan);
     }
 
-    hostel.mealPlan = mealPlan;
-    hostel.issueCategories = issueCategories;
-
-    if (defaultPassword !== undefined) {
-      if (!defaultPassword.trim()) {
-        res.status(400).json({ message: 'Default password cannot be empty' });
-        return;
-      }
-      hostel.defaultPassword = defaultPassword;
-    }
+    if (issueCategories) hostel.set('issueCategories', issueCategories);
+    if (defaultPassword !== undefined) hostel.defaultPassword = defaultPassword;
 
     await hostel.save();
 
@@ -140,24 +165,40 @@ export const confirmMenuConstraints = async (req: Request, res: Response) => {
 
 export const deleteHostel = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
-    
-    // Find all users in this hostel
+    const { password } = req.body ?? {};
+
+    // Only the primary admin can delete the hostel, and only after entering
+    // their password again.
+    const admin = await User.findOne({ _id: req.user!._id, hostelId }).select('isPrimaryAdmin passwordHash');
+    if (!admin?.isPrimaryAdmin) {
+      return res.status(403).json({ message: 'Only the primary admin can delete the hostel' });
+    }
+    if (typeof password !== 'string' || !(await bcrypt.compare(password, admin.passwordHash || ''))) {
+      // 400, not 401: the client treats 401 as an expired session.
+      return res.status(400).json({ message: 'Password is incorrect' });
+    }
+
     const users = await User.find({ hostelId }).select('_id');
     const userIds = users.map(u => u._id);
 
-    // Cascade delete
-    await Promise.all([
-        RefreshToken.deleteMany({ userId: { $in: userIds } }),
-        User.deleteMany({ hostelId }),
-        Issue.deleteMany({ hostelId }),
-        MessMenu.deleteMany({ hostelId }),
-        StudentVote.deleteMany({ hostelId }),
-        MealReview.deleteMany({ hostelId }),
-        MenuRecommendation.deleteMany({ hostelId }),
-        ActivityLog.deleteMany({ hostelId }),
-        Dish.deleteMany({ hostelId }),
-        Hostel.findByIdAndDelete(hostelId)
-    ]);
+    // All or nothing, so a failure can't leave a half-deleted hostel.
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        await RefreshToken.deleteMany({ userId: { $in: userIds } }, { session });
+        await User.deleteMany({ hostelId }, { session });
+        await Issue.deleteMany({ hostelId }, { session });
+        await MessMenu.deleteMany({ hostelId }, { session });
+        await StudentVote.deleteMany({ hostelId }, { session });
+        await MealReview.deleteMany({ hostelId }, { session });
+        await MenuRecommendation.deleteMany({ hostelId }, { session });
+        await ActivityLog.deleteMany({ hostelId }, { session });
+        await Dish.deleteMany({ hostelId }, { session });
+        await Hostel.deleteOne({ _id: hostelId }, { session });
+      });
+    } finally {
+      await session.endSession();
+    }
 
     return res.status(200).json({ message: 'Hostel deleted' });
 };
