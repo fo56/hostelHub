@@ -2,7 +2,7 @@
 
 > **Purpose**: This document is a self-contained brain dump of the HostelHub codebase. Another developer or LLM reading this should be able to implement new features, fix bugs, and refactor safely without guessing.
 >
-> **Generated**: 2026-09-23 | **Repo**: `github.com/fo56/hostelHub`
+> **Generated**: 2026-09-23 | **Last checked against the code**: 2026-12-25 | **Repo**: `github.com/fo56/hostelHub`
 
 ---
 
@@ -51,7 +51,7 @@ HostelHub is a **multi-tenant hostel management platform** designed for student 
 | AI | Google Gemini 3.6 Flash (natural-language menu constraint parsing) |
 | PDF | PDFKit (issue report export) |
 | Auth | JWT (access + refresh tokens), bcrypt (password hashing) |
-| CI/CD | GitHub Actions (type-check → test → build for both frontend and backend) |
+| CI/CD | GitHub Actions (type-check, test and build for both packages, plus a backend end-to-end run) |
 
 ### Directory Structure
 
@@ -59,41 +59,41 @@ HostelHub is a **multi-tenant hostel management platform** designed for student 
 hostelHub/
 ├── backend/
 │   ├── src/
-│   │   ├── config/          # db.ts (MongoDB connection)
-│   │   ├── controllers/     # 15 controller files
-│   │   ├── middlewares/      # verifyToken, requireRole, requirePermission, errorHandler
+│   │   ├── app.ts            # Express app: middleware and route registration
+│   │   ├── server.ts         # Entry point: connects to MongoDB and starts listening
+│   │   ├── config/           # db.ts (MongoDB connection)
+│   │   ├── controllers/      # 14 controller files
+│   │   ├── middlewares/      # verifyToken, requireRole, requirePermission, rateLimit, errorHandler
+│   │   ├── migrations/       # archiveDuplicatePublishedMenus.ts (one-off)
 │   │   ├── models/           # 10 Mongoose models
 │   │   ├── routes/           # 12 route files
-│   │   ├── scripts/          # benchmarkSolver.ts, seedDatabase.ts
-│   │   ├── services/         # 5 menu-related services (the algorithmic core)
+│   │   ├── services/         # 7 menu services and password.service
+│   │   ├── tests/            # Unit tests, and integration/ tests against an in-memory MongoDB
 │   │   ├── types/            # express.d.ts, javascript-lp-solver.d.ts
-│   │   ├── utils/            # jwt.ts, logger.ts
-│   │   ├── tests/            # 5 test files (vitest)
-│   │   └── server.ts         # Entry point
-│   ├── seed.ts               # Database seeder (100 students, dishes, votes, reviews, issues)
+│   │   └── utils/            # jwt.ts, logger.ts, hostelTime.ts
+│   ├── seed/                 # seedTestDb.ts and its fixture (`npm run seed`)
+│   ├── e2e-test.ts           # End-to-end API script run by CI
 │   └── package.json
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── common/       # AppLayout, AppTopbar, ProfileModal, ThemeToggle
-│   │   │   └── ui/           # 12 reusable UI components (button, card, modal, table, etc.)
+│   │   │   ├── common/       # AppLayout, AppTopbar, DishCells, ErrorBoundary, ForcePasswordChange, ProfileModal, ThemeToggle
+│   │   │   └── ui/           # 15 reusable UI components (button, modal, select, table, ...)
 │   │   ├── contexts/         # AuthContext, ThemeContext
-│   │   ├── hooks/            # useApi, useAuth, useMessService
-│   │   ├── lib/              # constants, logger, types, utils
+│   │   ├── hooks/            # useApi, useAuth, useSort
+│   │   ├── lib/              # apiCache, authErrors, constants, hostelTime, logger, types, utils
 │   │   ├── pages/
 │   │   │   ├── admin/        # Dashboard, Dishes, Issues, MessMenu, Register, Settings, Users
-│   │   │   │   └── components/  # DishModals, MenuSlotsTable, UserModals
+│   │   │   │   └── components/  # DishModals, MenuHistoryModal, MenuSlotsTable, RatingTrendModal, UserModals
 │   │   │   └── student/      # Dashboard, Issues, Stats, Voting
 │   │   ├── routes/           # router.tsx
 │   │   └── services/         # auth.service.ts
 │   └── package.json
-├── docs/
-│   ├── design.md             # Complete design system (colors, typography, spacing, components)
-│   ├── menu.md               # Dish catalog JSON (used by seed script)
-│   ├── rules.md              # Domain rules
-│   └── notes.md
+├── codebase-analysis-docs/   # This document and its diagrams
 └── .github/workflows/ci.yml
 ```
+
+`docs/`, `.agents/`, `archive/`, `backend/seed.ts` and `backend/src/scripts/` are in `.gitignore`, so they may exist on a developer's machine but are not in the repository.
 
 ---
 
@@ -111,11 +111,11 @@ Routes → Middleware → Controllers → Services → Models → MongoDB
 - **Middleware**: Cross-cutting guards (`verifyToken` → `requireRole` → `requirePermission`).
 - **Controllers**: Request/response handling, input validation, orchestration.
 - **Services**: Pure business logic (menu computation, MILP solving, constraint parsing). Only the `services/` directory contains algorithmic logic.
-- **Models**: Mongoose schemas with hooks (notably, `Dish` has a `findOneAndDelete` post-hook that cascades deletes to 6 related collections).
+- **Models**: Mongoose schemas with hooks (notably, `Dish` has a `findOneAndDelete` post-hook that cleans up 5 related collections).
 
 ### Multi-Tenancy Model
 
-Every document in every collection carries a `hostelId` field. Data isolation is enforced at the **application layer** — every query filters by `hostelId` extracted from the JWT token. There are **no database-level tenant isolation mechanisms** (no separate databases or schemas per hostel).
+Every document carries a `hostelId` field, except `RefreshToken`, which belongs to a user. Data isolation is enforced at the **application layer** — queries filter by `hostelId` extracted from the JWT token. There are **no database-level tenant isolation mechanisms** (no separate databases or schemas per hostel).
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -204,6 +204,8 @@ erDiagram
         ObjectId _id PK
         String name
         String domain UK
+        String defaultPassword
+        String defaultResolverNote
         Array mealPlan
         Array issueCategories
         Array menuConstraints
@@ -217,6 +219,8 @@ erDiagram
         String email
         String name
         String passwordHash
+        Date passwordChangedAt
+        Boolean mustChangePassword
         String role "ADMIN | STUDENT"
         Boolean isPrimaryAdmin
         Array permissions
@@ -237,6 +241,7 @@ erDiagram
         String status "UNDER_REVIEW | ACTIVE | INACTIVE"
         ObjectId suggestedBy FK
         ObjectId approvedBy FK
+        String rejectionReason
     }
 
     MESSMENU {
@@ -249,6 +254,8 @@ erDiagram
         Array meals
         String publishMethod "AUTO | MANUAL"
         Array solverFailures
+        Date generatedAt
+        Date publishedAt
     }
 
     STUDENTVOTE {
@@ -290,7 +297,7 @@ erDiagram
         String roomNo
         String category
         String priority "LOW | MEDIUM | HIGH | URGENT"
-        String status "OPEN | RESOLVED | CLOSED"
+        String status "OPEN | CLOSED"
         String description
         String resolverNote
     }
@@ -328,25 +335,26 @@ erDiagram
 - **`menuConstraints`**: Structured constraint rules (ALLOW_IF / REQUIRE_IF / LIMIT) stored as objects with `condition` (JsonLogic expression), `appliesTo`, and `sourcePhrase`.
 - **`menuConstraintsText`**: The raw natural-language text entered by admin (used for re-parsing).
 - **`issueCategories`**: Configurable issue categories per hostel.
+- **`defaultPassword`**: Password given to new accounts when the admin doesn't type one. Creating users without a password is refused while it is empty.
 - **`domain`**: Auto-generated from hostel name, used for username suffixes (e.g., `admin@home`).
 
 #### Dish — The Core Content Entity (`backend/src/models/Dish.ts`)
 - **`itemClass`**: `FIXED` (appears every day) vs `ROTATING` (assigned by solver).
 - **`status`**: `UNDER_REVIEW` → `ACTIVE` (approved) or `INACTIVE` (rejected/deactivated).
-- **Cascade delete hook**: `findOneAndDelete` post-hook cleans up StudentVote, MealReview, MenuRecommendation, MessMenu slots, and Hostel menuConstraints referencing the deleted dish. **Critical**: This means you must use `findOneAndDelete()` not `deleteOne()` to trigger cleanup.
+- **Cascade delete hook**: `findOneAndDelete` post-hook cleans up StudentVote, MealReview, MenuRecommendation, MessMenu fixed items, and Hostel menuConstraints referencing the deleted dish. See gotcha 1 for a gap with rotating items. **Critical**: This means you must use `findOneAndDelete()` not `deleteOne()` to trigger cleanup.
 
 #### MessMenu — The Weekly Schedule (`backend/src/models/MessMenu.ts`)
 - **`meals`**: Array of `{ mealName, slots: DaySlot[7] }`. Each slot has `status` (SCHEDULED/CLOSED), `fixedItems` (Dish refs), `rotatingItems` (array of `{category, item: Dish ref}`).
 - **`variantLabel`**: Identifies the generation strategy (e.g., "Standard", "Low Repetition").
-- **Lifecycle**: DRAFT → PUBLISHED → ARCHIVED. Only one PUBLISHED menu per hostel at a time.
+- **Lifecycle**: DRAFT → PUBLISHED → ARCHIVED. A partial unique index allows only one PUBLISHED menu per hostel, and publishing runs in a transaction. Only drafts can be edited or published, and the published menu can't be deleted.
 
 #### StudentVote — One Record Per Student (`backend/src/models/StudentVote.ts`)
 - **`userId` is unique**: Each student gets exactly one vote document (upserted on save).
 - **`votes`**: Array of `{ mealName, categoryName, dishes: ObjectId[] }` — students pick multiple preferred dishes per meal/category combination.
-- **`wantsNewMenu`**: Boolean flag. When ≥50% of voters set this to true, auto-generation triggers.
+- **`wantsNewMenu`**: Boolean flag. When at least 50% of the hostel's active students have set it, a new draft is generated.
 
 #### MealReview (`backend/src/models/MealReview.ts`)
-- **Unique constraint**: `(hostelId, studentId, dishId, servedOn)` — one review per dish per student per day.
+- **Unique constraint**: `(hostelId, studentId, dishId, servedOn)` — one review per dish per student per day. `servedOn` is stored as midnight UTC of the hostel's calendar day, so the time of day can't be used to review twice.
 - Reviews use **time-weighted averaging** in the computation pipeline: recent reviews have more weight.
 
 ---
@@ -367,6 +375,9 @@ erDiagram
 2. **Hash-before-store**: Refresh tokens are SHA-256 hashed before database storage. The raw JWT is returned to the client.
 3. **TTL auto-cleanup**: `RefreshToken.createdAt` has a MongoDB `expires: 2592000` (30 days) — documents auto-delete after expiry.
 4. **Password hashing**: bcrypt with salt rounds = 10.
+5. **Forced first password change**: Accounts created by an admin have `mustChangePassword: true`. Until the user picks a new password, `verifyToken` answers 403 with code `PASSWORD_CHANGE_REQUIRED` on everything except `/api/users/me` and `/api/auth/change-password`. Signing in with a shared default password sets the flag too.
+6. **Changing a password** needs the current password, can't reuse the shared default, and revokes all of the user's refresh tokens. The rules are in `services/password.service.ts`.
+7. **Rate limits** (`middlewares/rateLimit.middleware.ts`, per server process, in memory): 5 failed logins per username and 100 login attempts per IP in 15 minutes, 300 refreshes per IP in 15 minutes, 5 registrations per IP per hour. The IP comes from `X-Forwarded-For`, and `TRUST_PROXY_HOPS` (default 1) says how many proxies to trust.
 
 ### Middleware Chain
 
@@ -376,7 +387,7 @@ verifyToken → requireRole → requirePermission
 
 | Middleware | File | Purpose |
 |-----------|------|---------|
-| `verifyToken` | `middlewares/verifyToken.middleware.ts` | Decodes JWT, sets `req.user` with `{_id, role, hostelId}` |
+| `verifyToken` | `middlewares/verifyToken.middleware.ts` | Verifies the JWT, sets `req.user` with `{_id, role, hostelId, mustChangePassword}`, and checks in the database that the account still exists and is active |
 | `requireRole` | `middlewares/requireRole.middleware.ts` | Checks `req.user.role` against allowed roles |
 | `requirePermission` | `middlewares/requirePermission.middleware.ts` | Fetches full User doc from DB, checks `isPrimaryAdmin` (bypass) or `permissions` array |
 
@@ -388,6 +399,7 @@ Permissions: MANAGE_USERS | MANAGE_MENU | MANAGE_ISSUES | MANAGE_SETTINGS
 
 - **Primary admin** (`isPrimaryAdmin: true`) bypasses all permission checks.
 - **Secondary admins** must have the exact permission string in their `permissions` array.
+- An admin can only grant permissions they hold. Only the primary admin can edit other admins or change permissions, and nobody can change their own.
 - **Students** never have permissions — they're filtered at the `requireRole('ADMIN')` layer.
 
 ### Security Headers
@@ -452,7 +464,7 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 - Dish deletion cascades remove related `MenuRecommendation` entries and menu slot references.
 - Student votes directly influence `voteScore` in the computation pipeline.
 - Meal reviews affect `reviewScore` with time decay.
-- Admin settings changes (meal plan structure, categories) trigger cascading dish deletes if categories are removed.
+- Removing a category in the admin settings moves its dishes to another category or deactivates them. Dishes are not deleted.
 
 #### Entry Points
 
@@ -461,9 +473,10 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 | `POST /api/admin/menu/generate` | `adminMenu.controller.generateFinalMenu` | Triggers full compute + build pipeline, generates 2 variants |
 | `GET /api/admin/menu/preview` | `adminMenu.controller.getMenuPreview` | Returns draft menus (or latest if no drafts) |
 | `POST /api/admin/menu/publish` | `adminMenu.controller.publishMenu` | Promotes one draft to PUBLISHED, archives others, resets `wantsNewMenu` flags |
+| `PUT /api/admin/menu/update` | `adminMenu.controller.updateMenu` | Saves edits to a draft |
 | `GET /api/admin/menu/voting/stats` | `adminMenu.controller.getVotingStats` | Live voter counts |
 | `GET /api/admin/menu/history` | `adminMenu.controller.getMenuHistory` | Past PUBLISHED/ARCHIVED menus |
-| `DELETE /api/admin/menu/:menuId` | `adminMenu.controller.deleteMenu` | Delete a specific menu |
+| `DELETE /api/admin/menu/:menuId` | `adminMenu.controller.deleteMenu` | Delete a menu that is not published |
 
 ---
 
@@ -475,9 +488,9 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 
 - **Data model**: Each student has exactly one `StudentVote` document (upserted).
 - **Vote structure**: Organized by `mealName × categoryName`, each containing an array of preferred `dishId`s.
-- **Vote dashboard** (`GET /api/student/votes`): Returns the hostel's `mealPlan` structure, all available `ACTIVE ROTATING` dishes, and the student's existing votes.
+- **Vote dashboard** (`GET /api/student/votes`): Returns the hostel's `mealPlan` structure, all available `ACTIVE ROTATING` dishes, inactive dishes, and the student's existing votes. Votes for dishes that are no longer active and rotating are left out, because the page sends its votes back on save and the server refuses such dishes.
 - **Save** (`POST /api/student/votes`): Validates all dish IDs exist, are ACTIVE, ROTATING, and belong to the student's hostel. Upserts the vote record.
-- **Auto-generation trigger**: After saving, if ≥50% of voters have `wantsNewMenu: true`, the system auto-generates a new menu (`publishMethod: 'AUTO'`).
+- **Auto-generation trigger**: After saving, `menuAutoGenerate.service.ts` checks whether at least 50% of the hostel's active students have `wantsNewMenu: true`. If so, it clears those flags and builds a new draft (`publishMethod: 'AUTO'`) in the background, one build per hostel at a time.
 
 #### Entry Points
 
@@ -494,7 +507,7 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 
 #### Workflows
 
-**Admin-created dish** (`POST /api/dishes` via `dish.controller.createAdminDish`):
+**Admin-created dish** (`POST /api/admin/dishes` via `dish.controller.createAdminDish`):
 - Automatically set to `ACTIVE` status.
 - Duplicate name check (case-insensitive regex).
 - Defaults: `priceScore` and `healthScore` default to 3 if invalid.
@@ -511,13 +524,14 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 
 **Dish deletion** (`DELETE /api/admin/dishes/:id` via `adminDish.controller.deleteDish`):
 - Uses `findOneAndDelete` which triggers the **cascade delete hook** on the Dish model.
-- Cleans up: `StudentVote` (removes dish from vote arrays), `MealReview` (deletes all reviews), `MenuRecommendation` (deletes all), `MessMenu` (removes from fixed/rotating slots), `Hostel.menuConstraints` (removes constraint rules referencing the dish).
+- Cleans up: `StudentVote` (removes dish from vote arrays), `MealReview` (deletes all reviews), `MenuRecommendation` (deletes all), `MessMenu` (removes from fixed items), `Hostel.menuConstraints` (removes constraint rules referencing the dish).
 
 #### Entry Points
 
 | Route | Controller | Purpose |
 |-------|-----------|---------|
-| `POST /api/dishes` | `dish.controller.createAdminDish` or `suggestDish` | Create dish (role determines status) |
+| `POST /api/admin/dishes` | `dish.controller.createAdminDish` | Create an active dish |
+| `POST /api/dishes` | `dish.controller.suggestDish` | Suggest a dish for review |
 | `GET /api/admin/dishes?status=` | `adminDish.controller.fetchDishes` | List dishes with optional status filter |
 | `POST /api/admin/dishes/:id/approve` | `adminDish.controller.approveDish` | Approve + set scores |
 | `POST /api/admin/dishes/:id/reject` | `adminDish.controller.rejectDish` | Reject with reason |
@@ -533,9 +547,9 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 
 #### Workflow
 
-1. Student creates issue → validates category against hostel's `issueCategories`.
+1. Student creates issue → validates category against hostel's active `issueCategories`. The student must have a name in their profile first (checked by the page).
 2. Issue created with `OPEN` status.
-3. Admin views all issues, updates status to `RESOLVED` or `CLOSED`, optionally adds `resolverNote`.
+3. Admin views all issues, updates status to `CLOSED` (or back to `OPEN`), optionally adds `resolverNote`.
 4. Admins can export all issues as PDF (`GET /api/issues/admin/export.pdf`).
 5. Students can view only their own issues.
 6. Issue categories are configurable per hostel via admin settings.
@@ -563,6 +577,7 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 - Students review a specific `dishId` for a specific `mealType` on a specific `servedOn` date.
 - Validates: dish exists and is ACTIVE, mealType matches dish's mealType, servedOn is not in the future.
 - **Unique constraint**: One review per (hostelId, studentId, dishId, servedOn) combination.
+- `GET /api/reviews/dish/:dishId` returns the newest 50 reviews of a dish in the user's hostel for the student Stats page. It leaves out who wrote them.
 - Reviews influence menu scoring via **time-decayed weighted averaging** in `menuComputation.service.ts`.
 
 #### Admin Review Analytics (`GET /api/admin/reviews`)
@@ -580,9 +595,10 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 
 Usernames follow the pattern: `{identifier}@{hostel.domain}`
 
-- **Admin**: `admin@{domain}` (primary), `admin2@{domain}`, `admin3@{domain}` ...
+- **Admin**: `admin@{domain}` (primary), `secadmin2@{domain}`, `secadmin3@{domain}` ...
 - **Student**: `{roomNo}.{sequentialId}@{domain}` (e.g., `F1-1.1@home`)
 - Domain suffix is **auto-appended** if not provided.
+- Generated numbers follow the highest one in use, so deleting a user never causes a clash.
 
 #### Operations
 
@@ -595,12 +611,12 @@ Usernames follow the pattern: `{identifier}@{hostel.domain}`
 | `PATCH /api/admin/users/:userId/deactivate` | `adminUser.controller.deactivateUser` | Soft-disable |
 | `PATCH /api/admin/users/:userId/reactivate` | `adminUser.controller.reactivateUser` | Re-enable |
 | `DELETE /api/admin/users/:userId` | `adminUser.controller.deleteUser` | Hard-delete (+ StudentVote, RefreshToken cleanup) |
-| `PUT /api/admin/users/:id` | `adminUser.controller.updateUser` | Edit name, roomNo, permissions |
+| `PUT /api/admin/users/:userId` | `adminUser.controller.updateUser` | Edit name, roomNo, permissions |
 
 #### Protections
 - Primary admin (`admin@{domain}`) cannot be deactivated or deleted.
 - Deactivated users cannot log in (checked in `auth.controller.login`).
-- Raw passwords are returned on creation for admin to distribute.
+- Raw passwords are returned on creation for admin to distribute, and the user must change it at first sign-in.
 
 ---
 
@@ -620,16 +636,21 @@ Returns aggregated counts: active students, active dishes, open issues, total vo
 
 #### Meal Plan Settings
 
-- Add/remove meals (Breakfast, Lunch, Snack, Dinner).
+- Turn meals (Breakfast, Lunch, Snack, Dinner) on or off. A save that leaves out a whole meal is refused.
 - Add/remove categories within meals (Main Course, Lentils, etc.).
 - Set off-days per meal.
-- **Cascading delete**: If a category is removed from the meal plan, all dishes in that category are deleted via `findOneAndDelete` (triggering the cascade hook).
+- **Removing a category**: its dishes move to the category the admin picks, or are set to `INACTIVE`. Their reviews and votes are kept.
+- A missing field in the request is left unchanged, never read as "delete everything".
 
 #### Menu Constraints
 
 Two-step AI-assisted workflow:
 1. **Preview** (`POST /api/admin/settings/menu-constraints/preview`): Sends admin's natural-language rules + dish catalog to Gemini, returns parsed rules + human-readable preview.
-2. **Confirm** (`POST /api/admin/settings/menu-constraints/confirm`): Saves validated rules to `Hostel.menuConstraints`.
+2. **Confirm** (`POST /api/admin/settings/menu-constraints/confirm`): Saves the rules to `Hostel.menuConstraints`.
+
+#### Deleting the Hostel
+
+`DELETE /api/admin/settings/hostel` deletes the hostel and all of its data in one transaction. Only the primary admin can do it, and only with their password.
 
 ---
 
@@ -639,7 +660,7 @@ Two-step AI-assisted workflow:
 
 **Endpoint**: `GET /api/student/stats` → `studentStats.controller.getStudentStats`
 
-Returns: total students, active voters, current constraints (sourcePhrase + action), and a full dish catalog with per-dish vote counts and average ratings.
+Returns: total students, active voters, current constraints (sourcePhrase + action), and a full dish catalog with per-dish vote counts and average ratings. Clicking a dish opens its reviews (see 5.5).
 
 ---
 
@@ -649,7 +670,7 @@ Returns: total students, active voters, current constraints (sourcePhrase + acti
 
 - Users can update: `name`, `email`, `password`.
 - Email uniqueness validated manually for cleaner 409 responses.
-- Password minimum: 8 characters.
+- Changing the password needs the current one, follows the rules in section 4, and signs out other devices.
 
 ---
 
@@ -660,7 +681,7 @@ Returns: total students, active voters, current constraints (sourcePhrase + acti
 **Global error handler** (`backend/src/middlewares/errorHandler.ts`):
 - MongoDB duplicate key errors (code 11000) → 409 with field name.
 - Mongoose validation errors → 400 with joined messages.
-- All other errors → 500 with generic message.
+- All other errors → the error's `status` (default 500) with its own message.
 
 Most controllers do **not** wrap in try/catch — they rely on Express 5's automatic async error propagation.
 
@@ -668,15 +689,15 @@ Most controllers do **not** wrap in try/catch — they rely on Express 5's autom
 
 **Backend** (`backend/src/utils/logger.ts`): Structured console logging with format `[ISO timestamp] [LEVEL] [CONTEXT] message`. Levels: INFO, WARN, ERROR, DEBUG.
 
-**Frontend** (`frontend/src/lib/logger.ts`): Similar structured logger for client-side debugging.
+**Frontend** (`frontend/src/lib/logger.ts`): `logError()` writes to the console and shows the message as a toast.
 
 ### Caching
 
-**Frontend only**: `useApi.ts` implements a simple in-memory cache (`Map`) with 5-minute TTL for GET requests. Any mutation (POST/PUT/PATCH/DELETE) clears the entire cache.
+**Frontend only**: `useApi.ts` keeps GET responses for 5 minutes in the in-memory cache in `lib/apiCache.ts`. Any mutation (POST/PUT/PATCH/DELETE) clears it, and so does any change of session, so the next person on a shared computer can't see old data.
 
 ### Activity Logging
 
-The `ActivityLog` model records admin actions with a free-text `action` field. Created in: dish approval/rejection/creation/deletion, user creation/deactivation/reactivation/deletion, bulk user creation, constraint updates. **Not a complete audit trail** — many controller actions don't log (e.g., issue status changes, menu publish).
+The `ActivityLog` model records admin actions with a free-text `action` field. Created in: dish approval/rejection/creation/deletion, dish suggestions and edits, user creation/deactivation/reactivation/deletion, permission changes, bulk user creation, constraint updates, menu generation/edits/publishing/deletion, and issue status changes and deletion. **Not a complete audit trail**: for example, settings saves and dish status toggles are not logged.
 
 ---
 
@@ -708,20 +729,23 @@ The `ActivityLog` model records admin actions with a free-text `action` field. C
 
 1. `AuthProvider` on mount: checks `localStorage` for access token → calls `/api/users/me`.
 2. If 401: attempts refresh via `/api/auth/refresh` → retries `/api/users/me`.
-3. If refresh fails: clears tokens, shows login.
+3. If the server refuses the refresh: clears tokens, shows login. If the server can't be reached, the session is kept and the user can retry.
 4. `useApi` hook: intercepts 401 on any request → transparent token refresh → retry original request.
 5. **Concurrency guard**: `refreshPromise` singleton prevents multiple simultaneous refresh calls.
+6. While `mustChangePassword` is true, protected routes show only the `ForcePasswordChange` screen.
 
 ### Design System
 
-**File**: `docs/design.md`
+Theme values live in `frontend/src/index.css`.
 
 - **Monochromatic**: Black, white, grays. No color blocks or pastels.
 - **Typography**: Inter + Noto Sans Devanagari (for Hindi dish names), JetBrains Mono for data values.
 - **Dark mode**: Full theme with CSS custom properties, toggled via `ThemeContext`.
-- **Icons**: Lucide React exclusively (no emojis, per project rules).
+- **Icons**: Lucide React exclusively (no emojis).
 - **Toast**: `react-hot-toast`, bottom-center, dark background.
-- **Components**: 12 reusable UI primitives (button, card, modal, table, tabs, select, pagination, badge, input, label, textarea).
+- **Components** (`components/ui/`): badge, button, card, confirm-modal, icon-action, input, label, modal, pagination, password-input, select, sortable-head, tab-bar, table, textarea.
+- **Shared dish cells** (`components/common/DishCells.tsx`): score bars, star rating, item class badge and vote count, used by the admin and student dish tables.
+- **`Select`** is a custom dropdown over a hidden native one. Its `onChange` passes `{ target: { name, value } }`, not a real event. Don't mark it `required`: the browser would silently block the form because the native field is hidden.
 
 ### State Management
 
@@ -739,13 +763,15 @@ No external state library. Architecture:
 
 #### 1. Dish Deletion Cascade — The Most Dangerous Operation
 
-**File**: `backend/src/models/Dish.ts`, lines 24-77
+**File**: `backend/src/models/Dish.ts`
 
-When a dish is deleted via `findOneAndDelete`, a post-hook cascades to **6 collections**: StudentVote, MealReview, MenuRecommendation, MessMenu, and Hostel. If you delete a dish using `deleteOne()` or `deleteMany()` instead, **none of this cleanup happens**, causing orphaned references throughout the database.
+When a dish is deleted via `findOneAndDelete`, a post-hook updates **5 collections**: StudentVote, MealReview, MenuRecommendation, MessMenu, and Hostel. If you delete a dish using `deleteOne()` or `deleteMany()` instead, **none of this cleanup happens**, causing orphaned references throughout the database.
 
 > **Rule**: Always use `Dish.findOneAndDelete()` for dish removal. Never `deleteOne()`.
 
-The cascade in `adminSettings.controller.ts` (lines 54-66) correctly uses `findOneAndDelete` in a loop for category removals.
+The one exception is deleting a whole hostel, which removes every related collection itself.
+
+> **Known gap**: the hook compares `rotatingItems.item` (a Dish ID) with `MenuRecommendation` IDs, so a deleted dish is not removed from the rotating slots of existing menus. It populates as `null` there.
 
 #### 2. Day Index Convention Mismatch
 
@@ -758,25 +784,20 @@ The system uses **two different day indexing schemes**:
 | `Hostel.mealPlan[].offDays[]` | JavaScript convention (0=Sunday) | 1 | 0 |
 | MILP solver `day` variable | 0=Monday | 0 | 6 |
 
-The conversion is done in `menuRetrieve.service.ts`:
-```typescript
-const dayIndex = jsDay === 0 ? 6 : jsDay - 1
-```
+"Today" comes from `hostelToday()` in `utils/hostelTime.ts` (and its frontend copy in `lib/hostelTime.ts`). It uses the hostel's time zone, `Asia/Kolkata` for every hostel, and returns the Monday-first `dayIndex`. Don't take the day from UTC, which is still on the previous day until 5:30 AM in India.
 
-And in `menuBuilder.service.ts`:
+Off-days are converted in `menuBuilder.service.ts`:
 ```typescript
 const jsDayIndex = (i + 1) % 7;  // Convert 0-based Mon to JS day
 ```
 
 > **Risk**: Off-by-one errors when adding date-related features. Always verify which convention is in use.
 
-#### 3. Auto-Generation Trigger in Student Vote Save
+#### 3. Auto-Generation Runs in the Background
 
-**File**: `backend/src/controllers/studentVote.controller.ts`, lines 112-123
+**File**: `backend/src/services/menuAutoGenerate.service.ts`
 
-After saving a student's votes, the controller checks if ≥50% of voters want a new menu. If yes, it **synchronously** runs `computeMenuRecommendations` + `buildMessMenu` in the request handler. This is an expensive operation (aggregation pipeline + MILP solving) that blocks the HTTP response.
-
-> **Bug**: Line 121 passes `true` (boolean) as `variantLabel` instead of a string like `'Standard'`. This may cause the menu to have `variantLabel: true` in the database.
+`saveStudentVotes` calls `maybeAutoGenerateMenu()` without waiting for it, so a failure is only logged and the student still gets a success response. The "already running" guard is kept in memory, so it covers one server process only.
 
 #### 4. Refresh Token is Single-Use (Rotation)
 
@@ -784,59 +805,33 @@ After saving a student's votes, the controller checks if ≥50% of voters want a
 
 The frontend handles this with a `refreshPromise` singleton in `useApi.ts` to prevent concurrent refresh attempts.
 
-#### 5. `requirePermission` Middleware Hits the Database
+#### 5. Auth Middleware Hits the Database
 
-Unlike `requireRole` (which reads from JWT claims), `requirePermission` fetches the full `User` document from MongoDB on every request to check `isPrimaryAdmin` and `permissions`. This is an extra DB query per admin request to permission-protected routes.
+`verifyToken` reads the user on every request to confirm the account is active, so deactivating someone takes effect at once. `requireRole` only reads JWT claims. `requirePermission` fetches the full `User` document from MongoDB on every request to check `isPrimaryAdmin` and `permissions`. That is a second query on permission-protected routes.
 
 #### 6. Menu Generation Always Creates 2 Variants
 
-`adminMenu.controller.generateFinalMenu` always generates exactly 2 variants: "Standard" and "Low Repetition". Both are saved as DRAFTs. The admin selects one to publish.
+`adminMenu.controller.generateFinalMenu` always generates exactly 2 variants: "Standard" and "Low Repetition". Automatic generation builds only "Standard". Both are saved as DRAFTs. The admin selects one to publish.
 
 The "Low Repetition" variant triples the cross-week repetition penalty in the MILP solver.
 
 #### 7. Existing DRAFTs Are Deleted Before Regeneration
 
-Line 32 of `adminMenu.controller.ts`: `await MessMenu.deleteMany({ hostelId, status: 'DRAFT' })` runs before generating new menus. Any unsaved edits to draft menus are lost.
+`generateFinalMenu` deletes every draft before building new ones, so saved edits to drafts are lost too. Automatic generation adds a draft without deleting the others.
 
-#### 8. The `getDishReviews` Endpoint is a Stub
+#### 8. Inconsistent Error Handling Patterns
 
-**File**: `backend/src/controllers/mealReview.controller.ts`, line 117-119
+Most controllers rely on Express 5 async error propagation. `getStudentStats` and `registerAdmin` have their own try/catch that returns 500.
 
-```typescript
-export const getDishReviews = async (req: Request, res: Response) => {
-    return res.status(200).json({ reviews: [] });
-};
-```
-
-This is a placeholder that always returns an empty array.
-
-#### 9. The `deleteHostel` Endpoint is a Stub
-
-**File**: `backend/src/controllers/adminSettings.controller.ts`, lines 125-127
-
-Returns `200 OK` with "Hostel deleted" but **does nothing**. No actual deletion logic.
-
-#### 10. Inconsistent Error Handling Patterns
-
-Some catch errors manually, some rely on Express 5 async error propagation. The `studentStats.controller.ts` is the only controller with its own try/catch that returns 500.
-
-#### 11. `bcrypt` Import Inconsistency
-
-`adminUser.controller.ts` uses `require('bcrypt')` inline (lines 67, 120) instead of a top-level import. Works but inconsistent with the rest of the codebase.
-
-#### 12. Frontend Cache Invalidation is Aggressive
+#### 9. Frontend Cache Invalidation is Aggressive
 
 `useApi.ts` clears the **entire** cache on any mutation. This means navigating back to a previously cached page after any POST/PUT/DELETE will always trigger a fresh API call.
 
-#### 13. Credential Management API Integration
+#### 10. Credential Management API Integration
 
 `frontend/src/services/auth.service.ts` integrates with the browser's Credential Management API for auto-fill. The `isCredentialRequestPending` flag prevents concurrent credential storage attempts that could cause browser popups.
 
-#### 14. Admin Menu Route Has Truncated Function
-
-Lines 72-75 of `adminMenu.controller.ts` show a truncated `publishMenu` function with its closing brace appearing inside a JSDoc comment. The actual `publishMenu` is implemented at line 109. The truncated version is dead code in a comment.
-
-#### 15. Express Type Augmentation
+#### 11. Express Type Augmentation
 
 **File**: `backend/src/types/express.d.ts`
 
@@ -874,6 +869,8 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `solveMealAssignment(candidates, openDays, mealType, rules, historyMap, variant)` | `menuBuilder.service.ts` | Core MILP solver: builds model, runs `solver.Solve()`, extracts assignment |
 | `parseMenuConstraints(text, dishCatalog)` | `menuConstraintParser.service.ts` | Gemini AI: natural language → JsonLogic rules |
 | `validateConstraints(rules, validDishIds)` | `menuConstraintValidator.service.ts` | Dry-runs rules against synthetic contexts |
+| `maybeAutoGenerateMenu(hostelId)` | `menuAutoGenerate.service.ts` | Builds a draft when enough students asked for a new menu |
+| `validateNewPassword()`, `applyNewPassword()`, `isSharedDefaultPassword()` | `password.service.ts` | Password rules shared by login, profile and forced change |
 | `getCurrentMenu(hostelId)` | `menuRetrieve.service.ts` | Fetches PUBLISHED menu with populated dish refs |
 | `getTodayMenu(hostelId)` | `menuRetrieve.service.ts` | Extracts today's slots from published menu |
 
@@ -885,6 +882,8 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `generateRefreshToken(userId)` | `utils/jwt.ts` | Creates JWT, SHA-256 hashes it, stores in DB |
 | `verifyRefreshToken(token)` | `utils/jwt.ts` | Verifies + deletes (rotation), returns userId |
 | `refreshAccessToken(userId)` | `utils/jwt.ts` | Issues new access + refresh token pair |
+| `revokeRefreshToken(token)`, `revokeAllRefreshTokens(userId)` | `utils/jwt.ts` | Sign out one device, or all of them |
+| `hostelToday(now)` | `utils/hostelTime.ts` | The hostel's date and Monday-first day index |
 | `logger.*` | `utils/logger.ts` | Structured console logging |
 
 #### Frontend Hooks
@@ -893,7 +892,7 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 |------|------|---------|
 | `useApi()` | `hooks/useApi.ts` | Returns `request(endpoint, method, body, options)` with auth, caching, and auto-refresh |
 | `useAuth()` | `hooks/useAuth.ts` | Shortcut to `AuthContext` |
-| `useMessService()` | `hooks/useMessService.ts` | Thin wrapper around `useApi` for student menu endpoints |
+| `useSort()` | `hooks/useSort.ts` | Column sort state for tables; `compareValues()` in the same file compares two cells |
 
 ### Database Indexes
 
@@ -904,6 +903,8 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `Dish` | `{ hostelId: 1, name: 1 }` | Duplicate name checks |
 | `MessMenu` | `{ hostelId: 1, status: 1 }` | Find published/draft menus |
 | `MessMenu` | `{ hostelId: 1, effectiveFrom: -1 }` | History queries |
+| `MessMenu` | `{ hostelId: 1 }` (unique, only where status is PUBLISHED) | One published menu per hostel |
+| `Issue` | `{ hostelId: 1, status: 1, category: 1 }` | Filter issues |
 | `StudentVote` | `{ hostelId: 1, wantsNewMenu: 1 }` | Auto-generation threshold check |
 | `MealReview` | `{ hostelId: 1, studentId: 1, dishId: 1, servedOn: 1 }` (unique) | Prevent duplicate reviews |
 | `MealReview` | `{ hostelId: 1, dishId: 1 }` | Per-dish review lookups |
@@ -924,19 +925,20 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `POST` | `/api/auth/refresh` | Refresh access token |
 | `POST` | `/api/auth/logout` | Revoke refresh token |
 
+`POST /api/auth/change-password` needs a valid access token, and works while a first-login change is pending.
+
 ### Shared Protected Endpoints (Any Authenticated User)
 
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/api/users/me` | Current user profile |
-| `PUT` | `/api/users/profile` | Update profile (name, email, password) |
+| `PUT` | `/api/users/profile` | Update profile (name, email, password with `currentPassword`) |
 | `POST` | `/api/issues` | Create issue |
 | `GET` | `/api/issues/my-issues` | Student's own issues |
 | `GET` | `/api/issues/categories` | Active issue categories |
-| `POST` | `/api/dishes` | Create/suggest dish (role determines status) |
-| `GET` | `/api/dishes` | List active dishes |
-| `POST` | `/api/reviews` | Submit meal review |
-| `GET` | `/api/reviews/:dishId` | Get dish reviews (stub) |
+| `POST` | `/api/dishes` | Suggest a dish |
+| `POST` | `/api/reviews/submit` | Submit meal review |
+| `GET` | `/api/reviews/dish/:dishId` | A dish's newest 50 reviews, without student names |
 
 ### Student-Only Endpoints (`/api/student/*`)
 
@@ -957,9 +959,9 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `POST` | `/api/admin/menu/generate` | MANAGE_MENU | Generate menu variants |
 | `GET` | `/api/admin/menu/preview` | MANAGE_MENU | Preview draft menus |
 | `POST` | `/api/admin/menu/publish` | MANAGE_MENU | Publish a draft |
-| `PUT` | `/api/admin/menu/update` | MANAGE_MENU | Edit menu |
+| `PUT` | `/api/admin/menu/update` | MANAGE_MENU | Edit a draft menu |
 | `GET` | `/api/admin/menu/history` | MANAGE_MENU | Past menus |
-| `DELETE` | `/api/admin/menu/:menuId` | MANAGE_MENU | Delete menu |
+| `DELETE` | `/api/admin/menu/:menuId` | MANAGE_MENU | Delete an unpublished menu |
 | `GET` | `/api/admin/dishes` | MANAGE_MENU | List dishes |
 | `POST` | `/api/admin/dishes` | MANAGE_MENU | Create dish |
 | `POST` | `/api/admin/dishes/:id/approve` | MANAGE_MENU | Approve |
@@ -971,7 +973,7 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `POST` | `/api/admin/users` | MANAGE_USERS | Create user |
 | `POST` | `/api/admin/users/bulk` | MANAGE_USERS | Bulk create |
 | `GET` | `/api/admin/users/:userId` | MANAGE_USERS | Get user |
-| `PUT` | `/api/admin/users/:id` | MANAGE_USERS | Update user |
+| `PUT` | `/api/admin/users/:userId` | MANAGE_USERS | Update user |
 | `PATCH` | `/api/admin/users/:userId/deactivate` | MANAGE_USERS | Deactivate |
 | `PATCH` | `/api/admin/users/:userId/reactivate` | MANAGE_USERS | Reactivate |
 | `DELETE` | `/api/admin/users/:userId` | MANAGE_USERS | Delete + cleanup |
@@ -985,7 +987,7 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 | `PUT` | `/api/admin/settings` | MANAGE_SETTINGS | Update settings |
 | `POST` | `/api/admin/settings/menu-constraints/preview` | MANAGE_SETTINGS | AI parse constraints |
 | `POST` | `/api/admin/settings/menu-constraints/confirm` | MANAGE_SETTINGS | Save constraints |
-| `DELETE` | `/api/admin/settings/hostel` | MANAGE_SETTINGS | Delete hostel (stub) |
+| `DELETE` | `/api/admin/settings/hostel` | MANAGE_SETTINGS | Delete the hostel and its data (primary admin, with password) |
 
 ---
 
@@ -994,18 +996,23 @@ The `req.user` type includes `hostelId: string | Types.ObjectId` — meaning com
 ### Test Files
 
 **Backend** (`backend/src/tests/`, vitest):
-- `auth.controller.test.ts` — Login/register tests
-- `issue.test.ts` — Issue creation/listing
-- `menuBuilder.test.ts` — MILP solver unit tests
-- `studentStats.controller.test.ts` — Stats endpoint
-- `verifyToken.middleware.test.ts` — JWT verification
+- `auth.controller.test.ts`, `issue.test.ts`, `studentStats.controller.test.ts`: controllers with mocked models
+- `verifyToken.middleware.test.ts`, `password.service.test.ts`, `hostelTime.test.ts`
+- `menuBuilder.test.ts`, `menuConstraintValidator.test.ts`: solver and rule checks
+- `integration/`: real requests against an in-memory MongoDB replica set (`harness.ts` starts it and seeds two hostels)
+  - `authSecurity`, `permissions`, `tenantIsolation`: sign-in, permissions, and keeping hostels apart
+  - `dataSafety`: settings, usernames, reviews and votes
+  - `menu`: generating, editing and publishing menus
 
 **Frontend** (`frontend/src/`, vitest + testing-library):
-- `contexts/AuthContext.test.tsx` — Auth provider tests
-- `hooks/useApi.test.ts` — API hook tests
-- `components/ui/Pagination.test.tsx` — Pagination component
-- `lib/utils.test.ts` — Utility function tests
-- `test/setup.ts` — Test setup
+- `contexts/AuthContext.test.tsx`, `contexts/AuthContext.network.test.tsx`: sign-in and lost connections
+- `hooks/useApi.test.ts`, `lib/*.test.ts`: API client, cache, dates
+- `components/ui/Pagination.test.tsx`, `components/common/ForcePasswordChange.test.tsx`
+- `pages/student/student.test.tsx`: raising an issue, and dish reviews on the Stats page
+
+**End to end**: `backend/e2e-test.ts` walks through the whole API against a running server on port 8000.
+
+Running the tests needs Node 22.12 or newer. The first backend run downloads a MongoDB binary.
 
 ### CI Pipeline (`.github/workflows/ci.yml`)
 
@@ -1023,26 +1030,26 @@ Steps:
     1. npm ci
     2. tsc --noEmit (type check)
     3. npm run test (vitest)
-    4. npm run build (tsc)
+    4. e2e-test.ts against `npm run dev` and a MongoDB replica set
+    5. npm run build (tsc)
 ```
 
 ### Seed Script
 
-**File**: `backend/seed.ts`
+**File**: `backend/seed/seedTestDb.ts`, with data from `backend/seed/fixtures/home-hostel.json`
 
-Creates a complete demo environment:
-- 1 hostel ("Home")
-- 1 admin (`admin@home` / `password123`)
-- 100 students (floors 1-50, 2 per floor)
-- Full dish catalog (from `docs/menu.md`)
-- 4 weeks of archived menus
-- ~80 student vote records
-- 200 meal reviews (random, skewed positive)
-- 40 issues (mix of open/closed)
-- 50 activity log entries
-- Computed recommendations + 1 draft menu
+Wipes and rebuilds a separate test database:
+- 1 hostel ("home") with its meal plan, issue categories and menu rules
+- 1 admin (`admin@home`) and 5 students (`f1.1@home`, `f1.2@home`, `f2.1@home`, `f2.2@home`, `f3.1@home`)
+- 200 dishes
+
+It uses `MONGODB_TEST_URI`, or `MONGODB_URI` with `_test` added to the database name, and refuses any database whose name doesn't end in `_test`. Every password is `SEED_PASSWORD`, or `password123` when that is unset.
 
 Run: `cd backend && npm run seed`
+
+### Migration
+
+`npm run migrate:published-menus` archives all but the newest published menu of each hostel and builds the unique index. Run it once per environment that has data from before that index existed.
 
 ---
 
@@ -1050,21 +1057,21 @@ Run: `cd backend && npm run seed`
 
 | Priority | Path | Type | Notes |
 |----------|------|------|-------|
-| **P0** | `backend/src/server.ts` | Entry | Route registration, middleware setup |
-| **P0** | `backend/src/services/menuBuilder.service.ts` | Core | MILP solver orchestration (386 lines) |
-| **P0** | `backend/src/services/menuComputation.service.ts` | Core | Scoring aggregation pipeline (242 lines) |
-| **P0** | `backend/src/models/Dish.ts` | Model | Cascade delete hook (79 lines) |
+| **P0** | `backend/src/app.ts` | Entry | Route registration, middleware setup (`server.ts` starts it) |
+| **P0** | `backend/src/services/menuBuilder.service.ts` | Core | MILP solver orchestration |
+| **P0** | `backend/src/services/menuComputation.service.ts` | Core | Scoring aggregation pipeline |
+| **P0** | `backend/src/models/Dish.ts` | Model | Cascade delete hook |
 | **P0** | `backend/src/models/Hostel.ts` | Model | Tenant root, mealPlan, constraints |
-| **P0** | `backend/src/utils/jwt.ts` | Auth | Token generation, rotation, hashing (121 lines) |
+| **P0** | `backend/src/utils/jwt.ts` | Auth | Token generation, rotation, hashing |
 | **P1** | `backend/src/controllers/adminMenu.controller.ts` | Controller | Menu gen/publish/history |
-| **P1** | `backend/src/controllers/studentVote.controller.ts` | Controller | Voting + auto-gen trigger |
+| **P1** | `backend/src/controllers/studentVote.controller.ts` | Controller | Voting |
 | **P1** | `backend/src/controllers/adminSettings.controller.ts` | Controller | Settings + AI constraints |
-| **P1** | `backend/src/controllers/adminUser.controller.ts` | Controller | User CRUD (327 lines) |
+| **P1** | `backend/src/controllers/adminUser.controller.ts` | Controller | User CRUD |
 | **P1** | `backend/src/controllers/auth.controller.ts` | Controller | Login, register, refresh |
 | **P1** | `backend/src/services/menuConstraintParser.service.ts` | Service | Gemini AI integration |
 | **P2** | `backend/src/controllers/issue.controller.ts` | Controller | Issues + PDF export |
 | **P2** | `backend/src/controllers/adminDish.controller.ts` | Controller | Dish approval workflow |
-| **P2** | `backend/src/controllers/mealReview.controller.ts` | Controller | Review submission |
+| **P2** | `backend/src/controllers/mealReview.controller.ts` | Controller | Review submission and dish reviews |
 | **P2** | `backend/src/controllers/adminReview.controller.ts` | Controller | Review analytics |
 | **P2** | `frontend/src/routes/router.tsx` | Routing | All frontend routes |
 | **P2** | `frontend/src/hooks/useApi.ts` | Hook | API client with auth + cache |
@@ -1072,5 +1079,4 @@ Run: `cd backend && npm run seed`
 | **P2** | `frontend/src/services/auth.service.ts` | Service | Token storage, login/logout |
 | **P3** | `backend/src/middlewares/*.ts` | Middleware | Auth chain |
 | **P3** | `backend/src/models/*.ts` | Models | All 10 schemas |
-| **P3** | `docs/design.md` | Design | Full design system reference |
-| **P3** | `backend/seed.ts` | Script | Demo data generator |
+| **P3** | `backend/seed/seedTestDb.ts` | Script | Test data generator |
