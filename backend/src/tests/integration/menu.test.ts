@@ -288,3 +288,24 @@ describe("today's menu in India time", () => {
     expect((await review('2026-12-24')).status).toBe(400);
   });
 });
+
+describe('deleting a dish', () => {
+  it('removes it from every menu that used it and leaves other dishes alone', async () => {
+    const other = await Dish.create({ hostelId: a.id, name: 'Other dish', mealType: 'Lunch', category: 'Main Course', status: 'ACTIVE' });
+    const meals = mealsWith(a.dishId);
+    meals[0].slots[0].rotatingItems[0].item = other.id;
+    const draft = await createMenu(a, { meals });
+    const published = await createMenu(a, { status: 'PUBLISHED' });
+
+    const res = await request(app).delete(`/api/admin/dishes/${a.dishId}`).set(bearer(a.menuAdmin));
+    expect(res.status).toBe(200);
+    expect(await rotatingIds(draft.id)).toEqual([other.id]);
+    expect(await rotatingIds(published.id)).toEqual([]);
+
+    // The editor sends back what the preview returned, so the draft must still save.
+    const preview = await request(app).get('/api/admin/menu/preview').set(bearer(a.menuAdmin));
+    const saved = await request(app).put('/api/admin/menu/update').set(bearer(a.menuAdmin))
+      .send({ menuId: draft.id, meals: preview.body[0].meals });
+    expect(saved.status).toBe(200);
+  });
+});
