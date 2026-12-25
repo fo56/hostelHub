@@ -34,7 +34,7 @@ export function MenuSlotsTable({ menu, swapDish }: any) {
                           return (
                             <div key={`rot-${i}`} className="flex items-start justify-between gap-1 group">
                               <span className="text-ink whitespace-normal text-body opacity-100">{name}</span>
-                              {menu.status !== 'PUBLISHED' && (
+                              {menu.status === 'DRAFT' && (
                                 <div className="flex transition-opacity shrink-0">
                                   <button 
                                     onClick={() => swapDish(mealIndex, dayIndex, i, 'up')}

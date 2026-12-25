@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApi } from '../../hooks/useApi'
 import { logger } from '../../lib/logger'
+import { hostelToday } from '../../lib/hostelTime'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -39,8 +40,7 @@ export default function StudentDashboard() {
       if (menuRes) {
         setMenu(menuRes)
 
-        let dayIndex = new Date().getUTCDay() - 1
-        if (dayIndex === -1) dayIndex = 6
+        const { dayIndex } = hostelToday()
 
         setTodayDishes(
           menuRes.meals.map((meal: any) => ({
@@ -80,7 +80,7 @@ export default function StudentDashboard() {
         mealType: mealType.charAt(0).toUpperCase() + mealType.slice(1),
         rating,
         comment,
-        servedOn: new Date().toISOString().split('T')[0]
+        servedOn: hostelToday().date
       }).catch(err => {
         if (err.message !== 'You have already reviewed this meal') throw err;
       })

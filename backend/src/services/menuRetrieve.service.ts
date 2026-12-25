@@ -1,5 +1,6 @@
 import { MessMenu } from '../models/MessMenu'
 import { formatMeal } from '../utils/formatMeal';
+import { hostelToday } from '../utils/hostelTime';
 
 // CURRENT PUBLISHED MENU
 export async function getCurrentMenu(hostelId: string) {
@@ -7,6 +8,7 @@ export async function getCurrentMenu(hostelId: string) {
     hostelId,
     status: 'PUBLISHED'
   })
+    .sort({ publishedAt: -1 })
     .populate('meals.slots.fixedItems', 'name mealType priceScore healthScore category')
     .populate('meals.slots.rotatingItems.item', 'name mealType priceScore healthScore category');
 
@@ -18,8 +20,7 @@ export async function getTodayMenu(hostelId: string) {
   const menu = await getCurrentMenu(hostelId)
   if (!menu) return null
 
-  const jsDay = new Date().getUTCDay()
-  const dayIndex = jsDay === 0 ? 6 : jsDay - 1
+  const { date, dayIndex } = hostelToday()
 
   const todayMeals = menu.meals.map(meal => ({
     mealName: meal.mealName,
@@ -27,7 +28,7 @@ export async function getTodayMenu(hostelId: string) {
   }));
 
   const todayMenu = {
-    date: new Date().toISOString().split('T')[0],
+    date,
     dayIndex,
     meals: todayMeals
   }

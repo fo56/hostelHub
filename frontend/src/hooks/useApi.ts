@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import { authService } from '../services/auth.service';
 import toast from 'react-hot-toast';
+import { apiCache } from '../lib/apiCache';
+import { isAuthRejection, SERVER_UNREACHABLE_MESSAGE } from '../lib/authErrors';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
@@ -12,7 +14,6 @@ interface RequestOptions {
   skipToast?: boolean;
 }
 
-const apiCache = new Map<string, { data: any, timestamp: number }>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 export const useApi = () => {
@@ -54,11 +55,18 @@ export const useApi = () => {
         credentials: 'include',
       };
 
-      if (body && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
+      if (body && method !== 'GET') {
         config.body = JSON.stringify(body);
       }
 
-      let response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+      // fetch rejects only when the server can't be reached at all.
+      const send = () =>
+        fetch(`${API_BASE_URL}${endpoint}`, config).catch(() => {
+          if (!options?.skipToast) toast.error(SERVER_UNREACHABLE_MESSAGE);
+          throw new Error(SERVER_UNREACHABLE_MESSAGE);
+        });
+
+      let response = await send();
 
       // Handle token expiry - try to refresh
       if (response.status === 401) {
@@ -77,14 +85,21 @@ export const useApi = () => {
             if (token) {
               headers['Authorization'] = `Bearer ${token}`;
               config.headers = headers;
-              response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+              response = await send();
             }
           }
-        } catch {
-          // If refresh fails, clear tokens and redirect to login
-          authService.clearTokens();
-          window.location.href = '/login';
-          throw new Error('Session expired. Please log in again.');
+        } catch (err) {
+          if (isAuthRejection(err)) {
+            // The server refused the session: sign out and go to login.
+            authService.clearTokens();
+            window.location.href = '/login';
+            throw new Error('Session expired. Please log in again.');
+          }
+          // The server couldn't be reached to refresh: keep the session and
+          // let the user try again.
+          if (err instanceof Error && err.message === SERVER_UNREACHABLE_MESSAGE) throw err;
+          if (!options?.skipToast) toast.error(SERVER_UNREACHABLE_MESSAGE);
+          throw new Error(SERVER_UNREACHABLE_MESSAGE);
         }
       }
 

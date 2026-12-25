@@ -48,7 +48,6 @@ Conditions are JsonLogic expressions using only these variables via {"var": "...
 - day (0=Monday..6=Sunday)
 - mealType ("Breakfast"|"Lunch"|"Snack"|"Dinner")
 - dishTags (array of strings)
-- weekCount (object mapping tag -> count placed so far this week)
 - daysSinceLastServed (number or null — null means never served before)
 - isWeekend (boolean)
 

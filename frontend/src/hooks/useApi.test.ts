@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useApi } from './useApi';
+import { authService } from '../services/auth.service';
+import { AuthRejectedError } from '../lib/authErrors';
 
 // Mock authService
 vi.mock('../services/auth.service', () => ({
@@ -73,5 +75,38 @@ describe('useApi Hook', () => {
     
     await expect(result.current.request('/forbidden-endpoint'))
       .rejects.toThrow('You do not have permission to perform this action.');
+  });
+
+  describe('when a token refresh is needed', () => {
+    const originalLocation = window.location;
+    beforeEach(() => {
+      localStorage.setItem('accessToken', 'expired');
+      localStorage.setItem('refreshToken', 'refresh');
+      Object.defineProperty(window, 'location', { configurable: true, value: { href: '/student' } });
+      (global.fetch as any).mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) });
+    });
+    afterEach(() => {
+      Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    });
+
+    it("keeps the session when the server can't be reached", async () => {
+      (authService.refreshToken as any).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      const { result } = renderHook(() => useApi());
+
+      await expect(result.current.request('/student/menu/current', 'GET', undefined, { skipCache: true }))
+        .rejects.toThrow("Can't reach the server");
+      expect(authService.clearTokens).not.toHaveBeenCalled();
+      expect(window.location.href).toBe('/student');
+    });
+
+    it('signs out when the server refuses the session', async () => {
+      (authService.refreshToken as any).mockRejectedValueOnce(new AuthRejectedError('expired'));
+      const { result } = renderHook(() => useApi());
+
+      await expect(result.current.request('/student/menu/current', 'GET', undefined, { skipCache: true }))
+        .rejects.toThrow('Session expired');
+      expect(authService.clearTokens).toHaveBeenCalled();
+      expect(window.location.href).toBe('/login');
+    });
   });
 });

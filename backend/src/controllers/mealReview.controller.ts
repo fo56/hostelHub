@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { MealReview } from '../models/MealReview';
 import { Dish } from '../models/Dish';
 import mongoose from 'mongoose';
+import { hostelToday } from '../utils/hostelTime';
 
 const VALID_MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 
@@ -39,24 +40,31 @@ export const submitMealReview = async (req: Request, res: Response) => {
     }
 
     // Validate rating
-    if (rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return res.status(400).json({
-        message: 'Rating must be between 1 and 5'
+        message: 'Rating must be a whole number between 1 and 5'
       });
     }
 
     // Validate servedOn date
-    const servedDate = new Date(servedOn);
-    if (isNaN(servedDate.getTime())) {
+    const parsed = new Date(servedOn);
+    if (isNaN(parsed.getTime())) {
       return res.status(400).json({
         message: 'Invalid servedOn date'
       });
     }
 
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
+    // Store the meal's calendar day only (midnight UTC of the hostel's date).
+    // Keeping the exact time let a student review the same dish again and
+    // again by sending a different time of day.
+    const servedDay = typeof servedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(servedOn)
+      ? servedOn
+      : hostelToday(parsed).date;
+    const servedDate = new Date(`${servedDay}T00:00:00.000Z`);
 
-    if (servedDate > today) {
+    // Compare calendar days in the hostel's time zone: between midnight and
+    // 5:30 AM in India, the hostel's today is already tomorrow in UTC.
+    if (servedDay > hostelToday().date) {
       return res.status(400).json({
         message: 'Cannot review a future meal'
       });
@@ -97,15 +105,24 @@ export const submitMealReview = async (req: Request, res: Response) => {
     }
 
     // Create review
-    const review = await MealReview.create({
-      hostelId,
-      studentId,
-      dishId,
-      mealType,
-      servedOn: servedDate,
-      rating,
-      comment
-    });
+    let review;
+    try {
+      review = await MealReview.create({
+        hostelId,
+        studentId,
+        dishId,
+        mealType,
+        servedOn: servedDate,
+        rating,
+        comment
+      });
+    } catch (err: any) {
+      // Two identical submissions at once: the unique index stops the second.
+      if (err?.code === 11000) {
+        return res.status(409).json({ message: 'You have already reviewed this meal' });
+      }
+      throw err;
+    }
 
     return res.status(201).json({
       message: 'Review submitted successfully',

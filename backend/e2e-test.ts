@@ -281,7 +281,7 @@ async function runComprehensiveE2E() {
 
     // Cascade Delete the Entire Hostel
     console.log(`\n🔥 Executing Final Cascade Delete for Hostel...`);
-    await fetchAPI('/admin/settings/hostel', 'DELETE', null, adminToken);
+    await fetchAPI('/admin/settings/hostel', 'DELETE', { password: defaultPass }, adminToken);
     
     // DB VERIFICATION
     const dHostel = await mongoose.connection.db?.collection('hostels').findOne({ _id: new mongoose.Types.ObjectId(hostelId) });

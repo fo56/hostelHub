@@ -36,5 +36,10 @@ const messMenuSchema = new mongoose.Schema(
 
 messMenuSchema.index({ hostelId: 1, status: 1 });
 messMenuSchema.index({ hostelId: 1, effectiveFrom: -1 });
+// A hostel has at most one PUBLISHED menu; publishing archives the previous one.
+messMenuSchema.index(
+  { hostelId: 1 },
+  { name: 'one_published_menu_per_hostel', unique: true, partialFilterExpression: { status: 'PUBLISHED' } }
+);
 
 export const MessMenu = mongoose.model('MessMenu', messMenuSchema);

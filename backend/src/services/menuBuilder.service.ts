@@ -23,7 +23,6 @@ interface RuleContext {
   dishId: string;
   dishTags: string[];
   dishName: string;
-  weekCount: Record<string, number>;
   daysSinceLastServed: number | null;
   isWeekend: boolean;
 }
@@ -127,7 +126,6 @@ export function solveMealAssignment(
         dishId: c.dishId,
         dishTags: c.tags,
         dishName: c.name,
-        weekCount: {},
         daysSinceLastServed: historyMap.get(c.dishId) ?? null,
         isWeekend: day >= 5,
       };
@@ -236,7 +234,12 @@ export const buildMessMenu = async (hostelId: string, variantLabel: string = 'St
   // Build History Map (walk by effectiveFrom descending to find recent service dates)
   // We'll limit to last 60 days of menus to keep it bounded.
   const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
-  const pastMenus = await MessMenu.find({ hostelId, effectiveFrom: { $gte: sixtyDaysAgo } })
+  // Any menu that was in service at some point in the last 60 days, including the live one.
+  const pastMenus = await MessMenu.find({
+      hostelId,
+      effectiveFrom: { $ne: null },
+      $or: [{ effectiveTo: null }, { effectiveTo: { $gte: sixtyDaysAgo } }],
+    })
       .populate({ path: 'meals.slots.rotatingItems.item', select: '_id name' })
       .sort({ effectiveFrom: -1 }).lean();
   

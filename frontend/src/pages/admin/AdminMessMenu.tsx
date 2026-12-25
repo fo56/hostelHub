@@ -91,7 +91,7 @@ export default function AdminMessMenu() {
 
   /* const saveMenuEdits = async () => {
     try {
-      await request('/admin/menu/update', 'PUT', { meals: menu.meals })
+      await request('/admin/menu/update', 'PUT', { menuId: menu._id, meals: menu.meals })
       setHasUnsavedChanges(false)
       toast.success('Menu edits saved successfully')
     } catch (err: any) {
@@ -150,7 +150,7 @@ export default function AdminMessMenu() {
       
     setMenu(newMenu);
     // Auto-save
-    request('/admin/menu/update', 'PUT', { meals: newMenu.meals }).then(() => { toast.success('Menu auto-saved'); }).catch((e: any) => { toast.error(e.message || 'Auto-save failed'); });
+    request('/admin/menu/update', 'PUT', { menuId: newMenu._id, meals: newMenu.meals }).then(() => { toast.success('Menu auto-saved'); }).catch((e: any) => { toast.error(e.message || 'Auto-save failed'); });
   }
 
   const handleGenerateMenu = async () => {
@@ -448,14 +448,16 @@ export default function AdminMessMenu() {
           {menu && (
             <Button 
               onClick={publishMenu}
-              disabled={publishing || menu.status === 'PUBLISHED'}
-              variant={menu.status === 'PUBLISHED' ? 'secondary' : 'primary'}
+              disabled={publishing || menu.status !== 'DRAFT'}
+              variant={menu.status === 'DRAFT' ? 'primary' : 'secondary'}
               className="text-body-sm px-6"
             >
               {publishing
                 ? 'Publishing...'
                 : menu.status === 'PUBLISHED'
                 ? 'Published'
+                : menu.status === 'ARCHIVED'
+                ? 'Archived'
                 : 'Publish Menu'}
             </Button>
           )}
