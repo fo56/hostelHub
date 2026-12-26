@@ -121,7 +121,7 @@ cd backend && npm test    # the first run downloads a MongoDB binary
 cd frontend && npm test
 ```
 
-GitHub Actions runs type checks, both test suites, the builds and an end-to-end script (`backend/e2e-test.ts`) on every pull request to `main`.
+GitHub Actions runs type checks, both test suites and the builds on every pull request to `main`.
 
 ## Deployment
 
@@ -147,7 +147,6 @@ codebase-analysis-docs/   How the code works, for developers
 ```
 
 ## Documentation
-- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): data model, sign-in, each feature, every API endpoint, configuration and [known gaps](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#14-things-you-must-know-before-changing-code)
-- [More architecture diagrams](codebase-analysis-docs/assets/ARCHITECTURE_DIAGRAMS.md)
+- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): architecture, the main flows, data model, API routes and [what to know before changing code](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#before-you-change-code)
 
 Protected API routes need an `Authorization: Bearer <token>` header with the access token from `POST /api/auth/login`.
