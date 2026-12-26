@@ -147,4 +147,4 @@ Every path starts with `/api`. Admin routes need the permission shown.
 - If Gemini returns a rule condition that can't be read, it becomes "always true".
 - Switched-off meals and categories still show on the voting page.
 - Hostels whose names share the first 10 characters can't both register.
-- Two texts in the app are wrong. The voting page says a request replaces the menu instantly, but it only creates a draft. Settings says an empty default password gives random ones, but it is refused.
+- The voting page says a request replaces the menu instantly, but it only creates a draft.

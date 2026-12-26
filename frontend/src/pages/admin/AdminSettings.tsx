@@ -306,7 +306,7 @@ export default function AdminSettings() {
             <h2 className="text-card-title text-ink mb-1">Default User Password</h2>
             <div className="w-full">
               <p className="text-body-xs text-muted mb-4">
-                This password will be assigned to all new users created individually or in bulk if no password is provided. If left empty, a random password will be generated for each user.
+                This password will be assigned to all new users created individually or in bulk if no password is provided. It can't be left empty. New users must change it when they first sign in.
               </p>
               <div className="max-w-md">
                 <Input
