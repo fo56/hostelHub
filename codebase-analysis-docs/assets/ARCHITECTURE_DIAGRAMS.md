@@ -56,7 +56,7 @@ graph LR
     Helmet --> CORS
     CORS --> JSON[express.json]
     JSON --> VT{verifyToken}
-    VT -->|Invalid or inactive account| R401[401 Unauthorized]
+    VT -->|Not a valid access token, or inactive account| R401[401 Unauthorized]
     VT -->|Password change pending| R403c[403 PASSWORD_CHANGE_REQUIRED]
     VT -->|Valid| RR{requireRole}
     RR -->|Wrong Role| R403a[403 Forbidden]

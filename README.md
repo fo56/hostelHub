@@ -14,9 +14,9 @@
 ## What it does
 
 ### Mess menu
-- **Voting:** students choose the dishes they like in each meal and category.
+- **Voting:** students choose the dishes they like in each meal and category. Each student counts once per dish.
 - **Menu generation:** a solver builds weekly drafts from votes, reviews, health and cost, and avoids dishes served recently. The admin gets two drafts to choose from, can swap dishes between days, and publishes one.
-- **Rules in plain English:** an admin writes rules such as "Max 2 paneer per week". Google Gemini turns them into rules the solver can use, and the admin checks a preview before saving.
+- **Rules in plain English:** an admin writes rules such as "Max 2 paneer per week". A rule can cover a kind of dish or one dish by name. Google Gemini turns them into rules the solver can use, and the admin checks a preview before saving.
 - **Reviews:** students rate the day's dishes, and the ratings affect later menus.
 - **Suggestions:** students suggest new dishes, and an admin approves or rejects them.
 
@@ -147,7 +147,7 @@ codebase-analysis-docs/   How the code works, for developers
 ```
 
 ## Documentation
-- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): data model, sign-in, each feature, every API endpoint, configuration and [known gaps](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#13-known-gaps)
-- [Architecture diagrams](codebase-analysis-docs/assets/ARCHITECTURE_DIAGRAMS.md)
+- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): data model, sign-in, each feature, every API endpoint, configuration and [known gaps](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#14-things-you-must-know-before-changing-code)
+- [More architecture diagrams](codebase-analysis-docs/assets/ARCHITECTURE_DIAGRAMS.md)
 
 Protected API routes need an `Authorization: Bearer <token>` header with the access token from `POST /api/auth/login`.
