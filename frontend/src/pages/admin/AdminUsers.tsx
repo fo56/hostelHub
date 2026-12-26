@@ -68,7 +68,7 @@ export default function AdminUsers() {
     try {
       await request(`/admin/users/${deleteConfirmId}`, 'DELETE')
       setUsers(users.filter(u => u._id !== deleteConfirmId))
-      toast.success('User deleted successfully')
+      toast.success('User deleted. Any issues and reviews they submitted were kept.')
     } catch (err: unknown) {
       toast.error((err as Error).message || 'Failed to delete user')
     } finally {
@@ -241,7 +241,7 @@ export default function AdminUsers() {
         onClose={() => setDeleteConfirmId(null)}
         onConfirm={handleDeleteUser}
         title="Delete User"
-        message="Are you sure you want to permanently delete this user? This action cannot be undone."
+        message="Are you sure you want to permanently delete this user? Their votes are deleted too, but any issues and reviews they submitted are kept. This action cannot be undone."
         confirmLabel="Delete"
         confirmClassName="bg-(--color-semantic-error) hover:bg-(--color-semantic-error)/90 border-(--color-semantic-error)"
       />

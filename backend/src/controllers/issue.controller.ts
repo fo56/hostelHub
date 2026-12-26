@@ -4,6 +4,10 @@ import { Issue } from '../models/Issue';
 import { User } from '../models/User';
 import { Hostel } from '../models/Hostel';
 import { ActivityLog } from '../models/ActivityLog';
+import { issueCategoriesOf } from '../utils/issueCategories';
+
+const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] as const;
+const isPriority = (v: unknown): v is (typeof PRIORITIES)[number] => (PRIORITIES as readonly unknown[]).includes(v);
 
 // CREATE ISSUE
 export const createIssue = async (req: Request, res: Response): Promise<void> => {
@@ -15,7 +19,7 @@ export const createIssue = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
-    if (!['LOW', 'MEDIUM', 'HIGH', 'URGENT'].includes(priority.toUpperCase())) {
+    if (!isPriority(priority.toUpperCase())) {
       res.status(400).json({ message: 'Invalid priority level' });
       return;
     }
@@ -27,12 +31,10 @@ export const createIssue = async (req: Request, res: Response): Promise<void> =>
     }
 
     const hostel = await Hostel.findById(user.hostelId);
-    if (hostel && hostel.issueCategories && hostel.issueCategories.length > 0) {
-      const isValidCategory = hostel.issueCategories.some(c => c.name === category.trim() && c.isActive);
-      if (!isValidCategory) {
-        res.status(400).json({ message: 'Invalid or inactive issue category selected.' });
-        return;
-      }
+    const isValidCategory = issueCategoriesOf(hostel).some(c => c.name === category.trim() && c.isActive);
+    if (!isValidCategory) {
+      res.status(400).json({ message: 'Invalid or inactive issue category selected.' });
+      return;
     }
 
     const issue = new Issue({
@@ -188,17 +190,36 @@ export const getIssueCategories = async (req: Request, res: Response): Promise<v
     }
 
     const hostel = await Hostel.findById(user.hostelId);
-    let categories = ['Other'];
-    if (hostel && hostel.issueCategories && hostel.issueCategories.length > 0) {
-      categories = hostel.issueCategories.filter((c: any) => c.isActive).map((c: any) => c.name);
-    }
+    const categories = issueCategoriesOf(hostel).filter((c) => c.isActive).map((c) => c.name);
 
     res.status(200).json({ categories });
 };
 
+/** The page's status filter, as stored statuses. */
+const STATUS_FILTERS = new Map<unknown, 'OPEN' | 'CLOSED' | null>([['ALL', null], ['ACTIVE', 'OPEN'], ['OPEN', 'OPEN'], ['CLOSED', 'CLOSED']]);
+
+/** Exports the issues that match the optional `status`, `category` and `priority` filters. */
 export const exportIssuesPdf = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
-    const issues = await Issue.find({ hostelId }).populate('raisedBy', 'name roomNo').sort({ createdAt: -1 });
+    const { status = 'ALL', category, priority } = req.query;
+
+    const storedStatus = STATUS_FILTERS.get(status);
+    if (storedStatus === undefined) {
+      return res.status(400).json({ message: 'Invalid status filter' });
+    }
+    if (category !== undefined && typeof category !== 'string') {
+      return res.status(400).json({ message: 'Invalid category filter' });
+    }
+    if (priority !== undefined && !isPriority(priority)) {
+      return res.status(400).json({ message: 'Invalid priority filter' });
+    }
+
+    const issues = await Issue.find({
+      hostelId,
+      ...(storedStatus && { status: storedStatus }),
+      ...(category && { category }),
+      ...(priority && { priority }),
+    }).populate('raisedBy', 'name roomNo').sort({ createdAt: -1 });
 
     const doc = new PDFDocument();
     res.setHeader('Content-Type', 'application/pdf');

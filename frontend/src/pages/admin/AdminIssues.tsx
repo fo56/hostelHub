@@ -66,7 +66,7 @@ export default function AdminIssues() {
 
   useEffect(() => {
     fetchIssues();
-    request('/admin/settings', 'GET').then(res => setSettings(res)).catch(err => logError('APP', 'Failed to fetch settings', err));
+    request('/admin/settings/options', 'GET').then(res => setSettings(res)).catch(err => logError('APP', 'Failed to fetch settings', err));
   }, []);
 
   const fetchIssues = async () => {
@@ -115,6 +115,9 @@ export default function AdminIssues() {
     let url = `${API_BASE_URL}/issues/admin/export.pdf?status=${encodeURIComponent(filterStatus)}`;
     if (filterCategory !== 'ALL') {
       url += `&category=${encodeURIComponent(filterCategory)}`;
+    }
+    if (filterPriority !== 'ALL') {
+      url += `&priority=${encodeURIComponent(filterPriority)}`;
     }
     
     // A plain link can't send the Authorization header, so fetch the file and download it as a blob.

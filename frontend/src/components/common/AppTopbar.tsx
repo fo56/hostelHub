@@ -70,16 +70,14 @@ export default function AppTopbar() {
 
   const rightActions = isAuthenticated ? (
     <div className="flex items-center gap-2">
-      {user?.role === 'STUDENT' && (
-        <Button 
-          variant="tertiary" 
-          onClick={() => setIsProfileOpen(true)}
-          className="text-muted hover:text-ink gap-2 px-2"
-          title="Profile"
-        >
-          <User className="w-5 h-5" />
-        </Button>
-      )}
+      <Button 
+        variant="tertiary" 
+        onClick={() => setIsProfileOpen(true)}
+        className="text-muted hover:text-ink gap-2 px-2"
+        title="Profile and password"
+      >
+        <User className="w-5 h-5" />
+      </Button>
       
       <Button 
         variant="tertiary" 

@@ -1,6 +1,12 @@
 import { Request, Response } from 'express';
+import type { Types } from 'mongoose';
 import { Dish } from '../models/Dish';
 import { ActivityLog } from '../models/ActivityLog';
+import { escapeRegex } from '../utils/text';
+
+/** Finds a dish of this hostel with the same name, ignoring capitals and outer spaces. */
+const findByName = (hostelId: string | Types.ObjectId, name: string) =>
+  Dish.findOne({ hostelId, name: { $regex: `^${escapeRegex(name.trim())}$`, $options: 'i' } });
 
 // Admin can suggest/add a dish directly
 export const createAdminDish = async (req: Request, res: Response) => {
@@ -15,11 +21,9 @@ export const createAdminDish = async (req: Request, res: Response) => {
     if (!name || !mealType || !category) {
       return res.status(400).json({ message: 'Name, mealType, and category are required' });
     }
+    if (typeof name !== 'string') return res.status(400).json({ message: 'Name must be text' });
 
-    const existingDish = await Dish.findOne({
-      hostelId,
-      name: { $regex: `^${name}$`, $options: 'i' }
-    });
+    const existingDish = await findByName(hostelId, name);
 
     if (existingDish) {
       return res.status(409).json({ message: 'Dish already exists in this hostel' });
@@ -58,11 +62,9 @@ export const suggestDish = async (req: Request, res: Response) => {
     if (!name || !mealType || !category) {
       return res.status(400).json({ message: 'name, mealType, category are required' });
     }
+    if (typeof name !== 'string') return res.status(400).json({ message: 'Name must be text' });
 
-    const existingDish = await Dish.findOne({
-      hostelId,
-      name: { $regex: `^${name}$`, $options: 'i' }
-    });
+    const existingDish = await findByName(hostelId, name);
 
     if (existingDish) {
       return res.status(409).json({ message: 'Dish already exists in this hostel' });
