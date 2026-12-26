@@ -15,8 +15,8 @@ sequenceDiagram
     API->>Build: buildMessMenu(hostelId, variant)
     Build->>DB: Read hostel, last 60 days of menus, scores
     Build->>Build: Solve each meal and category
-    alt No solution
-      Build->>Build: Use top scores, record in solverFailures
+    alt Rules clash
+      Build->>Build: Leave out the clashing rules, record them in solverFailures
     end
     Build->>DB: Create DRAFT menu
   end

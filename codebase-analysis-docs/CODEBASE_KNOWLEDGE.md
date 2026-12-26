@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Written against commit | `3ba614d` (short hash; a later commit only touches documents) |
-| Branch | `docs/update-plan-and-readme`, based on `main` at `46c762e` |
+| Written against commit | `24da6b8` (short hash; a later commit only touches documents) |
+| Branch | `fix/smaller-bugs`, based on `docs/update-plan-and-readme` at `e7f5af0` |
 | Working tree | Clean when analysed |
 | Date | 2026-12-27 |
-| Test run | Backend 149 of 149 passed, frontend 36 of 36 passed, both type checks and the frontend build passed. Details in [section 13](#13-build-run-and-test). |
+| Test run | Backend 189 of 189 passed, frontend 44 of 44 passed, both type checks and the frontend build passed. Details in [section 13](#13-build-run-and-test). |
 
 **How to read this.** Paths are relative to the repo root, and `path:line` points at the commit above. A bare `:line` means the last file named before it. Anything not confirmed in the code is marked *(inferred: reason)*. "Confirmed by running" means the behaviour was reproduced on 2026-12-26 with a throwaway test against an in-memory MongoDB; the test is not part of the repo.
 
-**Changes since last revision.** The version of 2026-12-26 recorded no commit, so every section was rechecked, restructured and given line references. Four serious bugs found along the way are now fixed and listed under [Recently fixed](#recently-fixed). The gaps the old version listed are kept in section 14 where they still apply. The older [assets/ARCHITECTURE_DIAGRAMS.md](assets/ARCHITECTURE_DIAGRAMS.md) has more diagrams; the ones below live in `codebase-analysis-docs/assets/*.mmd`.
+**Changes since last revision.** Fourteen of the fifteen open bugs are fixed and moved to [Recently fixed](#recently-fixed); line references to the files they touched were updated. Before that, the version of 2026-12-26 recorded no commit, so every section was rechecked, restructured and given line references. Four serious bugs found along the way are now fixed and listed under [Recently fixed](#recently-fixed). The gaps the old version listed are kept in section 14 where they still apply. The older [assets/ARCHITECTURE_DIAGRAMS.md](assets/ARCHITECTURE_DIAGRAMS.md) has more diagrams; the ones below live in `codebase-analysis-docs/assets/*.mmd`.
 
 ## TL;DR
 
@@ -26,10 +26,10 @@ HostelHub is a web app that several hostels share: admins plan weekly mess (cant
 | Who | How the account is made | What they can do |
 |---|---|---|
 | Primary admin | Public hostel registration (`backend/src/controllers/auth.controller.ts:61`) | Everything; passes every permission check (`backend/src/middlewares/requirePermission.middleware.ts:21`) |
-| Other admins | Created by an admin (`backend/src/controllers/adminUser.controller.ts:71`) | Only their `permissions`: `MANAGE_USERS`, `MANAGE_MENU`, `MANAGE_ISSUES`, `MANAGE_SETTINGS` (`backend/src/models/User.ts:20`) |
+| Other admins | Created by an admin (`backend/src/controllers/adminUser.controller.ts:70`) | Only their `permissions`: `MANAGE_USERS`, `MANAGE_MENU`, `MANAGE_ISSUES`, `MANAGE_SETTINGS` (`backend/src/models/User.ts:20`) |
 | Student | Created by an admin, one at a time or in bulk | Vote, suggest dishes, rate meals, raise issues, see stats |
 
-- **Shape:** two npm packages, `backend/` and `frontend/`, with no root manifest. 143 TypeScript files, about 14,000 lines, of which about 2,700 are tests.
+- **Shape:** two npm packages, `backend/` and `frontend/`, with no root manifest. 149 TypeScript files, about 15,000 lines, of which about 3,700 are tests.
 
 ## 2. Features
 
@@ -41,7 +41,7 @@ HostelHub is a web app that several hostels share: admins plan weekly mess (cant
 | Dish catalogue | Keep the list of dishes; review suggestions | `/api/admin/dishes` (`backend/src/app.ts:62`), `POST /api/dishes` (`backend/src/routes/dish.routes.ts:7`) | `backend/src/controllers/adminDish.controller.ts`, `backend/src/controllers/dish.controller.ts` | Meal plan |
 | Voting | Let students steer the menu | `/api/student/votes` (`backend/src/routes/student.routes.ts:13`) | `backend/src/controllers/studentVote.controller.ts` | Active rotating dishes |
 | Menu generation | Build a varied, liked, affordable week | `POST /api/admin/menu/generate` (`backend/src/routes/adminMenu.routes.ts:16`) | `backend/src/services/menuComputation.service.ts`, `backend/src/services/menuBuilder.service.ts` | Votes, reviews, rules, past menus |
-| Menu rules in plain English | Let admins write rules without code | `POST /api/admin/settings/menu-constraints/preview` (`backend/src/routes/adminSettings.routes.ts:9`) | `backend/src/services/menuConstraintParser.service.ts` | Google Gemini |
+| Menu rules in plain English | Let admins write rules without code | `POST /api/admin/settings/menu-constraints/preview` (`backend/src/routes/adminSettings.routes.ts:11`) | `backend/src/services/menuConstraintParser.service.ts` | Google Gemini |
 | Meal reviews | Feed satisfaction into the next menu | `POST /api/reviews/submit` (`backend/src/routes/mealReview.routes.ts:7`) | `backend/src/controllers/mealReview.controller.ts` | Active dishes |
 | Maintenance issues | Report and close repairs; export a PDF | `/api/issues` (`backend/src/app.ts:52`) | `backend/src/controllers/issue.controller.ts` | Issue categories |
 | Settings | Meal plan, categories, default password, delete hostel | `/api/admin/settings` (`backend/src/app.ts:65`) | `backend/src/controllers/adminSettings.controller.ts` | |
@@ -158,7 +158,8 @@ flowchart LR
 | `/api/admin/menu`: `GET /voting/stats`, `POST /generate`, `GET /preview`, `POST /publish`, `PUT /update`, `GET /history`, `DELETE /:menuId` | P: `MANAGE_MENU` | `backend/src/routes/adminMenu.routes.ts:15` to `:21` |
 | `/api/admin/dishes`: `GET /`, `POST /`, `POST /:id/approve`, `POST /:id/reject`, `PUT /:id`, `PATCH /:id/toggle-status`, `DELETE /:id` | P: `MANAGE_MENU` | `backend/src/routes/adminDish.routes.ts:16` to `:33` |
 | `/api/admin/users`: `POST /`, `POST /bulk`, `GET /`, `GET`, `PUT` and `DELETE /:userId`, `PATCH /:userId/deactivate` and `/reactivate` | P: `MANAGE_USERS` | `backend/src/routes/adminUser.routes.ts:17` to `:41` |
-| `/api/admin/settings`: `GET /`, `PUT /`, `POST /menu-constraints/preview` and `/confirm`, `DELETE /hostel` | P: `MANAGE_SETTINGS`; hostel deletion also needs the primary admin and their password | `backend/src/routes/adminSettings.routes.ts:7` to `:11` |
+| `GET /api/admin/settings/options` (meal plan and closure remark only) | Any admin, no permission check | `backend/src/routes/adminSettings.routes.ts:9` |
+| `/api/admin/settings`: `GET /`, `PUT /`, `POST /menu-constraints/preview` and `/confirm`, `DELETE /hostel` | P: `MANAGE_SETTINGS`; hostel deletion also needs the primary admin and their password | `backend/src/routes/adminSettings.routes.ts:7` to `:13` |
 | `GET /api/admin/reviews`, `/reviews/stats` | Any admin, no permission check | `backend/src/routes/adminReview.routes.ts:6`, `:11` |
 | `GET /api/admin/dashboard` | Any admin, no permission check | `backend/src/routes/adminDashboard.routes.ts:7` |
 
@@ -190,8 +191,8 @@ sequenceDiagram
     API->>Build: buildMessMenu(hostelId, variant)
     Build->>DB: Read hostel, last 60 days of menus, scores
     Build->>Build: Solve each meal and category
-    alt No solution
-      Build->>Build: Use top scores, record in solverFailures
+    alt Rules clash
+      Build->>Build: Leave out the clashing rules, record them in solverFailures
     end
     Build->>DB: Create DRAFT menu
   end
@@ -207,11 +208,11 @@ sequenceDiagram
 1. **Start.** The admin clicks Generate (`frontend/src/pages/admin/AdminMessMenu.tsx:111`). The button is disabled until somebody has voted (`:149`); the API itself has no such rule.
 2. **Clear drafts.** `generateFinalMenu` deletes all of the hostel's drafts, including hand-edited ones (`backend/src/controllers/adminMenu.controller.ts:34`).
 3. **Score dishes.** `computeMenuRecommendations` scores every `ACTIVE`, `ROTATING` dish (`backend/src/services/menuComputation.service.ts:30`) as 40% votes, 20% rating, 20% health, 20% cost (`:205`). Each student counts once per dish (`:59`), and votes are relative to the most-voted dish (`:174`). Ratings count less as they age, and a dish with no reviews gets 3 out of 5 (`:139`, `:167`). The old scores are deleted and replaced without a transaction (`:231`).
-4. **Load history.** `buildMessMenu` notes how many days ago each dish was last served, using menus in service during the last 60 days (`backend/src/services/menuBuilder.service.ts:253`).
-5. **Lay out the week.** Inactive meals are skipped (`:313`). `FIXED` dishes go on every day (`:316`). Off-days become `CLOSED` (`:328`).
-6. **Solve.** Each meal and category is solved separately (`:339`, `:362`). The solver picks one dish per open day to maximise `score x 200` minus a penalty for recent serving (`:155`, `:162`); the "Low Repetition" variant triples that penalty (`:156`). A default cap stops one dish filling the week (`:172`).
-7. **Apply rules.** `ALLOW_IF` removes dishes from days (`:44`), `LIMIT` caps counts per week or window (`:180`), `REQUIRE_IF` forces at least one matching dish on a day (`:197`). A rule can name a tag or one dish (`:34`). A limit of 0 means never, and a dish that a rule requires on many days may exceed the default cap (`:174`).
-8. **Fall back.** If no solution exists, the category is filled by score order, ignoring every rule, and a message is saved in `solverFailures` (`:364`). The page shows it as a toast (`frontend/src/pages/admin/AdminMessMenu.tsx:35`).
+4. **Load history.** `buildMessMenu` notes how many days ago each dish was last served, using menus in service during the last 60 days (`backend/src/services/menuBuilder.service.ts:281`).
+5. **Lay out the week.** Inactive meals and inactive categories are skipped (`backend/src/services/menuBuilder.service.ts:341`, `:368`). `FIXED` dishes go on every day (`:344`). Off-days become `CLOSED` (`:360`).
+6. **Solve.** Each meal and category is solved separately (`backend/src/services/menuBuilder.service.ts:367`, `:391`). The solver picks one dish per open day to maximise `score x 200` minus a penalty for recent serving (`:169`, `:172`); the "Low Repetition" variant triples that penalty (`:164`). A default cap stops one dish filling the week (`:116`).
+7. **Apply rules.** `ALLOW_IF` removes dishes from days (`backend/src/services/menuBuilder.service.ts:53`), `LIMIT` caps counts per week or window on the days its condition covers (`:61`, `:191`), `REQUIRE_IF` forces at least one matching dish on a day (`:150`). A rule can name a tag or one dish (`:34`). A limit of 0 means never, and dishes that a rule requires on many days may exceed the default cap (`:185`). If the rules allow no dish on a day, that category is left empty on that day.
+8. **Handle clashes.** If the rules can't all be met, `planCategory` adds them one at a time in the admin's order and leaves out each one that has no solution (`backend/src/services/menuBuilder.service.ts:228`), so the earlier of two clashing rules wins. Each rule left out is named in `solverFailures` (`:397`), which the page shows as a toast (`frontend/src/pages/admin/AdminMessMenu.tsx:35`).
 9. **Review.** Two drafts are saved. Moving a dish between days saves at once through `PUT /update` (`frontend/src/pages/admin/AdminMessMenu.tsx:76`), which accepts only drafts and only active dishes of the hostel (`backend/src/controllers/adminMenu.controller.ts:97`, `:102`).
 10. **Publish.** One transaction archives the live menu, publishes the draft and archives the other drafts (`backend/src/controllers/adminMenu.controller.ts:172`). A unique partial index guarantees one published menu per hostel (`backend/src/models/MessMenu.ts:40`). Requests for a new menu are then cleared (`backend/src/controllers/adminMenu.controller.ts:201`).
 
@@ -261,27 +262,27 @@ sequenceDiagram
 
 ### 7.4 Create student accounts
 
-1. The admin adds one student, generates accounts from room ranges such as `A1-A50`, or pastes CSV lines (`frontend/src/pages/admin/components/UserModals.tsx:156`, `:246`).
-2. Usernames follow `<room>.<n>@<domain>`, where `n` is one more than the highest number in use (`backend/src/controllers/adminUser.controller.ts:30`). Other admins get `secadmin<n>@<domain>` (`:36`). Usernames are lower case, so rooms `F1` and `f1` share one sequence; the room itself is stored as typed.
-3. A row without a password uses the hostel default; with no default set, the whole import is refused (`:184`). New hostels start with no default (`backend/src/models/Hostel.ts:21`).
-4. An admin can only grant permissions they hold (`backend/src/controllers/adminUser.controller.ts:62`), and one bad admin row rejects the whole import (`:189`).
-5. Every new account must change its password at first sign-in (`:140`, `:235`).
+1. The admin adds one student, generates accounts from room ranges such as `A1-A50`, or pastes CSV lines (`frontend/src/pages/admin/components/UserModals.tsx:194`, `:289`).
+2. Usernames follow `<room>.<n>@<domain>`, where `n` is one more than the highest number in use (`backend/src/controllers/adminUser.controller.ts:29`). Other admins get `secadmin<n>@<domain>` (`:35`). Usernames are lower case, so rooms `F1` and `f1` share one sequence; the room itself is stored as typed.
+3. A row without a password uses the hostel default; with no default set, the whole import is refused (`backend/src/controllers/adminUser.controller.ts:191`). New hostels start with no default (`backend/src/models/Hostel.ts:21`). Any other unusable row is skipped, and the answer lists its row number and reason in `skipped` (`backend/src/controllers/adminUser.controller.ts:206`, `:298`), which the page shows (`frontend/src/pages/admin/components/UserModals.tsx:156`).
+4. An admin can only grant permissions they hold (`backend/src/controllers/adminUser.controller.ts:61`), and one bad admin row rejects the whole import (`:197`).
+5. Every new account must change its password at first sign-in (`backend/src/controllers/adminUser.controller.ts:139`, `:268`).
 
 ### 7.5 Raise and close an issue
 
 1. The page asks for a full name first (`frontend/src/pages/student/StudentIssues.tsx:119`), then posts category, priority and description.
-2. The API checks the priority and, if the hostel has saved categories, that the category is active (`backend/src/controllers/issue.controller.ts:18`, `:30`). The student's name and room are copied onto the issue (`:41`).
-3. An admin closes or reopens it, optionally with a note (`:88`). There are only two states, `OPEN` and `CLOSED` (`backend/src/models/Issue.ts:11`); issues cannot be assigned to anyone.
+2. The API checks the priority and that the category is active; a hostel without its own list uses the defaults in `backend/src/utils/issueCategories.ts:7` (`backend/src/controllers/issue.controller.ts:22`, `:34`). The student's name and room are copied onto the issue (`:43`).
+3. An admin closes or reopens it, optionally with a note (`backend/src/controllers/issue.controller.ts:90`). There are only two states, `OPEN` and `CLOSED` (`backend/src/models/Issue.ts:11`); issues cannot be assigned to anyone.
 
 ## 8. How features interact
 
-- **Settings shape everything.** Removing a meal category moves its dishes to a chosen replacement or deactivates them; dishes, votes and reviews are not deleted (`backend/src/controllers/adminSettings.controller.ts:95`). Whole meals cannot be removed, only switched off (`:82`).
-- **Dishes link by name to the meal plan.** `Dish.mealType` and `Dish.category` are plain strings that must equal `mealPlan.mealName` and `categoryName`. Rename one side only and the dish stops being scheduled, because the solver looks scores up by both names (`backend/src/services/menuBuilder.service.ts:341`).
+- **Settings shape everything.** Removing a meal category moves its dishes to a chosen replacement or deactivates them; dishes, votes and reviews are not deleted (`backend/src/controllers/adminSettings.controller.ts:102`). Whole meals cannot be removed, only switched off (`:89`).
+- **Dishes link by name to the meal plan.** `Dish.mealType` and `Dish.category` are plain strings that must equal `mealPlan.mealName` and `categoryName`. Rename one side only and the dish stops being scheduled, because the solver looks scores up by both names (`backend/src/services/menuBuilder.service.ts:370`).
 - **Votes and reviews meet in the score** (`backend/src/services/menuComputation.service.ts:202`).
 - **Past menus affect new ones.** Deleting a menu from history removes its repetition penalty.
 - **Deleting a dish** removes it from votes, reviews, scores, all menus and dish-specific rules (`backend/src/models/Dish.ts:30` to `:69`).
 - **Publishing resets demand.** All `wantsNewMenu` flags are cleared, but votes are kept.
-- **Changing an admin's permissions** revokes their refresh tokens (`backend/src/controllers/adminUser.controller.ts:457`). Permissions are read from the database per request, so the change applies at once.
+- **Changing an admin's permissions** revokes their refresh tokens (`backend/src/controllers/adminUser.controller.ts:501`). Permissions are read from the database per request, so the change applies at once.
 - **The default password** is used to create accounts, to detect accounts that must change it, and to stop people choosing it (`backend/src/services/password.service.ts:31`, `:54`).
 
 ## 9. Cross-cutting concerns
@@ -291,9 +292,9 @@ sequenceDiagram
 | Authentication | `verifyToken` is mounted in `backend/src/app.ts:52` to `:65`; `/api/users` attaches it per route. |
 | Roles | `requireRole` trusts the role in the token (`backend/src/middlewares/requireRole.middleware.ts:10`). |
 | Permissions | `requirePermission` reads the user from the database each time (`backend/src/middlewares/requirePermission.middleware.ts:15`). The frontend shows all admin links whatever the permissions (`frontend/src/components/common/AppTopbar.tsx:9`), so limited admins see pages that answer 403. |
-| Tenant isolation | By hand: `hostelId` from `req.user` in each query. Another hostel's user or dish answers 404; another hostel's issue answers 403 (`backend/src/controllers/issue.controller.ts:112`). |
+| Tenant isolation | By hand: `hostelId` from `req.user` in each query. Another hostel's user or dish answers 404; another hostel's issue answers 403 (`backend/src/controllers/issue.controller.ts:114`). |
 | Validation | Hand-written in controllers, plus Mongoose schemas. There is no validation library. Update calls skip schema validators unless they pass `runValidators`. |
-| Errors | Express 5 forwards rejected promises, so controllers need no try/catch. The handler maps duplicate keys to 409 and schema errors to 400; everything else is 500 with the raw message (`backend/src/middlewares/errorHandler.ts:12`, `:18`, `:24`). |
+| Errors | Express 5 forwards rejected promises, so controllers need no try/catch. The handler maps duplicate keys to 409, and malformed IDs and schema errors to 400. Errors that Express marks safe to show keep their message; everything else is a 500 that says only "Internal server error" (`backend/src/middlewares/errorHandler.ts:15`, `:21`, `:26`, `:35`, `:40`). The log has the full error. |
 | Status codes the client relies on | A 401 means "session expired" and triggers a refresh, so wrong-password checks answer 400 (`backend/src/controllers/auth.controller.ts:216`). |
 | Transactions | Registration, publishing and hostel deletion. They need a MongoDB replica set. |
 | Caching | Browser only: GET responses for 5 minutes, all cleared by any write (`frontend/src/hooks/useApi.ts:15`, `:130`) and on session change (`frontend/src/services/auth.service.ts:246`). |
@@ -399,7 +400,7 @@ erDiagram
 - **`MenuRecommendation`** (`backend/src/models/MenuRecommendation.ts:3`): derived scores, rebuilt on every generation. Safe to lose.
 - **`RefreshToken`** (`backend/src/models/RefreshToken.ts:3`): hashed; MongoDB removes rows after 30 days (`:7`).
 
-**Two ways of numbering days.** Menu slots, the solver and `hostelToday()` use 0 for Monday. `Hostel.mealPlan[].offDays` uses JavaScript's 0 for Sunday (`backend/src/models/Hostel.ts:10`). The conversion is `(i + 1) % 7` (`backend/src/services/menuBuilder.service.ts:328`).
+**Two ways of numbering days.** Menu slots, the solver and `hostelToday()` use 0 for Monday. `Hostel.mealPlan[].offDays` uses JavaScript's 0 for Sunday (`backend/src/models/Hostel.ts:10`). The conversion is `(i + 1) % 7` (`backend/src/services/menuBuilder.service.ts:356`).
 
 ## 11. External services and APIs
 
@@ -409,7 +410,7 @@ erDiagram
 | Google Gemini, model `gemini-3.6-flash` | Turning rule text into structured rules | `backend/src/services/menuConstraintParser.service.ts:80` | Preview returns 500; saved rules and menu building still work |
 | Google Fonts | Inter and JetBrains Mono | `frontend/index.html:10` | Browser fallback fonts |
 
-A preview sends the hostel's active dish list (ID, name, meal, tags) and the admin's text to Google. No student data is included (`backend/src/controllers/adminSettings.controller.ts:128`). `frontend/vercel.json` rewrites all paths to `index.html`, which points to Vercel hosting for the frontend *(inferred: from the file name and format)*.
+A preview sends the hostel's active dish list (ID, name, meal, tags) and the admin's text to Google. No student data is included (`backend/src/controllers/adminSettings.controller.ts:137`). `frontend/vercel.json` rewrites all paths to `index.html`, which points to Vercel hosting for the frontend *(inferred: from the file name and format)*.
 
 ## 12. Configuration
 
@@ -451,8 +452,8 @@ Commands come from the two `package.json` files and `.github/workflows/ci.yml` u
 
 | Check | Result |
 |---|---|
-| Backend tests | Passed: 13 files, 149 tests |
-| Frontend tests | Passed: 9 files, 36 tests |
+| Backend tests | Passed: 15 files, 189 tests |
+| Frontend tests | Passed: 11 files, 44 tests |
 | Backend `npx tsc --noEmit` | Passed |
 | Frontend `npx tsc --noEmit -p tsconfig.app.json` | Passed |
 | Frontend Vite build, to a temporary folder | Passed |
@@ -462,7 +463,7 @@ Commands come from the two `package.json` files and `.github/workflows/ci.yml` u
 
 The installed packages were older than the manifests ask for (Vitest 2.1.9 instead of `^5.1.2`, Vite 7.3.6 instead of `^7.3.8`), so CI runs newer versions than this check did.
 
-**Test coverage.** Well covered: tenant isolation of users and dishes, permissions, login limits, password change, publishing, data safety, India time. Not covered: the rule parser, issue status and deletion routes, PDF export, cross-hostel issue access, and most pages.
+**Test coverage.** Well covered: tenant isolation of users and dishes, permissions, login limits, password change, publishing, data safety, menu rules, bulk import, PDF filters, India time. Not covered: the rule parser, issue status and deletion routes, cross-hostel issue access, and most pages.
 
 ## 14. Things you must know before changing code
 
@@ -470,21 +471,7 @@ The installed packages were older than the manifests ask for (Vitest 2.1.9 inste
 
 | # | Severity | Problem | Evidence |
 |---|---|---|---|
-| 1 | Medium | Bulk import says "Successfully created undefined users": the page reads `createdCount`, the API sends `createdUsers`. Rows with no room, or with a typed username that is taken, are skipped without a message. | `frontend/src/pages/admin/components/UserModals.tsx:186`, `:256`; `backend/src/controllers/adminUser.controller.ts:253` |
-| 2 | Medium | The "Default Closure Remark" setting is never saved or returned, yet the page reports success. | `frontend/src/pages/admin/AdminSettings.tsx:436`; `backend/src/controllers/adminSettings.controller.ts:19`, `:59`. Confirmed by running. |
-| 3 | Medium | In a new hostel, Settings shows five issue categories, but students are offered only "Other" until an admin saves Settings. | `backend/src/controllers/adminSettings.controller.ts:25`; `backend/src/controllers/issue.controller.ts:191`. Confirmed by running. |
-| 4 | Medium | Rules can be lost in ways the admin cannot see: `LIMIT` ignores its condition, and one impossible rule drops all rules for that category. | `backend/src/services/menuBuilder.service.ts:180`, `:364` |
-| 5 | Medium | Limits and requirements apply per meal and category, not across the menu. "Paneer twice a week" allows two in each category. | `backend/src/services/menuBuilder.service.ts:339` |
-| 6 | Medium | Inactive meal categories are still filled in new menus; only inactive meals are skipped. | `backend/src/services/menuBuilder.service.ts:313`, `:339` |
-| 7 | Medium | Saving rules does not validate them again. A direct API call can store anything that passes a type cast. | `backend/src/controllers/adminSettings.controller.ts:146` |
-| 8 | Medium | Category names containing a hyphen lose votes: the page joins meal and category with `-` and splits on it. | `frontend/src/pages/student/StudentVoting.tsx:174`, `:191` |
-| 9 | Medium | Dish names are put into a regular expression without escaping, so names with characters like `(` can cause errors or wrong duplicate matches. | `backend/src/controllers/dish.controller.ts:21`, `:64` |
-| 10 | Medium | A malformed ID returns a 500 with the database error text on many routes. | `backend/src/middlewares/errorHandler.ts:24`. Confirmed by running on `GET /api/admin/users/:userId`. |
-| 11 | Low | "User and all associated records deleted" is untrue: the user's issues and reviews stay. | `backend/src/controllers/adminUser.controller.ts:389`, `:401`. Confirmed by running for reviews. |
-| 12 | Low | Rating a dish twice in a day shows a success message although nothing is saved. | `frontend/src/pages/student/StudentDashboard.tsx:82` |
-| 13 | Low | The PDF export ignores the filters the page sends. | `frontend/src/pages/admin/AdminIssues.tsx:115`; `backend/src/controllers/issue.controller.ts:201` |
-| 14 | Low | Dishes and Issues pages call the settings API, which fails for admins without `MANAGE_SETTINGS`. The dish form then has no meals or categories to choose. | `frontend/src/pages/admin/AdminDishes.tsx:55`, `frontend/src/pages/admin/AdminIssues.tsx:69` |
-| 15 | Low | Admins have no profile button, so they cannot change their own password in the app. | `frontend/src/components/common/AppTopbar.tsx:73` |
+| 1 | Medium | Limits and requirements apply per meal and category, not across the menu. "Paneer twice a week" allows two in each category. | `backend/src/services/menuBuilder.service.ts:367` |
 
 ### Other known gaps
 
@@ -500,42 +487,61 @@ The installed packages were older than the manifests ask for (Vitest 2.1.9 inste
 
 ### Recently fixed
 
-These were live before commit `3ba614d`. Keep their tests passing.
+Fixed in commits `e09ba32`, `331b71e` and `24da6b8`. Keep their tests passing.
+
+| Was | Now | Test |
+|---|---|---|
+| Rules were lost without a word: `LIMIT` ignored its condition, and one impossible rule dropped every rule for that category | Limits check their condition, and only the clashing rules are left out and named (`backend/src/services/menuBuilder.service.ts:61`, `:228`) | `backend/src/tests/integration/menuRules.test.ts` |
+| Switched-off meal categories were still filled | They are skipped (`backend/src/services/menuBuilder.service.ts:368`) | `backend/src/tests/integration/menuRules.test.ts` |
+| Rules were not checked again when saved | The preview's checks, now stricter, run on every save (`backend/src/controllers/adminSettings.controller.ts:164`, `backend/src/services/menuConstraintValidator.service.ts:27`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| Votes for a category with a hyphen in its name were lost | Meal and category are kept as a pair, and votes are filed under the dish's own category, which also brings back old ones (`frontend/src/pages/student/StudentVoting.tsx:17`) | `frontend/src/pages/student/student.test.tsx` |
+| Bulk import said "undefined users" and hid skipped rows | It shows the count, and each skipped row with its reason (`backend/src/controllers/adminUser.controller.ts:206`) | `backend/src/tests/integration/adminFixes.test.ts`, `frontend/src/pages/admin/admin.test.tsx` |
+| The Default Closure Remark was never saved | It is saved and loaded (`backend/src/controllers/adminSettings.controller.ts:30`, `:119`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| Students in a new hostel could only pick "Other" | Settings and students share one default list (`backend/src/utils/issueCategories.ts:10`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| Dish names such as `Paneer (dry` caused errors or wrong duplicates | Names are matched as plain text (`backend/src/controllers/dish.controller.ts:8`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| A malformed ID answered 500 with database details | It answers 400, and server errors hide their details (`backend/src/middlewares/errorHandler.ts:21`, `:40`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| Deleting a user claimed to delete all their records | Votes go; issues and reviews stay, and the messages say so (`backend/src/controllers/adminUser.controller.ts:432`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| Rating a dish twice in a day looked like a success | The student is told they already reviewed it (`frontend/src/pages/student/StudentDashboard.tsx:82`) | `frontend/src/pages/student/student.test.tsx` |
+| The issues PDF ignored the page's filters | It follows status, category and priority (`backend/src/controllers/issue.controller.ts:199`, `:206`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| The Dishes and Issues pages failed without `MANAGE_SETTINGS` | They read `GET /api/admin/settings/options`, which leaves out everything else (`backend/src/controllers/adminSettings.controller.ts:38`) | `backend/src/tests/integration/adminFixes.test.ts` |
+| Admins could not change their own password in the app | The top bar has a profile button for them too (`frontend/src/components/common/AppTopbar.tsx:77`) | `frontend/src/components/common/AppTopbar.test.tsx` |
+
+Fixed earlier, in commit `3ba614d` and before it:
 
 | Was | Now | Test |
 |---|---|---|
 | A refresh token opened any route without a role check for up to 30 days, even after logout, and skipped the forced password change | Tokens carry a `type`, and `verifyToken` accepts only `access` (`backend/src/utils/jwt.ts:33`, `backend/src/middlewares/verifyToken.middleware.ts:54`). Older access tokens are refused too, so a signed-in browser refreshes once and carries on | `backend/src/tests/integration/authSecurity.test.ts` |
 | One student could send the same dish 50 times and count as 50 votes | Repeats are dropped on save, and scores and statistics count each student once, including repeats saved earlier (`backend/src/controllers/studentVote.controller.ts:108`, `backend/src/services/menuComputation.service.ts:59`) | `backend/src/tests/integration/dataSafety.test.ts` |
 | Menu rules naming one dish never matched, and a limit of 0 still allowed one serving | IDs are compared as text, and 0 means never (`backend/src/services/menuBuilder.service.ts:34`, `:191`) | `backend/src/tests/integration/menu.test.ts` |
-| The second student in a room such as `F1` was refused, or skipped in a bulk import | The next number is looked up in lower case (`backend/src/controllers/adminUser.controller.ts:31`) | `backend/src/tests/integration/dataSafety.test.ts` |
+| The second student in a room such as `F1` was refused, or skipped in a bulk import | The next number is looked up in lower case (`backend/src/controllers/adminUser.controller.ts:30`) | `backend/src/tests/integration/dataSafety.test.ts` |
 
 ### Security notes
 
 - **Hostel registration is public.** Anyone can create a hostel; the only brake is the rate limit.
-- **The hostel default password is stored in plain text** and returned to admins with `MANAGE_SETTINGS` (`backend/src/models/Hostel.ts:21`, `backend/src/controllers/adminSettings.controller.ts:40`). Usernames follow a pattern, so anyone who knows it can take over accounts that have not signed in yet.
+- **The hostel default password is stored in plain text** and returned to admins with `MANAGE_SETTINGS` (`backend/src/models/Hostel.ts:21`, `backend/src/controllers/adminSettings.controller.ts:29`). Usernames follow a pattern, so anyone who knows it can take over accounts that have not signed in yet.
 - **Passwords are committed in code**: an old shared fallback (`backend/src/services/password.service.ts:18`), the seed default (`backend/seed/seedTestDb.ts:65`, also `README.md:95`) and a CI signing key (`.github/workflows/ci.yml:74`). The fallback is only used to detect accounts still on it. Change the password of any real account that uses one of these, and rotate the CI key if any real environment shares it.
 - **Tokens are in `localStorage`** (`frontend/src/services/auth.service.ts:247`), so any script injection could steal them.
-- **Any admin with `MANAGE_USERS`** can deactivate or delete other admins, except the primary one (`backend/src/controllers/adminUser.controller.ts:329`, `:385`).
+- **Any admin with `MANAGE_USERS`** can deactivate or delete other admins, except the primary one (`backend/src/controllers/adminUser.controller.ts:372`, `:428`).
 - **"Recovery" email** is collected (`frontend/src/pages/admin/AdminRegister.tsx:89`), but no password recovery exists.
 
 ### Fragile code
 
-- **Delete dishes only with `Dish.findOneAndDelete()`.** `deleteOne` and `deleteMany` skip the clean-up hook (`backend/src/models/Dish.ts:24`). Deleting a hostel is the exception, because it clears every collection itself (`backend/src/controllers/adminSettings.controller.ts:187`).
+- **Delete dishes only with `Dish.findOneAndDelete()`.** `deleteOne` and `deleteMany` skip the clean-up hook (`backend/src/models/Dish.ts:24`). Deleting a hostel is the exception, because it clears every collection itself (`backend/src/controllers/adminSettings.controller.ts:206`).
 - **Old menus can contain empty dishes.** Dishes deleted before December 2026 were not removed from rotating slots, so those entries load as `null`. Check for it, as `frontend/src/pages/admin/components/MenuSlotsTable.tsx:31` does.
 - **A missing `JWT_SECRET` shows up late.** The server starts; registration then saves the hostel and fails while creating tokens (`backend/src/controllers/auth.controller.ts:73`, `:75`).
-- **Primary admin is decided two ways**: the `isPrimaryAdmin` flag in most checks, the username `admin@<domain>` when listing, deactivating or deleting (`backend/src/controllers/adminUser.controller.ts:281`, `:329`).
+- **Primary admin is decided two ways**: the `isPrimaryAdmin` flag in most checks, the username `admin@<domain>` when listing, deactivating or deleting (`backend/src/controllers/adminUser.controller.ts:324`, `:372`).
 - **Meal names are fixed in several places** although the meal plan looks free: `backend/src/models/MealReview.ts:8`, `backend/src/controllers/mealReview.controller.ts:7`, `backend/src/models/Hostel.ts:30`, `backend/src/services/menuConstraintParser.service.ts:17`, `frontend/src/pages/admin/components/RatingTrendModal.tsx:4`.
 - **`Select` is not a native select.** Its `onChange` passes `{ target: { name, value } }` (`frontend/src/components/ui/select.tsx:41`). Do not mark it `required`: the real field is hidden, so the browser would block the form silently.
 - **`useApi` hides server messages** for 403, 404 and 500 (`frontend/src/hooks/useApi.ts:108`). It also shows a toast for most other errors, so a page that shows its own can produce two.
-- **Bulk import is not a transaction.** A failure halfway leaves the earlier accounts created (`backend/src/controllers/adminUser.controller.ts:198`).
-- **History days use UTC**, unlike the rest of the app (`backend/src/services/menuBuilder.service.ts:268`).
+- **Bulk import is not a transaction.** A failure halfway leaves the earlier accounts created (`backend/src/controllers/adminUser.controller.ts:206`).
+- **History days use UTC**, unlike the rest of the app (`backend/src/services/menuBuilder.service.ts:296`).
 - **Two browser tabs can race** to use the same single-use refresh token, which may sign one out *(inferred: the refresh lock is per tab; not reproduced)*.
 
 ### Where comments, screens and docs disagree with the code
 
 | Says | Reality |
 |---|---|
-| `frontend/src/pages/student/StudentVoting.tsx:437`: 50% of *voting* students replace the menu instantly | 50% of *active* students create a draft that an admin must publish |
+| `frontend/src/pages/student/StudentVoting.tsx:447`: 50% of *voting* students replace the menu instantly | 50% of *active* students create a draft that an admin must publish |
 | `frontend/src/pages/admin/AdminSettings.tsx:309`: an empty default password means random passwords | Empty is refused, and accounts without a password cannot be created |
 
 The README was corrected together with this document and matches the code.
@@ -571,7 +577,7 @@ The README was corrected together with this document and matches the code.
 
 **Add a database field**
 1. Edit the schema and give it a default, so old documents still work (`backend/src/models/User.ts:17`).
-2. Add it to every whitelist it must pass. Controllers pick fields by name, both when reading (`backend/src/controllers/adminSettings.controller.ts:19`) and writing (`:59`). Bug 2 is what happens if you forget.
+2. Add it to every whitelist it must pass. Controllers pick fields by name, both when reading (`backend/src/controllers/adminSettings.controller.ts:20`) and writing (`:63`). The Default Closure Remark was lost for months because it was missing from both.
 3. Update `backend/seed/seedTestDb.ts` if the seed needs it.
 
 **Add a migration** (example: archive duplicate menus)
@@ -579,26 +585,27 @@ The README was corrected together with this document and matches the code.
 2. Add a small script that connects, runs it and disconnects (`backend/src/migrations/archiveDuplicatePublishedMenus.ts:15`), and an npm script for it (`backend/package.json:14`).
 3. Run it by hand in each environment. Nothing runs migrations automatically or records which ones ran.
 
-**Add a permission.** Update all of these: `backend/src/models/User.ts:22`, `backend/src/middlewares/requirePermission.middleware.ts:4`, `backend/src/controllers/adminUser.controller.ts:10`, `backend/src/controllers/auth.controller.ts:68`, `backend/seed/seedTestDb.ts:73` and `frontend/src/pages/admin/components/UserModals.tsx:10`.
+**Add a permission.** Update all of these: `backend/src/models/User.ts:22`, `backend/src/middlewares/requirePermission.middleware.ts:4`, `backend/src/controllers/adminUser.controller.ts:11`, `backend/src/controllers/auth.controller.ts:68`, `backend/seed/seedTestDb.ts:73` and `frontend/src/pages/admin/components/UserModals.tsx:10`.
 
-**Change how dishes are scored.** Edit the weights (`backend/src/services/menuComputation.service.ts:205`) and keep them adding up to 1, because the solver assumes scores from 0 to 1 (`backend/src/services/menuBuilder.service.ts:161`).
+**Change how dishes are scored.** Edit the weights (`backend/src/services/menuComputation.service.ts:205`) and keep them adding up to 1, because the solver assumes scores from 0 to 1 (`backend/src/services/menuBuilder.service.ts:168`).
 
-**Add a rule type.** Change the `Rule` type and solver (`backend/src/services/menuBuilder.service.ts:12`, `:179`), the schema (`backend/src/models/Hostel.ts:26`), the Gemini schema and prompt (`backend/src/services/menuConstraintParser.service.ts:13`, `:39`) and the validator (`backend/src/services/menuConstraintValidator.service.ts:3`). Test through `buildMessMenu` with a hostel loaded from the database, because saved rules hold ObjectIds and the unit tests pass plain objects.
+**Add a rule type.** Change the `Rule` type and solver (`backend/src/services/menuBuilder.service.ts:12`, `:191`), the schema (`backend/src/models/Hostel.ts:26`), the Gemini schema and prompt (`backend/src/services/menuConstraintParser.service.ts:13`, `:39`) and the validator (`backend/src/services/menuConstraintValidator.service.ts:27`). Test through `buildMessMenu` with a hostel loaded from the database, because saved rules hold ObjectIds and the unit tests pass plain objects.
 
 ## 16. Key modules and functions
 
 | Function | Where | What it does |
 |---|---|---|
-| `solveMealAssignment` | `backend/src/services/menuBuilder.service.ts:105` | Builds and solves the model for one meal and category |
-| `buildMessMenu` | `backend/src/services/menuBuilder.service.ts:245` | Creates a full draft menu |
+| `solveMealAssignment` | `backend/src/services/menuBuilder.service.ts:99` | Builds and solves the model for one meal and category; null if the rules clash |
+| `planCategory` | `backend/src/services/menuBuilder.service.ts:228` | Solves a category, leaving out only the clashing rules |
+| `buildMessMenu` | `backend/src/services/menuBuilder.service.ts:273` | Creates a full draft menu |
 | `computeMenuRecommendations` | `backend/src/services/menuComputation.service.ts:26` | Scores dishes in one aggregation |
 | `maybeAutoGenerateMenu` | `backend/src/services/menuAutoGenerate.service.ts:22` | Decides on and builds automatic drafts |
 | `parseMenuConstraints` | `backend/src/services/menuConstraintParser.service.ts:72` | Asks Gemini for structured rules |
-| `validateConstraints` | `backend/src/services/menuConstraintValidator.service.ts:3` | Dry-runs rules on sample days |
+| `validateConstraints` | `backend/src/services/menuConstraintValidator.service.ts:27` | Checks each field of a rule and dry-runs its condition on sample days |
 | `getCurrentMenu`, `getTodayMenu` | `backend/src/services/menuRetrieve.service.ts:5`, `:18` | Read the published menu |
 | `publishMenu`, `parseMeals` | `backend/src/controllers/adminMenu.controller.ts:158`, `:223` | Publish safely; clean edited menus |
-| `updateSettings`, `deleteHostel` | `backend/src/controllers/adminSettings.controller.ts:57`, `:166` | Save the meal plan safely; remove a tenant |
-| `validateGrantedPermissions` | `backend/src/controllers/adminUser.controller.ts:50` | Stops admins granting what they lack |
+| `updateSettings`, `deleteHostel` | `backend/src/controllers/adminSettings.controller.ts:61`, `:185` | Save the meal plan safely; remove a tenant |
+| `validateGrantedPermissions` | `backend/src/controllers/adminUser.controller.ts:49` | Stops admins granting what they lack |
 | `verifyToken` | `backend/src/middlewares/verifyToken.middleware.ts:84` | Guards every signed-in route |
 | `verifyRefreshToken` | `backend/src/utils/jwt.ts:59` | Checks and uses up a refresh token |
 | `validateNewPassword` | `backend/src/services/password.service.ts:44` | The only password rules: 8 characters, not the default, not the current one |

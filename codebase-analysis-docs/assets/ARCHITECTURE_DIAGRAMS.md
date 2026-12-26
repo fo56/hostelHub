@@ -92,7 +92,7 @@ flowchart TD
         D3 --> D4[Construct MILP model]
         D4 --> D5[solver.Solve]
         D5 -->|Feasible| D6[Extract assignment]
-        D5 -->|Infeasible| D7[Naive fallback without rules + log failure]
+        D5 -->|Infeasible| D7[Leave out the clashing rules + log them]
     end
     
     D6 --> F[Create MessMenu - DRAFT]
