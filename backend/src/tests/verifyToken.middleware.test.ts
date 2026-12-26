@@ -62,6 +62,7 @@ describe('VerifyToken Middleware', () => {
   it('should set req.user and call next if token is valid', async () => {
     req.headers!.authorization = 'Bearer validtoken';
     const decoded = {
+      type: 'access',
       userId: 'user123',
       role: 'STUDENT',
       hostelId: 'hostel123',
@@ -86,7 +87,7 @@ describe('VerifyToken Middleware - pending password change', () => {
     vi.clearAllMocks();
     process.env.JWT_SECRET = 'test-secret';
     vi.mocked(jwt.verify).mockReturnValue({
-      userId: 'user123', role: 'STUDENT', hostelId: 'hostel123', mustChangePassword: true
+      type: 'access', userId: 'user123', role: 'STUDENT', hostelId: 'hostel123', mustChangePassword: true
     } as any);
     accountIs({ isActive: true });
   });
@@ -114,7 +115,7 @@ describe('VerifyToken Middleware - pending password change', () => {
   });
 
   it('treats tokens issued before the flag existed as not pending', async () => {
-    vi.mocked(jwt.verify).mockReturnValue({ userId: 'u', role: 'STUDENT', hostelId: 'h' } as any);
+    vi.mocked(jwt.verify).mockReturnValue({ type: 'access', userId: 'u', role: 'STUDENT', hostelId: 'h' } as any);
     const req = { headers: { authorization: 'Bearer t' } } as Request;
     const next = vi.fn();
 
@@ -130,7 +131,7 @@ describe('VerifyToken Middleware - account status', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.JWT_SECRET = 'test-secret';
-    vi.mocked(jwt.verify).mockReturnValue({ userId: 'user123', role: 'STUDENT', hostelId: 'hostel123' } as any);
+    vi.mocked(jwt.verify).mockReturnValue({ type: 'access', userId: 'user123', role: 'STUDENT', hostelId: 'hostel123' } as any);
   });
 
   it.each([

@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../../app';
 import { resetRateLimits } from '../../middlewares/rateLimit.middleware';
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 import { User } from '../../models/User';
 import {
   startDatabase, stopDatabase, clearDatabase, seedTwoHostels, bearer,
@@ -158,6 +159,46 @@ describe('changing your password', () => {
     const res = await request(app).put('/api/users/profile').set(bearer(a.student)).send({ name: 'New Name' });
     expect(res.status).toBe(200);
     expect(res.body.tokens).toBeUndefined();
+  });
+});
+
+describe('a refresh token is not an access token', () => {
+  const routes: ['get' | 'put', string][] = [
+    ['get', '/api/users/me'],
+    ['put', '/api/users/profile'],
+    ['get', '/api/issues/my-issues'],
+  ];
+
+  it.each(routes)('%s %s refuses it, before and after logout', async (method, path) => {
+    const refreshToken = await issueRefreshToken(a.student.id);
+    const call = () => request(app)[method](path).set('Authorization', `Bearer ${refreshToken}`).send();
+    expect((await call()).status).toBe(401);
+
+    const logout = await request(app).post('/api/auth/logout').send({ refreshToken });
+    expect(logout.status).toBe(200);
+    expect((await call()).status).toBe(401);
+  });
+
+  it('refuses refresh tokens issued before tokens carried a type', async () => {
+    const legacy = jwt.sign({ userId: a.student.id }, process.env.JWT_SECRET!, { expiresIn: '30d' });
+    const res = await request(app).get('/api/users/me').set('Authorization', `Bearer ${legacy}`);
+    expect(res.status).toBe(401);
+  });
+
+  it('an access token cannot be used to refresh', async () => {
+    const res = await request(app).post('/api/auth/refresh').send({ refreshToken: a.student.token });
+    expect(res.status).toBe(401);
+  });
+
+  it('login, refresh and the refreshed access token still work', async () => {
+    const login = await request(app)
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', freshIp())
+      .send({ username: a.student.username, password: PASSWORD });
+    const refreshed = await request(app).post('/api/auth/refresh').send({ refreshToken: login.body.refreshToken });
+    expect(refreshed.status).toBe(200);
+    const me = await request(app).get('/api/users/me').set('Authorization', `Bearer ${refreshed.body.tokens.accessToken}`);
+    expect(me.status).toBe(200);
   });
 });
 
