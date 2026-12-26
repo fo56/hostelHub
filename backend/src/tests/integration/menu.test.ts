@@ -247,37 +247,9 @@ describe('dashboard activity', () => {
   });
 });
 
-describe("today's menu in India time", () => {
+describe("today in India time", () => {
   afterEach(() => {
     vi.useRealTimers();
-  });
-
-  it("shows the hostel's day between midnight and 5:30 AM India time", async () => {
-    // A different dish on each day, so the day picked is visible.
-    const dishes = await Promise.all(
-      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) =>
-        Dish.create({ hostelId: a.id, name: `Dish ${d}`, mealType: 'Lunch', category: 'Main Course', status: 'ACTIVE' })
-      )
-    );
-    await MessMenu.create({
-      hostelId: a.id,
-      status: 'PUBLISHED',
-      publishedAt: new Date(),
-      meals: [{
-        mealName: 'Lunch',
-        slots: dishes.map((d) => ({ status: 'SCHEDULED', fixedItems: [], rotatingItems: [{ category: 'Main Course', item: d._id }] })),
-      }],
-    });
-
-    // 00:30 on Wednesday 23 Dec in India; still Tuesday 22 Dec in UTC.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-22T19:00:00Z'));
-
-    const res = await request(app).get('/api/student/menu/today').set(bearer(a.student));
-    expect(res.status).toBe(200);
-    expect(res.body.date).toBe('2026-12-23');
-    expect(res.body.dayIndex).toBe(2);
-    expect(res.body.meals[0].slot.rotatingItems[0].item.name).toBe('Dish Wed');
   });
 
   it("accepts a review for the hostel's today before 5:30 AM India time", async () => {

@@ -17,7 +17,6 @@ beforeEach(async () => {
 
 describe('cross-hostel access to users returns 404 and changes nothing', () => {
   const routes = (targetId: string) => [
-    { method: 'get', path: `/api/admin/users/${targetId}` },
     { method: 'put', path: `/api/admin/users/${targetId}`, body: { name: 'Hijacked', roomNo: '999' } },
     { method: 'patch', path: `/api/admin/users/${targetId}/deactivate` },
     { method: 'patch', path: `/api/admin/users/${targetId}/reactivate` },
@@ -123,7 +122,6 @@ describe('missing permission returns 403', () => {
       request(app).get('/api/admin/users'),
       request(app).post('/api/admin/users').send({ role: 'STUDENT', roomNo: '202' }),
       request(app).post('/api/admin/users/bulk').send({ users: [{ role: 'STUDENT', roomNo: '202' }] }),
-      request(app).get(`/api/admin/users/${id}`),
       request(app).put(`/api/admin/users/${id}`).send({ name: 'x' }),
       request(app).patch(`/api/admin/users/${id}/deactivate`),
       request(app).patch(`/api/admin/users/${id}/reactivate`),

@@ -8,9 +8,6 @@ const daySlotSchema = new mongoose.Schema(
       category: String,
       item: { type: mongoose.Schema.Types.ObjectId, ref: 'Dish' }
     }],
-    timing: { start: { type: String }, end: { type: String } },
-    overriddenBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    overriddenAt: { type: Date },
   },
   { _id: false }
 );

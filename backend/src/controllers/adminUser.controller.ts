@@ -327,34 +327,6 @@ export const getUsers = async (req: Request, res: Response) => {
     return res.status(200).json({ users: usersWithPrimaryAdmin });
 };
 
-// Get single user
-export const getUser = async (req: Request, res: Response) => {
-    const adminId = req.user?._id;
-    const { userId } = req.params;
-
-    const admin = await User.findById(adminId);
-    if (!admin || admin.role !== 'ADMIN') {
-      return res.status(403).json({ message: 'Only admins can view users' });
-    }
-
-    const user = await User.findOne({
-      _id: userId,
-      hostelId: admin.hostelId,
-    }).select('-passwordHash');
-
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    const hostel = await Hostel.findById(admin.hostelId);
-    const userWithPrimaryAdmin = {
-      ...(user as any).toObject(),
-      isPrimaryAdmin: hostel && user.role === 'ADMIN' && user.username === `admin@${hostel.domain}`
-    };
-
-    return res.status(200).json({ user: userWithPrimaryAdmin });
-};
-
 // Deactivate user
 export const deactivateUser = async (req: Request, res: Response) => {
     const adminId = req.user?._id;

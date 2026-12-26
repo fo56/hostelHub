@@ -114,7 +114,6 @@ describe('dish names with special characters', () => {
 
 describe('malformed IDs', () => {
   it.each([
-    ['get', '/api/admin/users/not-an-id'],
     ['delete', '/api/admin/users/not-an-id'],
     ['put', '/api/admin/dishes/not-an-id'],
     ['patch', '/api/issues/not-an-id/status'],

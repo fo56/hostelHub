@@ -3,7 +3,6 @@ import {
   createUser,
   bulkCreateUsers,
   getUsers,
-  getUser,
   deactivateUser,
   reactivateUser,
   deleteUser,
@@ -24,9 +23,6 @@ router.post('/bulk', bulkCreateUsers);
 
 // Get all users
 router.get('/', getUsers);
-
-// Get single user
-router.get('/:userId', getUser);
 
 // Update user
 router.put('/:userId', updateUser);

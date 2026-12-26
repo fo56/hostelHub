@@ -263,7 +263,6 @@ function parseMeals(meals: unknown): ParsedMeals {
 
       slots.push({
         ...(slot.status && { status: slot.status }),
-        ...(slot.timing && { timing: slot.timing }),
         fixedItems,
         rotatingItems,
       });
