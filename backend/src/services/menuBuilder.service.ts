@@ -41,35 +41,28 @@ function ruleApplies(rule: Rule, ctx: RuleContext): boolean {
   return true;
 }
 
-function passesAllowIf(ctx: RuleContext, rules: Rule[]): boolean {
-  for (const rule of rules.filter(r => ruleApplies(r, ctx))) {
-    if (rule.action === 'ALLOW_IF') {
-       try {
-         if (!jsonLogic.apply(rule.condition, ctx)) return false;
-       } catch(e) {
-         return false; // Safely fail if logic throws
-       }
-    }
+/** Whether a rule's condition holds. `onError` is the answer for a condition that can't be read. */
+function conditionHolds(rule: Rule, ctx: RuleContext, onError: boolean): boolean {
+  try {
+    return Boolean(jsonLogic.apply(rule.condition as any, ctx));
+  } catch (e) {
+    return onError;
   }
-  return true;
 }
 
-/** Whether a REQUIRE_IF rule names this exact dish for this day. */
-function isDishRequired(ctx: RuleContext, rules: Rule[]): boolean {
-  return rules.some((rule) => {
-    if (rule.action !== 'REQUIRE_IF' || !rule.appliesTo.dishId || !ruleApplies(rule, ctx)) return false;
-    try {
-      return Boolean(jsonLogic.apply(rule.condition, ctx));
-    } catch (e) {
-      return false;
-    }
-  });
+function passesAllowIf(ctx: RuleContext, rules: Rule[]): boolean {
+  return rules.every((r) => r.action !== 'ALLOW_IF' || !ruleApplies(r, ctx) || conditionHolds(r, ctx, false));
 }
+
+const isRequiredBy = (rule: Rule, ctx: RuleContext) =>
+  rule.action === 'REQUIRE_IF' && ruleApplies(rule, ctx) && conditionHolds(rule, ctx, false);
+
+// A limit without a condition always counts.
+const isLimitedBy = (rule: Rule, ctx: RuleContext) =>
+  rule.action === 'LIMIT' && ruleApplies(rule, ctx) && (rule.condition === undefined || conditionHolds(rule, ctx, true));
 
 function extractAssignment(result: any, openDays: number[]): Map<number, string> {
   const assignment = new Map<number, string>();
-  if (!result.feasible) return assignment; // Will handle fallback below
-
   for (const key of Object.keys(result)) {
     if (result[key] === 1 && key.startsWith('dish_')) {
        // key is "dish_dishId_day"
@@ -100,7 +93,8 @@ function extractAssignment(result: any, openDays: number[]): Map<number, string>
  * @param rules - Array of global/hostel rules (e.g., 'Limit rice to 3x/week').
  * @param historyMap - Map of dishId to days since it was last served (for penalizing repetition).
  * @param variantLabel - Menu generation variant (e.g., 'Standard', 'Low Repetition') to tweak score weights.
- * @returns Map of day index to chosen dishId.
+ * @returns Map of day index to chosen dishId, or null if the rules can't all be met.
+ *   A day on which the rules allow no dish is missing from the map.
  */
 export function solveMealAssignment(
   candidates: { dishId: string; finalScore: number; tags: string[]; name: string; _id: string }[],
@@ -109,7 +103,7 @@ export function solveMealAssignment(
   rules: Rule[],
   historyMap: Map<string, number | null>,
   variantLabel: string
-) {
+): Map<number, string> | null {
   const model: any = {
     optimize: 'score',
     opType: 'max',
@@ -119,7 +113,8 @@ export function solveMealAssignment(
   };
 
   const requireGroups = new Map<string, string[]>(); // ruleId_day -> list of varKeys
-  const requiredDays = new Map<string, number>(); // dishId -> days a rule requires that dish
+  const defaultLimit = Math.max(2, Math.ceil(openDays.length / (candidates.length || 1)) + 1);
+  const requiredServings = new Map<string, number>(); // dishId -> its share of the servings rules require
 
   for (const day of openDays) {
     const slotConstraintKey = `slot_${day}`;
@@ -134,7 +129,7 @@ export function solveMealAssignment(
     };
     model.ints[slackVarKey] = 1;
 
-    for (const c of candidates) {
+    const options = candidates.map((c) => {
       const ctx: RuleContext = {
         day,
         mealType,
@@ -144,8 +139,20 @@ export function solveMealAssignment(
         daysSinceLastServed: historyMap.get(c.dishId) ?? null,
         isWeekend: day >= 5,
       };
+      return { c, ctx, allowed: passesAllowIf(ctx, rules) };
+    });
 
-      if (!passesAllowIf(ctx, rules)) continue; 
+    // REQUIRE_IF: at least one matching dish today. If another rule bans every
+    // match, the group stays empty and the model has no solution, so the clash is noticed.
+    rules.forEach((rule, rIdx) => {
+      const matches = options.filter(({ ctx }) => isRequiredBy(rule, ctx));
+      if (matches.length > 0) {
+        requireGroups.set(`req_rule_${rIdx}_${day}`, matches.filter((m) => m.allowed).map((m) => `dish_${m.c.dishId}_${day}`));
+      }
+    });
+
+    for (const { c, ctx, allowed } of options) {
+      if (!allowed) continue;
 
       const varKey = `dish_${c.dishId}_${day}`;
       
@@ -167,19 +174,21 @@ export function solveMealAssignment(
       };
       model.ints[varKey] = 1;
 
-      // Default variety constraint: prevent the same dish from being served every day
+      // Default variety constraint: prevent the same dish from being served every day.
+      // An admin's rule that needs this dish more often wins over the default. When
+      // several dishes can meet the rule, they share the servings between them.
       const dishLimitKey = `limit_default_${c.dishId}`;
-      const defaultLimit = Math.max(2, Math.ceil(openDays.length / (candidates.length || 1)) + 1);
-      // An admin's rule requiring this dish on more days wins over the default.
-      if (isDishRequired(ctx, rules)) requiredDays.set(c.dishId, (requiredDays.get(c.dishId) ?? 0) + 1);
-      model.constraints[dishLimitKey] = { max: Math.max(defaultLimit, requiredDays.get(c.dishId) ?? 0) };
+      const share = Math.max(0, ...[...requireGroups]
+        .filter(([groupId, varKeys]) => groupId.endsWith(`_${day}`) && varKeys.includes(varKey))
+        .map(([, varKeys]) => 1 / varKeys.length));
+      requiredServings.set(c.dishId, (requiredServings.get(c.dishId) ?? 0) + share);
+      const required = Math.ceil(requiredServings.get(c.dishId)! - 1e-9);
+      model.constraints[dishLimitKey] = { max: Math.max(defaultLimit, required) };
       model.variables[varKey][dishLimitKey] = 1;
 
-
       // Handle LIMIT
-      const limitRules = rules.filter(r => r.action === 'LIMIT' && ruleApplies(r, ctx));
-      for (const limitRule of limitRules) {
-        const ruleId = (limitRule as any)._id || limitRule.appliesTo.tag || limitRule.appliesTo.categoryName || 'global';
+      for (const [ruleId, limitRule] of rules.entries()) {
+        if (!isLimitedBy(limitRule, ctx)) continue;
         if (limitRule.windowSize && limitRule.windowSize > 1) {
             for (let wDay = Math.max(0, day - limitRule.windowSize + 1); wDay <= day; wDay++) {
               const limitKey = `limit_win_${ruleId}_${wDay}`;
@@ -191,22 +200,6 @@ export function solveMealAssignment(
             model.constraints[limitKey] = model.constraints[limitKey] ?? { max: limitRule.max ?? 1 };
             model.variables[varKey][limitKey] = 1;
         }
-      }
-
-      // Handle REQUIRE_IF
-      for (let rIdx = 0; rIdx < rules.length; rIdx++) {
-         const req = rules[rIdx];
-         if (req.action === 'REQUIRE_IF' && ruleApplies(req, ctx)) {
-           try {
-             if (jsonLogic.apply(req.condition, ctx)) {
-               // The MILP solver will ensure at least ONE dish from this group is selected today
-               const groupId = `req_rule_${rIdx}_${day}`;
-               if (!requireGroups.has(groupId)) requireGroups.set(groupId, []);
-               
-               requireGroups.get(groupId)!.push(varKey);
-             }
-           } catch(e) {}
-         }
       }
     }
   }
@@ -222,7 +215,42 @@ export function solveMealAssignment(
   }
 
   const result = solver.Solve(model);
-  return extractAssignment(result, openDays);
+  return result.feasible ? extractAssignment(result, openDays) : null;
+}
+
+/**
+ * Solves one meal category, leaving out only the rules that can't be met.
+ *
+ * If all the rules can't hold together, they are added one at a time in the
+ * order the admin wrote them, and each one that leaves no solution is dropped.
+ * So when two rules clash, the earlier one wins.
+ */
+export function planCategory(
+  candidates: Parameters<typeof solveMealAssignment>[0],
+  openDays: number[],
+  mealType: string,
+  rules: Rule[],
+  historyMap: Map<string, number | null>,
+  variantLabel: string
+): { assignment: Map<number, string>; droppedRules: Rule[] } {
+  const solve = (subset: Rule[]) => solveMealAssignment(candidates, openDays, mealType, subset, historyMap, variantLabel);
+
+  const withAll = solve(rules);
+  if (withAll) return { assignment: withAll, droppedRules: [] };
+
+  let assignment = solve([]) ?? new Map<number, string>();
+  const kept: Rule[] = [];
+  const droppedRules: Rule[] = [];
+  for (const rule of rules) {
+    const next = solve([...kept, rule]);
+    if (next) {
+      assignment = next;
+      kept.push(rule);
+    } else {
+      droppedRules.push(rule);
+    }
+  }
+  return { assignment, droppedRules };
 }
 
 
@@ -337,6 +365,7 @@ export const buildMessMenu = async (hostelId: string, variantLabel: string = 'St
 
     // Solve for each category
     for (const category of mealPlanItem.categories) {
+      if (category.isActive === false) continue;
       const catName = category.categoryName;
       const recommendations = await MenuRecommendation.find({
         hostelId, mealName, categoryName: catName
@@ -359,21 +388,13 @@ export const buildMessMenu = async (hostelId: string, variantLabel: string = 'St
         continue;
       }
 
-      const assignment = solveMealAssignment(candidates, openDays, mealName, catRules, historyMap, variantLabel);
+      const { assignment, droppedRules } = planCategory(candidates, openDays, mealName, catRules, historyMap, variantLabel);
 
-      if (assignment.size === 0 && openDays.length > 0) {
-          const warnMsg = `Solver infeasible for meal ${mealName}, category ${catName}. Fell back to naive assignment.`;
+      // The menu page shows these to the admin.
+      for (const rule of droppedRules) {
+          const warnMsg = `${mealName}, ${catName}: the rule "${rule.sourcePhrase}" was left out because it can't be met together with the other rules.`;
           console.warn(`[WARN] ${warnMsg}`);
           solverFailures.push(warnMsg);
-          
-          if (candidates.length > 0) {
-              const sorted = [...candidates].sort((a, b) => b.finalScore - a.finalScore);
-              for (let i = 0; i < openDays.length; i++) {
-                  const day = openDays[i];
-                  const c = sorted[i % sorted.length];
-                  assignment.set(day, c.dishId);
-              }
-          }
       }
 
       // Map assignment back to daySlots

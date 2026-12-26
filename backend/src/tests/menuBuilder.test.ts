@@ -15,7 +15,7 @@ describe('Menu Builder MILP Solver', () => {
     // empty rules, empty history
     const historyMap = new Map();
     
-    const assignment = solveMealAssignment(candidates, openDays, mealType, [], historyMap, 'Standard');
+    const assignment = solveMealAssignment(candidates, openDays, mealType, [], historyMap, 'Standard')!;
     
     // Check if assignments are valid
     expect(assignment.size).toBe(7); // 7 days filled
@@ -49,7 +49,7 @@ describe('Menu Builder MILP Solver', () => {
     
     const historyMap = new Map();
     
-    const assignment = solveMealAssignment(candidates, openDays, mealType, rules, historyMap, 'Standard');
+    const assignment = solveMealAssignment(candidates, openDays, mealType, rules, historyMap, 'Standard')!;
     
     // Check assignments
     expect(assignment.size).toBe(7);
@@ -80,7 +80,7 @@ describe('Menu Builder MILP Solver', () => {
     ];
     
     const historyMap = new Map();
-    const assignment = solveMealAssignment(candidates, openDays, mealType, rules, historyMap, 'Standard');
+    const assignment = solveMealAssignment(candidates, openDays, mealType, rules, historyMap, 'Standard')!;
     
     expect(assignment.size).toBe(7);
     // On day 1 (Monday), it MUST be dish1 despite dish2 having a much higher score
@@ -98,8 +98,8 @@ describe('Menu Builder MILP Solver', () => {
     historyMap.set('dish1', 1);
     historyMap.set('dish2', 10);
     
-    const assignStandard = solveMealAssignment(candidates, [0], mealType, [], historyMap, 'Standard');
-    const assignLowRep = solveMealAssignment(candidates, [0], mealType, [], historyMap, 'Low Repetition');
+    const assignStandard = solveMealAssignment(candidates, [0], mealType, [], historyMap, 'Standard')!;
+    const assignLowRep = solveMealAssignment(candidates, [0], mealType, [], historyMap, 'Low Repetition')!;
     
     // In Low Rep, historyPenalty is * 3, so Dish1 should be penalized enough that Dish B is picked.
     // Standard penalty: 50 / 2 = 25. Dish1 score: 4 * 200 - 25 = 775. Dish2 score: 3.9 * 200 - (50/11) = 780 - 4.5 = 775.5.
@@ -115,7 +115,7 @@ describe('Menu Builder MILP Solver', () => {
     historyMap2.set('dish2', 14); // standard penalty: ~3. low rep penalty: ~10.
     
     // Standard: d1 = 900 - 25 = 875. d2 = 800 - 3 = 797. -> picks d1
-    const assignSt2 = solveMealAssignment(candidates2, [0], mealType, [], historyMap2, 'Standard');
+    const assignSt2 = solveMealAssignment(candidates2, [0], mealType, [], historyMap2, 'Standard')!;
     expect(assignSt2.get(0)).toBe('dish1');
     
     // Low Rep: d1 = 900 - 75 = 825. d2 = 800 - 10 = 790. -> still picks d1?
@@ -125,11 +125,11 @@ describe('Menu Builder MILP Solver', () => {
     historyMap3.set('dish2', null); // 0 penalty.
     
     // Standard: d1 = 900 - 50 = 850. d2 = 800. -> picks d1
-    const assignSt3 = solveMealAssignment(candidates2, [0], mealType, [], historyMap3, 'Standard');
+    const assignSt3 = solveMealAssignment(candidates2, [0], mealType, [], historyMap3, 'Standard')!;
     expect(assignSt3.get(0)).toBe('dish1');
     
     // Low Rep: d1 = 900 - 150 = 750. d2 = 800. -> picks d2!
-    const assignLr3 = solveMealAssignment(candidates2, [0], mealType, [], historyMap3, 'Low Repetition');
+    const assignLr3 = solveMealAssignment(candidates2, [0], mealType, [], historyMap3, 'Low Repetition')!;
     expect(assignLr3.get(0)).toBe('dish2');
   });
   it('should penalize dish repetition for score maxing over 7 days', () => {
@@ -144,7 +144,7 @@ describe('Menu Builder MILP Solver', () => {
 
     const historyMap = new Map();
     // 7 days simulation
-    const assignment = solveMealAssignment(candidates, [0, 1, 2, 3, 4, 5, 6], mealType, [], historyMap, 'Standard');
+    const assignment = solveMealAssignment(candidates, [0, 1, 2, 3, 4, 5, 6], mealType, [], historyMap, 'Standard')!;
     
     // We expect the solver to NOT pick 'dish_max' 7 times in a row. 
     // In fact, because of the variety limits, no dish can be picked more than Math.max(2, Math.ceil(7 / 5) + 1) = 3 times.
