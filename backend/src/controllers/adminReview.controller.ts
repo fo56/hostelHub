@@ -140,9 +140,11 @@ export const getReviewStats = async (req: Request, res: Response) => {
       { $match: { hostelId: hostelId } },
       { $unwind: '$votes' },
       { $unwind: '$votes.dishes' },
+      // One vote per student and dish, even if an old record repeats a dish.
+      { $group: { _id: { user: '$userId', dish: '$votes.dishes' } } },
       {
         $group: {
-          _id: '$votes.dishes',
+          _id: '$_id.dish',
           totalVotes: { $sum: 1 }
         }
       }

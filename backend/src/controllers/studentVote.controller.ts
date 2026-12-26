@@ -77,15 +77,10 @@ export const saveStudentVotes = async (req: Request, res: Response) => {
     }
 
     // 2. Flatten all submitted dish IDs and check for valid ObjectId formatting
-    const allSubmittedDishIds: string[] = [];
-    for (const v of votes) {
-      if (Array.isArray(v.dishes)) {
-        allSubmittedDishIds.push(...v.dishes);
-      }
-    }
+    const allSubmittedDishIds: unknown[] = votes.flatMap((v) => v?.dishes ?? []);
 
     const hasInvalidFormat = allSubmittedDishIds.some(
-      (id) => !mongoose.Types.ObjectId.isValid(id)
+      (id) => typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id)
     );
 
     if (hasInvalidFormat) {
@@ -93,7 +88,7 @@ export const saveStudentVotes = async (req: Request, res: Response) => {
     }
 
     // 3. Extract unique IDs and verify they exist in this hostel, are ACTIVE, and are ROTATING
-    const uniqueSubmittedIds = Array.from(new Set(allSubmittedDishIds));
+    const uniqueSubmittedIds = Array.from(new Set(allSubmittedDishIds.map((id) => String(id).toLowerCase())));
 
     const validDishesCount = await Dish.countDocuments({
       _id: { $in: uniqueSubmittedIds },
@@ -108,11 +103,19 @@ export const saveStudentVotes = async (req: Request, res: Response) => {
       });
     }
 
-    // 4. Save/Update student preferences
+    // 4. Save/Update student preferences. A dish counts once per student, so
+    // repeats are dropped, whether in one category or across several.
+    const remaining = new Set(uniqueSubmittedIds);
+    const uniqueVotes = votes.map((v) => ({
+      mealName: v?.mealName,
+      categoryName: v?.categoryName,
+      dishes: [v?.dishes ?? []].flat().map((id) => String(id).toLowerCase()).filter((id) => remaining.delete(id)),
+    }));
+
     const updatedVotes = await StudentVote.findOneAndUpdate(
       { userId, hostelId },
       {
-        votes: votes,
+        votes: uniqueVotes,
         ...(wantsNewMenu !== undefined && { wantsNewMenu })
       },
       { upsert: true, returnDocument: 'after', runValidators: true }

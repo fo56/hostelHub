@@ -10,7 +10,7 @@ import { MenuRecommendation } from '../models/MenuRecommendation';
  * Computes and stores the recommended menu items for a hostel.
  * 
  * Executes an intensive MongoDB aggregation pipeline to:
- * 1. Count occurrences of each active dish across all student votes.
+ * 1. Count the students who voted for each active dish.
  * 2. Normalize the vote count against the most-voted dish (voteScore).
  * 3. Average the dish's reviews, with recent ones weighing more.
  * 4. Calculate costEfficiency based on the dish's priceScore.
@@ -55,7 +55,8 @@ export const computeMenuRecommendations = async (hostelId: string) => {
                       $reduce: {
                         input: { $ifNull: ['$votes', []] },
                         initialValue: [],
-                        in: { $concatArrays: ['$$value', { $ifNull: ['$$this.dishes', []] }] }
+                        // A set, not a list: a dish counts once per student.
+                        in: { $setUnion: ['$$value', { $ifNull: ['$$this.dishes', []] }] }
                       }
                     },
                     as: 'd',

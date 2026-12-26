@@ -29,7 +29,9 @@ export const getStudentStats = async (req: Request, res: Response) => {
         { $match: { hostelId: new mongoose.Types.ObjectId(hostelId as string) } },
         { $unwind: "$votes" },
         { $unwind: "$votes.dishes" },
-        { $group: { _id: "$votes.dishes", totalVotes: { $sum: 1 } } }
+        // One vote per student and dish, even if an old record repeats a dish.
+        { $group: { _id: { user: "$userId", dish: "$votes.dishes" } } },
+        { $group: { _id: "$_id.dish", totalVotes: { $sum: 1 } } }
       ]);
 
       const dishVotesMap = new Map();
