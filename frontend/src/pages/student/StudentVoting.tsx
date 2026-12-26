@@ -444,7 +444,7 @@ export default function StudentVoting() {
         title="Confirm Action"
         message={wantsNewMenu
           ? 'Are you sure you want to cancel your request for a new menu?'
-          : 'Are you sure you want to request a new menu? If 50% of voting students do this, the current menu will be discarded and a new one will be generated instantly.'}
+          : 'Are you sure you want to request a new menu? If 50% of active students do this, a new menu will be generated and will replace the current one right away.'}
         confirmLabel={wantsNewMenu ? 'Yes, Cancel Request' : 'Yes, Request New Menu'}
       />
     </div>

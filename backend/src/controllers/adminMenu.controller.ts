@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import mongoose, { isValidObjectId } from 'mongoose';
+import { isValidObjectId } from 'mongoose';
 import { MessMenu } from '../models/MessMenu';
 import { Dish } from '../models/Dish';
 import { StudentVote } from '../models/StudentVote';
@@ -7,6 +7,7 @@ import { User } from '../models/User';
 import { ActivityLog } from '../models/ActivityLog';
 import * as ComputationService from '../services/menuComputation.service';
 import * as BuilderService from '../services/menuBuilder.service';
+import { publishDraft } from '../services/menuPublish.service';
 
 /**
  * ADMIN: GET LIVE VOTING STATS
@@ -149,11 +150,6 @@ export const deleteMenu = async (req: Request, res: Response) => {
 
 /**
  * ADMIN: PUBLISH MENU
- *
- * In one transaction: archive the hostel's current PUBLISHED menu (closing its
- * effectiveTo), publish the chosen draft (opening its effectiveFrom), and
- * archive the other drafts. A partial unique index on MessMenu guarantees a
- * hostel never has two PUBLISHED menus.
  */
 export const publishMenu = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
@@ -166,39 +162,9 @@ export const publishMenu = async (req: Request, res: Response) => {
       return res.status(409).json({ message: 'Only draft menus can be published' });
     }
 
-    const now = new Date();
-    const session = await mongoose.startSession();
-    try {
-      await session.withTransaction(async () => {
-        await MessMenu.updateMany(
-          { hostelId, status: 'PUBLISHED' },
-          { $set: { status: 'ARCHIVED', effectiveTo: now } },
-          { session }
-        );
-
-        const published = await MessMenu.updateOne(
-          { _id: menuId, hostelId, status: 'DRAFT' },
-          { $set: { status: 'PUBLISHED', publishedAt: now, effectiveFrom: now, effectiveTo: null } },
-          { session }
-        );
-        if (published.modifiedCount !== 1) throw new MenuNoLongerDraftError();
-
-        await MessMenu.updateMany(
-          { hostelId, status: 'DRAFT', _id: { $ne: menuId } },
-          { $set: { status: 'ARCHIVED' } },
-          { session }
-        );
-      });
-    } catch (err) {
-      if (err instanceof MenuNoLongerDraftError) {
-        return res.status(409).json({ message: 'Only draft menus can be published' });
-      }
-      throw err;
-    } finally {
-      await session.endSession();
+    if (!(await publishDraft(hostelId.toString(), menuId))) {
+      return res.status(409).json({ message: 'Only draft menus can be published' });
     }
-
-    await StudentVote.updateMany({ hostelId }, { $set: { wantsNewMenu: false } });
 
     await ActivityLog.create({
       hostelId,
@@ -208,8 +174,6 @@ export const publishMenu = async (req: Request, res: Response) => {
 
     return res.status(200).json({ message: 'Published' });
 };
-
-class MenuNoLongerDraftError extends Error {}
 
 type ParsedMeals =
   | { ok: true; meals: Array<{ mealName: string; slots: unknown[] }>; dishIds: Set<string> }

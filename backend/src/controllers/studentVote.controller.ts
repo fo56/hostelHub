@@ -121,7 +121,7 @@ export const saveStudentVotes = async (req: Request, res: Response) => {
       { upsert: true, returnDocument: 'after', runValidators: true }
     );
 
-    // 5. Build a new draft in the background if enough students asked for one.
+    // 5. Build and publish a new menu in the background if enough students asked for one.
     // Not awaited: the student shouldn't wait for the solver.
     void maybeAutoGenerateMenu(hostelId.toString());
 

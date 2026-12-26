@@ -17,7 +17,7 @@ flowchart LR
   ctl["Controllers<br/>controllers/"]
   score["Dish scoring<br/>menuComputation.service.ts"]
   solver["Menu solver<br/>menuBuilder.service.ts"]
-  auto["Automatic draft<br/>menuAutoGenerate.service.ts"]
+  auto["Automatic menu<br/>menuAutoGenerate.service.ts"]
   parser["Rule parser<br/>menuConstraintParser.service.ts"]
   gemini["Google Gemini API"]
   db[("MongoDB replica set<br/>models/")]
@@ -59,9 +59,9 @@ An admin can only grant permissions they hold, and only the primary admin can ed
 
 Admins write rules in plain English. Gemini turns them into the three rule types, `validateConstraints` checks them, and the admin sees a preview before saving. The preview sends Google the rule text and the list of active dishes, but no student data.
 
-### Vote, and automatic drafts
+### Vote, and automatic menus
 
-Each save replaces the student's single vote record. When at least half of the **active students** ask for a new menu, `maybeAutoGenerateMenu` builds one draft in the background. It never publishes.
+Each save replaces the student's single vote record. When at least half of the **active students** ask for a new menu, `maybeAutoGenerateMenu` builds a "Standard" menu in the background and publishes it with `publishDraft`, the same way an admin does, so other drafts are archived. If that fails, or the new menu has no dishes, the current menu stays live.
 
 ### Sign in and stay signed in
 
@@ -147,4 +147,3 @@ Every path starts with `/api`. Admin routes need the permission shown.
 - If Gemini returns a rule condition that can't be read, it becomes "always true".
 - Switched-off meals and categories still show on the voting page.
 - Hostels whose names share the first 10 characters can't both register.
-- The voting page says a request replaces the menu instantly, but it only creates a draft.
