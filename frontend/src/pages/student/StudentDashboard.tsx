@@ -79,9 +79,7 @@ export default function StudentDashboard() {
         rating,
         comment,
         servedOn: hostelToday().date
-      }).catch(err => {
-        if (err.message !== 'You have already reviewed this meal') throw err;
-      })
+      }, { skipToast: true }) // The catch below shows the error, including "already reviewed".
 
       toast.success(`Rating submitted successfully!`)
 

@@ -12,32 +12,36 @@ import { MealReview } from '../models/MealReview';
 import { MenuRecommendation } from '../models/MenuRecommendation';
 import { RefreshToken } from '../models/RefreshToken';
 import { parseMenuConstraints } from '../services/menuConstraintParser.service';
-import { validateConstraints } from '../services/menuConstraintValidator.service';
+import { cleanConstraints, validateConstraints } from '../services/menuConstraintValidator.service';
+import { issueCategoriesOf } from '../utils/issueCategories';
 
 export const getSettings = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
-    const hostel = await Hostel.findById(hostelId).select('mealPlan issueCategories menuConstraints menuConstraintsText defaultPassword');
+    const hostel = await Hostel.findById(hostelId).select('mealPlan issueCategories menuConstraints menuConstraintsText defaultPassword defaultResolverNote');
     
     if (!hostel) return res.status(404).json({ message: 'Hostel not found' });
 
-    // Provide default issue categories if none exist
-    let categories = hostel.issueCategories;
-    if (!categories || categories.length === 0) {
-      categories = [
-        { name: 'Electrician', isActive: true },
-        { name: 'Plumbing', isActive: true },
-        { name: 'Carpenter', isActive: true },
-        { name: 'Cleaning', isActive: true },
-        { name: 'Other', isActive: true }
-      ] as any;
-    }
+    return res.status(200).json({
+      mealPlan: hostel.mealPlan,
+      issueCategories: issueCategoriesOf(hostel),
+      menuConstraints: hostel.menuConstraints || [],
+      menuConstraintsText: hostel.menuConstraintsText || '',
+      defaultPassword: hostel.defaultPassword || '',
+      defaultResolverNote: hostel.defaultResolverNote || ''
+    });
+};
+
+/**
+ * The few settings the Dishes and Issues pages need. Open to every admin, so
+ * it must never include the default password or anything else from Settings.
+ */
+export const getSettingsOptions = async (req: Request, res: Response) => {
+    const hostel = await Hostel.findById(req.user!.hostelId).select('mealPlan defaultResolverNote');
+    if (!hostel) return res.status(404).json({ message: 'Hostel not found' });
 
     return res.status(200).json({
       mealPlan: hostel.mealPlan,
-      issueCategories: categories,
-      menuConstraints: hostel.menuConstraints || [],
-      menuConstraintsText: hostel.menuConstraintsText || '',
-      defaultPassword: hostel.defaultPassword || ''
+      defaultResolverNote: hostel.defaultResolverNote || ''
     });
 };
 
@@ -56,7 +60,7 @@ const isIssueCategories = (v: unknown) =>
 
 export const updateSettings = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
-    const { issueCategories, defaultPassword, categoryReassignments } = req.body ?? {};
+    const { issueCategories, defaultPassword, defaultResolverNote, categoryReassignments } = req.body ?? {};
     const mealPlan: MealPlanInput | undefined = req.body?.mealPlan;
 
     // A missing or malformed field must never be read as "delete everything in it".
@@ -71,6 +75,9 @@ export const updateSettings = async (req: Request, res: Response) => {
     }
     if (defaultPassword !== undefined && (typeof defaultPassword !== 'string' || !defaultPassword.trim())) {
       return res.status(400).json({ message: 'Default password cannot be empty' });
+    }
+    if (defaultResolverNote !== undefined && typeof defaultResolverNote !== 'string') {
+      return res.status(400).json({ message: 'Default closure remark must be text' });
     }
 
     const hostel = await Hostel.findById(hostelId);
@@ -109,13 +116,15 @@ export const updateSettings = async (req: Request, res: Response) => {
 
     if (issueCategories) hostel.set('issueCategories', issueCategories);
     if (defaultPassword !== undefined) hostel.defaultPassword = defaultPassword;
+    if (defaultResolverNote !== undefined) hostel.defaultResolverNote = defaultResolverNote.trim();
 
     await hostel.save();
 
     return res.status(200).json({ 
       message: 'Settings updated successfully',
       mealPlan: hostel.mealPlan,
-      issueCategories: hostel.issueCategories
+      issueCategories: hostel.issueCategories,
+      defaultResolverNote: hostel.defaultResolverNote
     });
 };
 
@@ -130,7 +139,8 @@ export const previewMenuConstraints = async (req: Request, res: Response) => {
       .lean();
     const catalog = dishes.map(d => ({ id: d._id.toString(), name: d.name, mealType: d.mealType, tags: d.tags }));
 
-    const { rules, preview } = await parseMenuConstraints(text, catalog);
+    const { rules: parsedRules, preview } = await parseMenuConstraints(text, catalog);
+    const rules = cleanConstraints(parsedRules);
     const validDishIds = new Set(catalog.map(d => d.id));
     const { valid, errors } = validateConstraints(rules, validDishIds);
 
@@ -144,14 +154,23 @@ export const previewMenuConstraints = async (req: Request, res: Response) => {
 };
 
 export const confirmMenuConstraints = async (req: Request, res: Response) => {
-    const { text, constraints } = req.body; 
+    const { text = '', constraints } = req.body ?? {};
     if (!Array.isArray(constraints)) {
       return res.status(400).json({ message: 'constraints array is required' });
+    }
+    if (typeof text !== 'string') return res.status(400).json({ message: 'The rules text must be plain text' });
+
+    // The preview checked these rules, but nothing forces a request to come from the preview.
+    const rules = cleanConstraints(constraints);
+    const dishes = await Dish.find({ hostelId: req.user!.hostelId, status: 'ACTIVE' }).select('_id').lean();
+    const { valid, errors } = validateConstraints(rules, new Set(dishes.map((d) => d._id.toString())));
+    if (!valid) {
+      return res.status(400).json({ message: `These rules were not saved. ${errors.join(' ')}`, errors });
     }
 
     await Hostel.updateOne(
       { _id: req.user!.hostelId },
-      { menuConstraintsText: text, menuConstraints: constraints, menuConstraintsUpdatedAt: new Date() }
+      { menuConstraintsText: text, menuConstraints: rules as any, menuConstraintsUpdatedAt: new Date() }
     );
 
     await ActivityLog.create({

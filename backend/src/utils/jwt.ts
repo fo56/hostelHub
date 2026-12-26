@@ -29,14 +29,15 @@ export interface JWTPayload {
 }
 
 export const generateAccessToken = (payload: JWTPayload): string => {
-  return jwt.sign(payload, getSecretKey(), { expiresIn: ACCESS_TOKEN_EXPIRY });
+  // Both token kinds share one secret; verifyToken only accepts type 'access'.
+  return jwt.sign({ ...payload, type: 'access' }, getSecretKey(), { expiresIn: ACCESS_TOKEN_EXPIRY });
 };
 
 export const generateRefreshToken = async (userId: string): Promise<string> => {
   // Generate the plain JWT
   // jwtid makes every token unique, even two issued to the same user in the same second
   // (otherwise the second insert hits the unique index on the token hash).
-  const token = jwt.sign({ userId }, getSecretKey(), { expiresIn: REFRESH_TOKEN_EXPIRY, jwtid: crypto.randomUUID() });
+  const token = jwt.sign({ userId, type: 'refresh' }, getSecretKey(), { expiresIn: REFRESH_TOKEN_EXPIRY, jwtid: crypto.randomUUID() });
   
   // Hash the JWT for database storage
   const hashedToken = hashToken(token);

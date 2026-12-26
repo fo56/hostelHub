@@ -1,5 +1,5 @@
 /**
- * One-off migration for Phase 2: archive all but the newest PUBLISHED menu in
+ * One-off migration: archive all but the newest PUBLISHED menu in
  * each hostel, then build the one-published-menu-per-hostel unique index.
  *
  * Run once against each environment after deploying:

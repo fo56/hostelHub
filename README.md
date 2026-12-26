@@ -9,24 +9,25 @@
   <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
 </div>
 
-**HostelHub** is a comprehensive, enterprise-grade multi-tenant hostel management platform. Engineered to digitize and streamline the administrative and operational workflows of modern student housing, it provides a centralized system for mess menu optimization, facility maintenance, and seamless student engagement.
+**HostelHub** runs the everyday side of a student hostel: the mess menu, maintenance issues and student feedback. One installation can serve several hostels, and each hostel sees only its own data.
 
-## Key Features
+## What it does
 
-### 1. Intelligent Menu Optimization
-- **Algorithmic Generation**: Utilizes an advanced Mixed-Integer Linear Programming (MILP) solver to automatically generate weekly menus. It ensures optimal variety, respects dietary gap spacing, and balances nutritional and pricing scores.
-- **Dynamic Voting System**: Empowers students to cast votes on preferred dishes, directly influencing the automated menu generation process.
+### Mess menu
+- **Voting:** students choose the dishes they like in each meal and category. Each student counts once per dish.
+- **Menu generation:** a solver builds weekly drafts from votes, reviews, health and cost, and avoids dishes served recently. The admin gets two drafts to choose from, can swap dishes between days, and publishes one.
+- **Rules in plain English:** an admin writes rules such as "Max 2 paneer per week". A rule can cover a kind of dish or one dish by name. Google Gemini turns them into rules the solver can use, and the admin checks a preview before saving.
+- **Reviews:** students rate the day's dishes, and the ratings affect later menus.
+- **Suggestions:** students suggest new dishes, and an admin approves or rejects them.
 
-### 2. Multi-Tenant Architecture
-- **Strict Data Siloing**: Securely isolates data across different hostels within the same backend infrastructure.
-- **Role-Based Access Control (RBAC)**: Enforces precise access levels for administrators, support staff, and students, guaranteeing data integrity and privacy.
+### Maintenance issues
+- Students report an issue with a category and priority, and follow whether it is open or closed.
+- Admins filter issues, close them with a note, and export them as a PDF.
 
-### 3. Streamlined Maintenance Operations
-- **Incident Reporting**: Allows students to submit categorized facility issues seamlessly.
-- **Resolution Tracking**: Provides administrators and workers with dedicated tools to assign, monitor, and resolve maintenance tickets efficiently.
-
-### 4. Advanced Security & Authentication
-- **Robust JWT Implementation**: Ensures session security with automated refresh token rotation and comprehensive cryptographic hashing.
+### Accounts and access
+- **Two roles:** students and admins. The primary admin can add other admins with only some permissions: users, menu, issues or settings.
+- **Student accounts** are created one at a time, from a list of rooms, or from CSV text. New users sign in with the hostel's default password and must choose their own before they can do anything else.
+- **Sign-in protection:** hashed passwords, 15-minute access tokens, single-use refresh tokens, limits on failed logins, and immediate lockout of deactivated users.
 
 ---
 
@@ -55,8 +56,8 @@
    ```
 
 3. **Configure Environment Variables:**
-   We have provided `.env.example` files in both the frontend and backend directories. 
-   
+   Both directories have an `.env.example` file to start from.
+
    Copy `.env.example` to `.env` in the `backend` directory:
    ```bash
    cp backend/.env.example backend/.env
@@ -68,8 +69,9 @@
    PORT=8000
    FRONTEND_URL=http://localhost:5173
    GEMINI_API_KEY=your_gemini_api_key
+   TRUST_PROXY_HOPS=1
    ```
-   *(Note: Ensure you put your valid MongoDB URI and Gemini API key here)*
+   Use a long random value for `JWT_SECRET`. `GEMINI_API_KEY` is only needed for writing menu rules in plain English.
 
    **MongoDB must run as a replica set.** Admin registration creates the hostel and its first admin inside a transaction, and MongoDB only allows transactions on a replica set. MongoDB Atlas clusters are replica sets already. For a local `mongod`, start it with `--replSet rs0`, run `rs.initiate()` once in `mongosh`, and add `?replicaSet=rs0` to `MONGODB_URI`.
 
@@ -103,19 +105,49 @@
    npm run dev
    ```
 
-The application will now be running. The frontend operates on `http://localhost:5173` and the backend operates on `http://localhost:8000`.
+The site runs on `http://localhost:5173` and the API on `http://localhost:8000`.
+
+6. **Set up a hostel:**
+   If you didn't use the test database, open `http://localhost:5173/admin/register` to create a hostel and its primary admin. Then set a default password in Settings before you add students.
+
+---
+
+## Tests
+
+Tests need Node 22.12 or newer.
+
+```bash
+cd backend && npm test    # the first run downloads a MongoDB binary
+cd frontend && npm test
+```
+
+GitHub Actions runs type checks, both test suites, the builds and an end-to-end script (`backend/e2e-test.ts`) on every pull request to `main`.
+
+## Deployment
+
+- **Frontend:** a static build (`npm run build`, output in `dist`). `frontend/vercel.json` holds the routing rule for Vercel. Set `VITE_API_URL` to the backend's address, including `/api`, before building.
+- **Backend:** run `npm run build`, then `npm start`, on a Node host such as Render. Set the variables from `backend/.env.example`, with `FRONTEND_URL` as the site's address.
+- **Database:** MongoDB Atlas or another replica set. If it has data from before December 25, 2026, run `npm run migrate:published-menus` in `backend` once with `MONGODB_URI` pointing at it. It leaves one published menu per hostel.
 
 ---
 
 ## Technical Stack
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Lucide React (Icons), React Hot Toast (Notifications).
-- **Backend**: Node.js, Express.js, TypeScript, jsonwebtoken.
-- **Database**: MongoDB & Mongoose ODM.
-- **Algorithms**: javascript-lp-solver (MILP constraint engine), json-logic-js.
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Recharts, Lucide React, React Hot Toast.
+- **Backend**: Node.js, Express 5, TypeScript, jsonwebtoken, bcrypt, PDFKit.
+- **Database**: MongoDB with Mongoose.
+- **Menu generation**: javascript-lp-solver, json-logic-js, Google Gemini.
 
-## System Architecture Principles
-- **Single Responsibility Principle:** Code is highly modularized into logical layers: `controllers`, `services`, `middlewares`, and `models`.
-- **Centralized Error Handling:** Global error catching safely parses Duplicate Key errors and Validation failures centrally.
+## Project Structure
+```
+backend/                  API: routes, middlewares, controllers, services, models
+  seed/                   Test database (npm run seed)
+  src/tests/              Unit and integration tests
+frontend/                 React site: pages, components, hooks, contexts
+codebase-analysis-docs/   How the code works, for developers
+```
 
-## API Documentation
-The platform utilizes a secure REST API architecture. All protected routes require a valid JWT via the `Authorization: Bearer <token>` header. Comprehensive routing logic is maintained within the `backend/src/routes` directory.
+## Documentation
+- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): data model, sign-in, each feature, every API endpoint, configuration and [known gaps](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#14-things-you-must-know-before-changing-code)
+- [More architecture diagrams](codebase-analysis-docs/assets/ARCHITECTURE_DIAGRAMS.md)
+
+Protected API routes need an `Authorization: Bearer <token>` header with the access token from `POST /api/auth/login`.

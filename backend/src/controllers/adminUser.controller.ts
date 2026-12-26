@@ -6,14 +6,13 @@ import { ActivityLog } from '../models/ActivityLog';
 import { Hostel } from '../models/Hostel';
 import { StudentVote } from '../models/StudentVote';
 import { RefreshToken } from '../models/RefreshToken';
+import { escapeRegex } from '../utils/text';
 
 const ALL_PERMISSIONS = ['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'] as const;
 type Permission = (typeof ALL_PERMISSIONS)[number];
 
 const NO_DEFAULT_PASSWORD_MESSAGE =
   'Set a default student password in Settings before adding users without a password.';
-
-const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Highest number N already used in usernames of the form `<prefix>N@<domain>`
@@ -26,8 +25,11 @@ const highestUsernameNumber = async (hostelId: mongoose.Types.ObjectId, prefix: 
   return users.reduce((max, u) => Math.max(max, Number(pattern.exec(u.username)?.[1] ?? 0)), 0);
 };
 
-const nextStudentUsername = async (hostelId: mongoose.Types.ObjectId, roomNo: string, domain: string) =>
-  `${roomNo}.${(await highestUsernameNumber(hostelId, `${roomNo}.`, domain)) + 1}@${domain}`;
+// Usernames are stored in lower case, so look the room up that way too.
+const nextStudentUsername = async (hostelId: mongoose.Types.ObjectId, roomNo: string | number, domain: string) => {
+  const room = String(roomNo).trim().toLowerCase();
+  return `${room}.${(await highestUsernameNumber(hostelId, `${room}.`, domain)) + 1}@${domain}`;
+};
 
 /** The primary admin is admin@<domain> (number 1); others are secadmin2, secadmin3, ... */
 const nextAdminUsername = async (hostelId: mongoose.Types.ObjectId, domain: string) => {
@@ -157,7 +159,15 @@ export const createUser = async (req: Request, res: Response) => {
     });
 };
 
-// Bulk Create Users
+/** A row of a bulk import that made no account. `row` counts from 1. */
+interface SkippedRow {
+  row: number;
+  name?: string;
+  roomNo?: string;
+  reason: string;
+}
+
+// Bulk Create Users. Rows that can't be used are skipped and reported in `skipped`.
 export const bulkCreateUsers = async (req: Request, res: Response) => {
     const adminId = req.user?._id;
     const { users } = req.body; // Array of { username, password, name?, role, roomNo? }
@@ -191,10 +201,32 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
     }
 
     const createdUsers = [];
+    const skipped: SkippedRow[] = [];
 
-    for (const u of users) {
-      let { username, password, name, role, roomNo, permissions } = u;
-      
+    for (const [index, u] of users.entries()) {
+      const skip = (reason: string) =>
+        skipped.push({
+          row: index + 1,
+          ...(typeof u?.name === 'string' && u.name && { name: u.name }),
+          ...(u?.roomNo && { roomNo: String(u.roomNo) }),
+          reason,
+        });
+
+      if (!u || typeof u !== 'object') {
+        skip('Row is not a user');
+        continue;
+      }
+      let { username, password, name, role = 'STUDENT', roomNo, permissions } = u;
+
+      if (role !== 'STUDENT' && role !== 'ADMIN') {
+        skip('Role must be STUDENT or ADMIN');
+        continue;
+      }
+      if ([username, password].some((v) => v && typeof v !== 'string')) {
+        skip('Username and password must be text');
+        continue;
+      }
+
       // Generate or format username
       if (username) {
         const suffix = `@${hostel.domain}`;
@@ -202,17 +234,21 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
           username = `${username}${suffix}`;
         }
       } else {
-        if (role === 'STUDENT' && roomNo) {
-          username = await nextStudentUsername(hostel._id, roomNo, hostel.domain);
-        } else if (role === 'ADMIN') {
+        if (role === 'ADMIN') {
           username = await nextAdminUsername(hostel._id, hostel.domain);
+        } else if (roomNo) {
+          username = await nextStudentUsername(hostel._id, roomNo, hostel.domain);
         } else {
-          continue; // skip invalid user
+          skip('Room number is missing');
+          continue;
         }
       }
 
       const existingUser = await User.findOne({ username });
-      if (existingUser) continue; // skip duplicates
+      if (existingUser) {
+        skip(`Username ${username} is already taken`);
+        continue;
+      }
 
       const rawPassword = password || hostel.defaultPassword;
       const passwordHash = await bcrypt.hash(rawPassword, 10);
@@ -224,7 +260,7 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
         hostelId: admin.hostelId,
         name,
         username,
-        role: role === 'ADMIN' ? 'ADMIN' : 'STUDENT',
+        role,
         roomNo,
         permissions: grantedPermissions,
         passwordHash,
@@ -232,7 +268,15 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
         mustChangePassword: true
       });
 
-      await newUser.save();
+      try {
+        await newUser.save();
+      } catch (err: any) {
+        // The row itself is at fault. Anything else, such as a lost connection, stops the import.
+        if (err?.name === 'ValidationError') skip('Name, room number or username is not valid');
+        else if (err?.code === 11000) skip(`Username ${username} is already taken`);
+        else throw err;
+        continue;
+      }
       createdUsers.push({
         username: newUser.username,
         rawPassword,
@@ -249,7 +293,9 @@ export const bulkCreateUsers = async (req: Request, res: Response) => {
 
     return res.status(201).json({
       message: `${createdUsers.length} users created successfully`,
-      createdUsers
+      createdCount: createdUsers.length,
+      createdUsers,
+      skipped
     });
 };
 
@@ -383,6 +429,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       return res.status(403).json({ message: 'The primary admin cannot be deleted' });
     }
 
+    // Issues and reviews stay, so ratings and the issue history remain accurate.
     await Promise.all([
       StudentVote.deleteMany({ userId }),
       RefreshToken.deleteMany({ userId }),
@@ -393,9 +440,9 @@ export const deleteUser = async (req: Request, res: Response) => {
     await ActivityLog.create({
       hostelId: admin.hostelId,
       userId: adminId,
-      action: `Deleted user - ${user.name} (${user.username}) and all associated records`,});
+      action: `Deleted user - ${user.name} (${user.username})`,});
 
-    return res.status(200).json({ message: 'User and all associated records deleted successfully' });
+    return res.status(200).json({ message: 'User deleted. Any issues and reviews they submitted were kept.' });
 };
 
 export const updateUser = async (req: Request, res: Response) => {

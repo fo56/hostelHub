@@ -14,6 +14,7 @@ import jwt from 'jsonwebtoken';
 import { User } from '../models/User';
 
 interface JwtPayload {
+  type?: string;
   userId: string;
   role: 'STUDENT' | 'ADMIN';
   hostelId: string;
@@ -48,6 +49,11 @@ const buildVerifyToken = (allowPendingPasswordChange: boolean) =>
 
       const token = authHeader.split(' ')[1];
       decoded = jwt.verify(token, process.env.JWT_SECRET as string) as JwtPayload;
+      // A refresh token is signed with the same secret but lives for 30 days and
+      // carries no role or password-change claim, so it must not open any route.
+      if (decoded.type !== 'access') {
+        return res.status(401).json({ message: 'Invalid or expired token' });
+      }
     } catch (error) {
       return res.status(401).json({ message: 'Invalid or expired token' });
     }

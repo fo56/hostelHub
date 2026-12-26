@@ -1,0 +1,29 @@
+sequenceDiagram
+  actor Admin
+  participant Page as AdminMessMenu.tsx
+  participant API as adminMenu.controller.ts
+  participant Score as menuComputation.service.ts
+  participant Build as menuBuilder.service.ts
+  participant DB as MongoDB
+  Admin->>Page: Click Generate New Menu
+  Page->>API: POST /api/admin/menu/generate
+  API->>DB: Delete every DRAFT menu of the hostel
+  API->>Score: computeMenuRecommendations(hostelId)
+  Score->>DB: Aggregate dishes, votes and reviews
+  Score->>DB: Replace MenuRecommendation rows
+  loop Standard, then Low Repetition
+    API->>Build: buildMessMenu(hostelId, variant)
+    Build->>DB: Read hostel, last 60 days of menus, scores
+    Build->>Build: Solve the week, together where rules are shared
+    alt Rules clash
+      Build->>Build: Leave out the clashing rules, record them in solverFailures
+    end
+    Build->>DB: Create DRAFT menu
+  end
+  API-->>Page: 200 with menuIds
+  Page->>API: GET /api/admin/menu/preview
+  Admin->>Page: Click Publish Menu
+  Page->>API: POST /api/admin/menu/publish
+  API->>DB: Transaction, archive old menu, publish draft, archive other drafts
+  API->>DB: Clear every wantsNewMenu request
+  API-->>Page: 200 Published

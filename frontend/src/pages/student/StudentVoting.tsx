@@ -10,6 +10,12 @@ import { ConfirmModal } from '../../components/ui/confirm-modal'
 import { Modal } from '../../components/ui/modal'
 import { Select } from '../../components/ui/select'
 
+/**
+ * Key for one meal's category in `selections`. Stored as a JSON pair, because
+ * any separator could also appear in a category name ("Semi-Dry").
+ */
+const voteKey = (mealName: string, categoryName: string) => JSON.stringify([mealName, categoryName])
+
 // Suggest Dish Modal Component
 function SuggestDishModal({ isOpen, onClose, mealPlan }: { isOpen: boolean, onClose: () => void, mealPlan: any[] }) {
   const { request } = useApi()
@@ -136,17 +142,21 @@ export default function StudentVoting() {
         setInactiveDishes(data.inactiveDishes || [])
 
         const initialSelectionsObj: Record<string, string[]> = {}
-        if (data.votes) {
-          data.votes.forEach((v: any) => {
-            initialSelectionsObj[`${v.mealName}-${v.categoryName}`] = v.dishes.map((d: any) => d._id || d)
+        // File each vote under the dish's own meal and category, not the names saved
+        // with the vote: those are cut short in old votes for names with a hyphen,
+        // and out of date once an admin moves the dish to another category.
+        data.votes?.forEach((v: any) => {
+          v.dishes.forEach((d: any) => {
+            const key = voteKey(d.mealType, d.category)
+            initialSelectionsObj[key] = [...(initialSelectionsObj[key] || []), d._id]
           })
-        }
+        })
 
         // Ensure all configured categories have a key in selections even if empty
         if (data.mealPlan) {
           data.mealPlan.forEach((meal: any) => {
             meal.categories.forEach((cat: any) => {
-              const key = `${meal.mealName}-${cat.categoryName}`
+              const key = voteKey(meal.mealName, cat.categoryName)
               if (!initialSelectionsObj[key]) initialSelectionsObj[key] = []
             })
           })
@@ -171,7 +181,7 @@ export default function StudentVoting() {
   }, [request])
 
   const toggleDish = (mealName: string, categoryName: string, dishId: string) => {
-    const key = `${mealName}-${categoryName}`
+    const key = voteKey(mealName, categoryName)
     setSelections((prev) => {
       const current = prev[key] || []
       if (current.includes(dishId)) {
@@ -188,7 +198,7 @@ export default function StudentVoting() {
 
     try {
       const votesArray = Object.entries(selections).map(([key, ids]) => {
-        const [mealName, categoryName] = key.split('-')
+        const [mealName, categoryName] = JSON.parse(key)
         return { mealName, categoryName, dishes: ids }
       })
 
@@ -289,7 +299,7 @@ export default function StudentVoting() {
         {mealPlan.map((meal) => {
           let mealSelectedCount = 0
           meal.categories.forEach((cat: any) => {
-            const key = `${meal.mealName}-${cat.categoryName}`
+            const key = voteKey(meal.mealName, cat.categoryName)
             mealSelectedCount += selections[key]?.length || 0
           })
 
@@ -310,7 +320,7 @@ export default function StudentVoting() {
 
               <div className={`flex-1 overflow-y-auto min-h-0 flex-col custom-scrollbar ${expandedMeal === meal.mealName ? 'flex' : 'hidden md:flex'}`}>
                 {meal.categories.map((cat: any) => {
-                  const key = `${meal.mealName}-${cat.categoryName}`
+                  const key = voteKey(meal.mealName, cat.categoryName)
                   const selectedCount = selections[key]?.length || 0
                   const availableForCategory = dishes.filter(d => d.mealType === meal.mealName && d.category === cat.categoryName)
 

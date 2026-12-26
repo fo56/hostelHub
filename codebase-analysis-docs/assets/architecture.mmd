@@ -1,0 +1,25 @@
+flowchart LR
+  browser["Browser<br/>frontend/src/main.tsx"]
+  router["Pages and route guards<br/>routes/router.tsx"]
+  useapi["API client and cache<br/>hooks/useApi.ts"]
+  app["Express app<br/>backend/src/app.ts"]
+  guards["Token, role and permission checks<br/>middlewares/"]
+  ctl["Controllers<br/>controllers/"]
+  score["Dish scoring<br/>menuComputation.service.ts"]
+  solver["Menu solver<br/>menuBuilder.service.ts"]
+  auto["Automatic draft<br/>menuAutoGenerate.service.ts"]
+  parser["Rule parser<br/>menuConstraintParser.service.ts"]
+  gemini["Google Gemini API"]
+  db[("MongoDB replica set<br/>models/")]
+
+  browser --> router --> useapi -->|"JSON over HTTP, Bearer token"| app
+  app --> guards --> ctl
+  ctl --> db
+  ctl -->|"admin clicks Generate"| score
+  ctl -->|"student saves votes, not awaited"| auto
+  auto --> score
+  auto --> solver
+  ctl --> solver
+  score --> db
+  solver --> db
+  ctl -->|"Preview Rules"| parser --> gemini

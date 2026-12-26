@@ -1,0 +1,79 @@
+erDiagram
+  Hostel ||--o{ User : has
+  Hostel ||--o{ Dish : has
+  Hostel ||--o{ MessMenu : has
+  Hostel ||--o{ Issue : has
+  Hostel ||--o{ ActivityLog : has
+  Hostel ||--o{ MenuRecommendation : has
+  User ||--o| StudentVote : casts
+  User ||--o{ MealReview : writes
+  User ||--o{ Issue : raises
+  User ||--o{ RefreshToken : holds
+  Dish ||--o{ MealReview : receives
+  Dish ||--o{ MenuRecommendation : "scored in"
+  Dish }o--o{ MessMenu : "served in slots"
+  Dish }o--o{ StudentVote : "voted for"
+  Hostel {
+    string domain UK
+    array mealPlan
+    array issueCategories
+    array menuConstraints
+    string defaultPassword
+  }
+  User {
+    ObjectId hostelId FK
+    string username UK
+    string passwordHash
+    boolean mustChangePassword
+    string role
+    boolean isPrimaryAdmin
+    array permissions
+    boolean isActive
+  }
+  Dish {
+    ObjectId hostelId FK
+    string mealType
+    string category
+    string itemClass
+    string status
+    number priceScore
+    number healthScore
+  }
+  MessMenu {
+    ObjectId hostelId FK
+    string status
+    date effectiveFrom
+    date effectiveTo
+    array meals
+    array solverFailures
+  }
+  StudentVote {
+    ObjectId userId UK
+    array votes
+    boolean wantsNewMenu
+  }
+  MealReview {
+    ObjectId studentId FK
+    ObjectId dishId FK
+    date servedOn
+    number rating
+  }
+  Issue {
+    ObjectId raisedBy FK
+    string category
+    string priority
+    string status
+  }
+  MenuRecommendation {
+    ObjectId dishId FK
+    number finalScore
+  }
+  RefreshToken {
+    ObjectId userId FK
+    string token UK
+    date expiresAt
+  }
+  ActivityLog {
+    ObjectId userId FK
+    string action
+  }

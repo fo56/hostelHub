@@ -56,7 +56,7 @@ graph LR
     Helmet --> CORS
     CORS --> JSON[express.json]
     JSON --> VT{verifyToken}
-    VT -->|Invalid or inactive account| R401[401 Unauthorized]
+    VT -->|Not a valid access token, or inactive account| R401[401 Unauthorized]
     VT -->|Password change pending| R403c[403 PASSWORD_CHANGE_REQUIRED]
     VT -->|Valid| RR{requireRole}
     RR -->|Wrong Role| R403a[403 Forbidden]
@@ -85,14 +85,14 @@ flowchart TD
     C4 --> D[buildMessMenu - Standard Variant]
     C4 --> E[buildMessMenu - Low Repetition Variant]
     
-    subgraph "MILP Solving (per meal × category)"
+    subgraph "MILP Solving (whole week, together where rules are shared)"
         D --> D1[Fetch candidates from MenuRecommendation]
         D1 --> D2[Build history map from past 60 days]
         D2 --> D3[Apply ALLOW_IF filters]
         D3 --> D4[Construct MILP model]
         D4 --> D5[solver.Solve]
         D5 -->|Feasible| D6[Extract assignment]
-        D5 -->|Infeasible| D7[Naive fallback + log failure]
+        D5 -->|Infeasible| D7[Leave out the clashing rules + log them]
     end
     
     D6 --> F[Create MessMenu - DRAFT]

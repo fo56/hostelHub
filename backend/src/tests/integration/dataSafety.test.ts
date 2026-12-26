@@ -9,6 +9,8 @@ import { User } from '../../models/User';
 import { MealReview } from '../../models/MealReview';
 import { MessMenu } from '../../models/MessMenu';
 import { StudentVote } from '../../models/StudentVote';
+import { MenuRecommendation } from '../../models/MenuRecommendation';
+import { computeMenuRecommendations } from '../../services/menuComputation.service';
 import { maybeAutoGenerateMenu } from '../../services/menuAutoGenerate.service';
 import { startDatabase, stopDatabase, clearDatabase, seedTwoHostels, bearer, PASSWORD, SeededHostel } from './harness';
 
@@ -149,6 +151,27 @@ describe('generated usernames after a delete', () => {
     expect(third.body.user.username).toBe(`101.3@${a.domain}`);
   });
 
+  it('room numbers with capital letters count up like any other', async () => {
+    const usernames: string[] = [];
+    for (const roomNo of ['F1', 'F1', 'f1', ' F1 ']) {
+      const res = await request(app).post('/api/admin/users').set(bearer(a.usersAdmin)).send({ role: 'STUDENT', roomNo });
+      expect(res.status).toBe(201);
+      usernames.push(res.body.user.username);
+    }
+    expect(usernames).toEqual([1, 2, 3, 4].map((n) => `f1.${n}@${a.domain}`));
+  });
+
+  it('bulk creation makes an account for every row of a room with capital letters', async () => {
+    const res = await request(app)
+      .post('/api/admin/users/bulk')
+      .set(bearer(a.usersAdmin))
+      .send({ users: ['G1', 'G1', 'g1'].map((roomNo) => ({ role: 'STUDENT', roomNo })) });
+    expect(res.status).toBe(201);
+    expect(res.body.createdUsers.map((u: any) => u.username)).toEqual([1, 2, 3].map((n) => `g1.${n}@${a.domain}`));
+    // The room is stored as the admin typed it.
+    expect(res.body.createdUsers[0].roomNo).toBe('G1');
+  });
+
   it("room numbers don't mix: 10 and 101 are counted separately", async () => {
     const res = await create({ role: 'STUDENT', roomNo: '10', name: 'Ten' });
     expect(res.status).toBe(201);
@@ -228,6 +251,48 @@ describe('automatic menu generation from votes', () => {
     const results = await Promise.all([maybeAutoGenerateMenu(a.id), maybeAutoGenerateMenu(a.id)]);
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await MessMenu.countDocuments({ hostelId: a.id })).toBe(1);
+  });
+});
+
+describe('repeating a dish in one submission', () => {
+  const vote = (votes: unknown) =>
+    request(app).post('/api/student/votes').set(bearer(a.student)).send({ votes });
+  const lunch = (dishes: string | string[]) => ({ mealName: 'Lunch', categoryName: 'Main Course', dishes });
+  const storedDishes = async () =>
+    (await StudentVote.findOne({ userId: a.student.id }).lean())!.votes.flatMap((v) => v.dishes.map(String));
+
+  it('stores one vote per dish, across all rows', async () => {
+    const res = await vote([lunch(Array(50).fill(a.dishId)), lunch([a.dishId])]);
+    expect(res.status).toBe(200);
+    expect(await storedDishes()).toEqual([a.dishId]);
+  });
+
+  it('keeps votes for different dishes', async () => {
+    const other = await Dish.create({ hostelId: a.id, name: 'Rajma', mealType: 'Lunch', category: 'Main Course', status: 'ACTIVE' });
+    const res = await vote([lunch([a.dishId, other.id])]);
+    expect(res.status).toBe(200);
+    expect(await storedDishes()).toEqual([a.dishId, other.id]);
+  });
+
+  it('checks a single dish that is not in a list', async () => {
+    const res = await vote([lunch(b.dishId)]);
+    expect(res.status).toBe(400);
+    expect(await StudentVote.countDocuments({ userId: a.student.id })).toBe(0);
+  });
+
+  it('repeats saved before this was checked count once, in scores and statistics', async () => {
+    const other = await Dish.create({ hostelId: a.id, name: 'Rajma', mealType: 'Lunch', category: 'Main Course', status: 'ACTIVE' });
+    await StudentVote.create({ hostelId: a.id, userId: a.student.id, votes: [{ mealName: 'Lunch', categoryName: 'Main Course', dishes: Array(50).fill(a.dishId) }] });
+    await StudentVote.create({ hostelId: a.id, userId: a.usersAdmin.id, votes: [{ mealName: 'Lunch', categoryName: 'Main Course', dishes: [other.id] }] });
+
+    await computeMenuRecommendations(a.id);
+    const scores = await MenuRecommendation.find({ hostelId: a.id }).lean();
+    expect(scores.map((s) => s.voteScore)).toEqual([1, 1]);
+
+    const admin = await request(app).get('/api/admin/reviews/stats').set(bearer(a.primaryAdmin));
+    expect(admin.body.votingStats.map((v: any) => v.totalVotes)).toEqual([1, 1]);
+    const student = await request(app).get('/api/student/stats').set(bearer(a.student));
+    expect(student.body.dishCatalog.map((d: any) => d.totalVotes)).toEqual([1, 1]);
   });
 });
 

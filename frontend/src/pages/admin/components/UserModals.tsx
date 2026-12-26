@@ -139,10 +139,48 @@ export function CreateUserModal({ isOpen, onClose, onSuccess, currentUser }: any
   )
 }
 
+interface SkippedRow {
+  row: number
+  name?: string
+  roomNo?: string
+  reason: string
+}
+
+/** Tells the admin how many accounts an import made. */
+const announceCreated = (createdCount: number) => {
+  if (createdCount === 0) toast.error('No users were created')
+  else toast.success(`Successfully created ${createdCount} ${createdCount === 1 ? 'user' : 'users'}`)
+}
+
+/** Lists the rows an import could not use, so the admin can fix and import them again. */
+function SkippedRowsModal({ skipped, onClose }: { skipped: SkippedRow[]; onClose: () => void }) {
+  return (
+    <Modal isOpen={skipped.length > 0} onClose={onClose} title="Some Rows Were Skipped">
+      <div className="p-6 space-y-4">
+        <p className="text-body-sm text-muted">
+          No account was made for {skipped.length === 1 ? 'this row' : `these ${skipped.length} rows`}. Fix them and import them again.
+        </p>
+        <ul className="max-h-64 overflow-y-auto border border-hairline rounded divide-y divide-hairline text-body-sm">
+          {skipped.map(s => (
+            <li key={s.row} className="p-3">
+              <span className="text-ink">Row {s.row}{[s.name, s.roomNo && `room ${s.roomNo}`].filter(Boolean).map(v => `, ${v}`).join('')}</span>
+              <span className="block text-muted">{s.reason}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex justify-end">
+          <Button onClick={onClose}>Done</Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export function BulkCreateModal({ isOpen, onClose, onSuccess }: any) {
   const { request } = useApi()
   const [bulkInput, setBulkInput] = useState('')
   const [bulkCreating, setBulkCreating] = useState(false)
+  const [skipped, setSkipped] = useState<SkippedRow[]>([])
 
   const submitBulkCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -183,7 +221,8 @@ export function BulkCreateModal({ isOpen, onClose, onSuccess }: any) {
       }))
 
       const res = await request('/admin/users/bulk', 'POST', { users: usersToCreate })
-      toast.success(`Successfully created ${res.createdCount} users`)
+      announceCreated(res.createdCount)
+      setSkipped(res.skipped)
       setBulkInput('')
       onSuccess()
       onClose()
@@ -195,6 +234,7 @@ export function BulkCreateModal({ isOpen, onClose, onSuccess }: any) {
   }
 
   return (
+    <>
     <Modal isOpen={isOpen} onClose={onClose} title="Generate Students">
       <form onSubmit={submitBulkCreate} className="p-6 space-y-4">
         <div>
@@ -228,6 +268,8 @@ export function BulkCreateModal({ isOpen, onClose, onSuccess }: any) {
         </div>
       </form>
     </Modal>
+    <SkippedRowsModal skipped={skipped} onClose={() => setSkipped([])} />
+    </>
   )
 }
 
@@ -235,6 +277,7 @@ export function CsvImportModal({ isOpen, onClose, onSuccess }: any) {
   const { request } = useApi()
   const [csvInput, setCsvInput] = useState('')
   const [csvImporting, setCsvImporting] = useState(false)
+  const [skipped, setSkipped] = useState<SkippedRow[]>([])
 
   const submitCsvImport = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -253,7 +296,8 @@ export function CsvImportModal({ isOpen, onClose, onSuccess }: any) {
       })
 
       const res = await request('/admin/users/bulk', 'POST', { users: usersToCreate })
-      toast.success(`Successfully created ${res.createdCount} users`)
+      announceCreated(res.createdCount)
+      setSkipped(res.skipped)
       setCsvInput('')
       onSuccess()
       onClose()
@@ -265,6 +309,7 @@ export function CsvImportModal({ isOpen, onClose, onSuccess }: any) {
   }
 
   return (
+    <>
     <Modal isOpen={isOpen} onClose={onClose} title="Bulk Import Users">
       <form onSubmit={submitCsvImport} className="p-6 space-y-4">
         <div>
@@ -287,6 +332,8 @@ export function CsvImportModal({ isOpen, onClose, onSuccess }: any) {
         </div>
       </form>
     </Modal>
+    <SkippedRowsModal skipped={skipped} onClose={() => setSkipped([])} />
+    </>
   )
 }
 

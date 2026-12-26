@@ -52,7 +52,7 @@ export default function AdminDishes() {
   const closeModal = () => setModal(null)
 
   useEffect(() => {
-    request('/admin/settings')
+    request('/admin/settings/options')
       .then((data) => setMealPlan(data?.mealPlan || []))
       .catch((err) => console.error('Failed to load settings', err))
   }, [])
