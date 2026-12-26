@@ -14,7 +14,7 @@ sequenceDiagram
   loop Standard, then Low Repetition
     API->>Build: buildMessMenu(hostelId, variant)
     Build->>DB: Read hostel, last 60 days of menus, scores
-    Build->>Build: Solve each meal and category
+    Build->>Build: Solve the week, together where rules are shared
     alt Rules clash
       Build->>Build: Leave out the clashing rules, record them in solverFailures
     end

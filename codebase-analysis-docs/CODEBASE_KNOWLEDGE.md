@@ -2,21 +2,21 @@
 
 | | |
 |---|---|
-| Written against commit | `24da6b8` (short hash; a later commit only touches documents) |
-| Branch | `fix/smaller-bugs`, based on `docs/update-plan-and-readme` at `e7f5af0` |
+| Written against commit | `4c054e4` (short hash; a later commit only touches documents) |
+| Branch | `fix/weekly-rule-limits`, based on `fix/smaller-bugs` |
 | Working tree | Clean when analysed |
 | Date | 2026-12-27 |
-| Test run | Backend 189 of 189 passed, frontend 44 of 44 passed, both type checks and the frontend build passed. Details in [section 13](#13-build-run-and-test). |
+| Test run | Backend 196 of 196 passed, frontend 44 of 44 passed, both type checks and the frontend build passed. Details in [section 13](#13-build-run-and-test). |
 
 **How to read this.** Paths are relative to the repo root, and `path:line` points at the commit above. A bare `:line` means the last file named before it. Anything not confirmed in the code is marked *(inferred: reason)*. "Confirmed by running" means the behaviour was reproduced on 2026-12-26 with a throwaway test against an in-memory MongoDB; the test is not part of the repo.
 
-**Changes since last revision.** Fourteen of the fifteen open bugs are fixed and moved to [Recently fixed](#recently-fixed); line references to the files they touched were updated. Before that, the version of 2026-12-26 recorded no commit, so every section was rechecked, restructured and given line references. Four serious bugs found along the way are now fixed and listed under [Recently fixed](#recently-fixed). The gaps the old version listed are kept in section 14 where they still apply. The older [assets/ARCHITECTURE_DIAGRAMS.md](assets/ARCHITECTURE_DIAGRAMS.md) has more diagrams; the ones below live in `codebase-analysis-docs/assets/*.mmd`.
+**Changes since last revision.** All fifteen open bugs are fixed and moved to [Recently fixed](#recently-fixed); line references to the files they touched were updated. Before that, the version of 2026-12-26 recorded no commit, so every section was rechecked, restructured and given line references. Four serious bugs found along the way are now fixed and listed under [Recently fixed](#recently-fixed). The gaps the old version listed are kept in section 14 where they still apply. The older [assets/ARCHITECTURE_DIAGRAMS.md](assets/ARCHITECTURE_DIAGRAMS.md) has more diagrams; the ones below live in `codebase-analysis-docs/assets/*.mmd`.
 
 ## TL;DR
 
 HostelHub is a web app that several hostels share: admins plan weekly mess (canteen) menus, manage student accounts and close maintenance issues, while students vote on dishes, rate meals and report issues. The backend is an Express 5 and MongoDB API, the frontend is a React single-page app, and the interesting logic is a solver that turns votes, ratings, prices and admin rules into a weekly menu.
 
-**Before changing anything, know this: the only thing separating one hostel's data from another's is a `hostelId` filter written by hand in each query.** Take `hostelId` from `req.user`, never from the request, and add a case to `backend/src/tests/integration/tenantIsolation.test.ts` for every new route. Also read the open bugs in section 14, because several features do not do what their screen says.
+**Before changing anything, know this: the only thing separating one hostel's data from another's is a `hostelId` filter written by hand in each query.** Take `hostelId` from `req.user`, never from the request, and add a case to `backend/src/tests/integration/tenantIsolation.test.ts` for every new route. Also read the known gaps in section 14.
 
 ## 1. What this system is
 
@@ -190,7 +190,7 @@ sequenceDiagram
   loop Standard, then Low Repetition
     API->>Build: buildMessMenu(hostelId, variant)
     Build->>DB: Read hostel, last 60 days of menus, scores
-    Build->>Build: Solve each meal and category
+    Build->>Build: Solve the week, together where rules are shared
     alt Rules clash
       Build->>Build: Leave out the clashing rules, record them in solverFailures
     end
@@ -208,11 +208,11 @@ sequenceDiagram
 1. **Start.** The admin clicks Generate (`frontend/src/pages/admin/AdminMessMenu.tsx:111`). The button is disabled until somebody has voted (`:149`); the API itself has no such rule.
 2. **Clear drafts.** `generateFinalMenu` deletes all of the hostel's drafts, including hand-edited ones (`backend/src/controllers/adminMenu.controller.ts:34`).
 3. **Score dishes.** `computeMenuRecommendations` scores every `ACTIVE`, `ROTATING` dish (`backend/src/services/menuComputation.service.ts:30`) as 40% votes, 20% rating, 20% health, 20% cost (`:205`). Each student counts once per dish (`:59`), and votes are relative to the most-voted dish (`:174`). Ratings count less as they age, and a dish with no reviews gets 3 out of 5 (`:139`, `:167`). The old scores are deleted and replaced without a transaction (`:231`).
-4. **Load history.** `buildMessMenu` notes how many days ago each dish was last served, using menus in service during the last 60 days (`backend/src/services/menuBuilder.service.ts:281`).
-5. **Lay out the week.** Inactive meals and inactive categories are skipped (`backend/src/services/menuBuilder.service.ts:341`, `:368`). `FIXED` dishes go on every day (`:344`). Off-days become `CLOSED` (`:360`).
-6. **Solve.** Each meal and category is solved separately (`backend/src/services/menuBuilder.service.ts:367`, `:391`). The solver picks one dish per open day to maximise `score x 200` minus a penalty for recent serving (`:169`, `:172`); the "Low Repetition" variant triples that penalty (`:164`). A default cap stops one dish filling the week (`:116`).
-7. **Apply rules.** `ALLOW_IF` removes dishes from days (`backend/src/services/menuBuilder.service.ts:53`), `LIMIT` caps counts per week or window on the days its condition covers (`:61`, `:191`), `REQUIRE_IF` forces at least one matching dish on a day (`:150`). A rule can name a tag or one dish (`:34`). A limit of 0 means never, and dishes that a rule requires on many days may exceed the default cap (`:185`). If the rules allow no dish on a day, that category is left empty on that day.
-8. **Handle clashes.** If the rules can't all be met, `planCategory` adds them one at a time in the admin's order and leaves out each one that has no solution (`backend/src/services/menuBuilder.service.ts:228`), so the earlier of two clashing rules wins. Each rule left out is named in `solverFailures` (`:397`), which the page shows as a toast (`frontend/src/pages/admin/AdminMessMenu.tsx:35`).
+4. **Load history.** `buildMessMenu` notes how many days ago each dish was last served, using menus in service during the last 60 days (`backend/src/services/menuBuilder.service.ts:302`).
+5. **Lay out the week.** Inactive meals and inactive categories are skipped (`backend/src/services/menuBuilder.service.ts:362`, `:389`). `FIXED` dishes go on every day (`:366`). Off-days become `CLOSED` (`:381`).
+6. **Solve.** `planWeek` plans every meal and category (`backend/src/services/menuBuilder.service.ts:247`, `:416`). Those that share a limit or a requirement are solved together (`:225`), the rest one by one. The solver picks one dish per open day to maximise `score x 200` minus a penalty for recent serving (`:172`); the "Low Repetition" variant triples that penalty (`:170`). A variety cap stops one dish filling the week, unless nothing else is possible (`:136`, `:84`). To stay fast, only the best few of the dishes that every rule treats alike reach the solver (`:177`).
+7. **Apply rules.** `ALLOW_IF` removes dishes from days (`backend/src/services/menuBuilder.service.ts:53`). `LIMIT` caps the servings of all matching dishes together, per week or window of days, on the days its condition covers (`:61`, `:158`). `REQUIRE_IF` asks for at least one matching dish that day (`:151`). Both count across every meal and category the rule covers, so "paneer twice a week" means twice in the whole menu, and "dal on Monday" is met by one dal that day. A rule can name a tag or one dish (`:34`), and a limit of 0 means never.
+8. **Handle clashes.** If the rules can't all be met, `planWeek` adds them one at a time in the admin's order and leaves out each one that has no solution (`backend/src/services/menuBuilder.service.ts:247`), so the earlier of two clashing rules wins. Each rule left out, and each category that the rules leave without a dish on some days, is named in `solverFailures` (`:422`, `:427`), which the page shows as a toast (`frontend/src/pages/admin/AdminMessMenu.tsx:35`).
 9. **Review.** Two drafts are saved. Moving a dish between days saves at once through `PUT /update` (`frontend/src/pages/admin/AdminMessMenu.tsx:76`), which accepts only drafts and only active dishes of the hostel (`backend/src/controllers/adminMenu.controller.ts:97`, `:102`).
 10. **Publish.** One transaction archives the live menu, publishes the draft and archives the other drafts (`backend/src/controllers/adminMenu.controller.ts:172`). A unique partial index guarantees one published menu per hostel (`backend/src/models/MessMenu.ts:40`). Requests for a new menu are then cleared (`backend/src/controllers/adminMenu.controller.ts:201`).
 
@@ -277,7 +277,7 @@ sequenceDiagram
 ## 8. How features interact
 
 - **Settings shape everything.** Removing a meal category moves its dishes to a chosen replacement or deactivates them; dishes, votes and reviews are not deleted (`backend/src/controllers/adminSettings.controller.ts:102`). Whole meals cannot be removed, only switched off (`:89`).
-- **Dishes link by name to the meal plan.** `Dish.mealType` and `Dish.category` are plain strings that must equal `mealPlan.mealName` and `categoryName`. Rename one side only and the dish stops being scheduled, because the solver looks scores up by both names (`backend/src/services/menuBuilder.service.ts:370`).
+- **Dishes link by name to the meal plan.** `Dish.mealType` and `Dish.category` are plain strings that must equal `mealPlan.mealName` and `categoryName`. Rename one side only and the dish stops being scheduled, because the solver looks scores up by both names (`backend/src/services/menuBuilder.service.ts:391`).
 - **Votes and reviews meet in the score** (`backend/src/services/menuComputation.service.ts:202`).
 - **Past menus affect new ones.** Deleting a menu from history removes its repetition penalty.
 - **Deleting a dish** removes it from votes, reviews, scores, all menus and dish-specific rules (`backend/src/models/Dish.ts:30` to `:69`).
@@ -400,7 +400,7 @@ erDiagram
 - **`MenuRecommendation`** (`backend/src/models/MenuRecommendation.ts:3`): derived scores, rebuilt on every generation. Safe to lose.
 - **`RefreshToken`** (`backend/src/models/RefreshToken.ts:3`): hashed; MongoDB removes rows after 30 days (`:7`).
 
-**Two ways of numbering days.** Menu slots, the solver and `hostelToday()` use 0 for Monday. `Hostel.mealPlan[].offDays` uses JavaScript's 0 for Sunday (`backend/src/models/Hostel.ts:10`). The conversion is `(i + 1) % 7` (`backend/src/services/menuBuilder.service.ts:356`).
+**Two ways of numbering days.** Menu slots, the solver and `hostelToday()` use 0 for Monday. `Hostel.mealPlan[].offDays` uses JavaScript's 0 for Sunday (`backend/src/models/Hostel.ts:10`). The conversion is `(i + 1) % 7` (`backend/src/services/menuBuilder.service.ts:377`).
 
 ## 11. External services and APIs
 
@@ -452,7 +452,7 @@ Commands come from the two `package.json` files and `.github/workflows/ci.yml` u
 
 | Check | Result |
 |---|---|
-| Backend tests | Passed: 15 files, 189 tests |
+| Backend tests | Passed: 15 files, 196 tests |
 | Frontend tests | Passed: 11 files, 44 tests |
 | Backend `npx tsc --noEmit` | Passed |
 | Frontend `npx tsc --noEmit -p tsconfig.app.json` | Passed |
@@ -469,9 +469,7 @@ The installed packages were older than the manifests ask for (Vitest 2.1.9 inste
 
 ### Open bugs
 
-| # | Severity | Problem | Evidence |
-|---|---|---|---|
-| 1 | Medium | Limits and requirements apply per meal and category, not across the menu. "Paneer twice a week" allows two in each category. | `backend/src/services/menuBuilder.service.ts:367` |
+None known. The fifteen found on 2026-12-26 are fixed; see [Recently fixed](#recently-fixed).
 
 ### Other known gaps
 
@@ -487,12 +485,13 @@ The installed packages were older than the manifests ask for (Vitest 2.1.9 inste
 
 ### Recently fixed
 
-Fixed in commits `e09ba32`, `331b71e` and `24da6b8`. Keep their tests passing.
+Fixed in commits `e09ba32`, `331b71e`, `24da6b8` and `4c054e4`. Keep their tests passing.
 
 | Was | Now | Test |
 |---|---|---|
-| Rules were lost without a word: `LIMIT` ignored its condition, and one impossible rule dropped every rule for that category | Limits check their condition, and only the clashing rules are left out and named (`backend/src/services/menuBuilder.service.ts:61`, `:228`) | `backend/src/tests/integration/menuRules.test.ts` |
-| Switched-off meal categories were still filled | They are skipped (`backend/src/services/menuBuilder.service.ts:368`) | `backend/src/tests/integration/menuRules.test.ts` |
+| Limits and requirements counted per meal and category, so "paneer twice a week" allowed two in each | They count across the whole week's menu (`backend/src/services/menuBuilder.service.ts:124`, `:225`) | `backend/src/tests/integration/menuRules.test.ts` |
+| Rules were lost without a word: `LIMIT` ignored its condition, and one impossible rule dropped every rule for that category | Limits check their condition, and only the clashing rules are left out and named (`backend/src/services/menuBuilder.service.ts:61`, `:247`) | `backend/src/tests/integration/menuRules.test.ts` |
+| Switched-off meal categories were still filled | They are skipped (`backend/src/services/menuBuilder.service.ts:389`) | `backend/src/tests/integration/menuRules.test.ts` |
 | Rules were not checked again when saved | The preview's checks, now stricter, run on every save (`backend/src/controllers/adminSettings.controller.ts:164`, `backend/src/services/menuConstraintValidator.service.ts:27`) | `backend/src/tests/integration/adminFixes.test.ts` |
 | Votes for a category with a hyphen in its name were lost | Meal and category are kept as a pair, and votes are filed under the dish's own category, which also brings back old ones (`frontend/src/pages/student/StudentVoting.tsx:17`) | `frontend/src/pages/student/student.test.tsx` |
 | Bulk import said "undefined users" and hid skipped rows | It shows the count, and each skipped row with its reason (`backend/src/controllers/adminUser.controller.ts:206`) | `backend/src/tests/integration/adminFixes.test.ts`, `frontend/src/pages/admin/admin.test.tsx` |
@@ -512,7 +511,7 @@ Fixed earlier, in commit `3ba614d` and before it:
 |---|---|---|
 | A refresh token opened any route without a role check for up to 30 days, even after logout, and skipped the forced password change | Tokens carry a `type`, and `verifyToken` accepts only `access` (`backend/src/utils/jwt.ts:33`, `backend/src/middlewares/verifyToken.middleware.ts:54`). Older access tokens are refused too, so a signed-in browser refreshes once and carries on | `backend/src/tests/integration/authSecurity.test.ts` |
 | One student could send the same dish 50 times and count as 50 votes | Repeats are dropped on save, and scores and statistics count each student once, including repeats saved earlier (`backend/src/controllers/studentVote.controller.ts:108`, `backend/src/services/menuComputation.service.ts:59`) | `backend/src/tests/integration/dataSafety.test.ts` |
-| Menu rules naming one dish never matched, and a limit of 0 still allowed one serving | IDs are compared as text, and 0 means never (`backend/src/services/menuBuilder.service.ts:34`, `:191`) | `backend/src/tests/integration/menu.test.ts` |
+| Menu rules naming one dish never matched, and a limit of 0 still allowed one serving | IDs are compared as text, and 0 means never (`backend/src/services/menuBuilder.service.ts:34`, `:158`) | `backend/src/tests/integration/menu.test.ts` |
 | The second student in a room such as `F1` was refused, or skipped in a bulk import | The next number is looked up in lower case (`backend/src/controllers/adminUser.controller.ts:30`) | `backend/src/tests/integration/dataSafety.test.ts` |
 
 ### Security notes
@@ -534,7 +533,7 @@ Fixed earlier, in commit `3ba614d` and before it:
 - **`Select` is not a native select.** Its `onChange` passes `{ target: { name, value } }` (`frontend/src/components/ui/select.tsx:41`). Do not mark it `required`: the real field is hidden, so the browser would block the form silently.
 - **`useApi` hides server messages** for 403, 404 and 500 (`frontend/src/hooks/useApi.ts:108`). It also shows a toast for most other errors, so a page that shows its own can produce two.
 - **Bulk import is not a transaction.** A failure halfway leaves the earlier accounts created (`backend/src/controllers/adminUser.controller.ts:206`).
-- **History days use UTC**, unlike the rest of the app (`backend/src/services/menuBuilder.service.ts:296`).
+- **History days use UTC**, unlike the rest of the app (`backend/src/services/menuBuilder.service.ts:317`).
 - **Two browser tabs can race** to use the same single-use refresh token, which may sign one out *(inferred: the refresh lock is per tab; not reproduced)*.
 
 ### Where comments, screens and docs disagree with the code
@@ -587,17 +586,18 @@ The README was corrected together with this document and matches the code.
 
 **Add a permission.** Update all of these: `backend/src/models/User.ts:22`, `backend/src/middlewares/requirePermission.middleware.ts:4`, `backend/src/controllers/adminUser.controller.ts:11`, `backend/src/controllers/auth.controller.ts:68`, `backend/seed/seedTestDb.ts:73` and `frontend/src/pages/admin/components/UserModals.tsx:10`.
 
-**Change how dishes are scored.** Edit the weights (`backend/src/services/menuComputation.service.ts:205`) and keep them adding up to 1, because the solver assumes scores from 0 to 1 (`backend/src/services/menuBuilder.service.ts:168`).
+**Change how dishes are scored.** Edit the weights (`backend/src/services/menuComputation.service.ts:205`) and keep them adding up to 1, because the solver assumes scores from 0 to 1 (`backend/src/services/menuBuilder.service.ts:172`).
 
-**Add a rule type.** Change the `Rule` type and solver (`backend/src/services/menuBuilder.service.ts:12`, `:191`), the schema (`backend/src/models/Hostel.ts:26`), the Gemini schema and prompt (`backend/src/services/menuConstraintParser.service.ts:13`, `:39`) and the validator (`backend/src/services/menuConstraintValidator.service.ts:27`). Test through `buildMessMenu` with a hostel loaded from the database, because saved rules hold ObjectIds and the unit tests pass plain objects.
+**Add a rule type.** Change the `Rule` type and solver (`backend/src/services/menuBuilder.service.ts:12`, `:124`), the schema (`backend/src/models/Hostel.ts:26`), the Gemini schema and prompt (`backend/src/services/menuConstraintParser.service.ts:13`, `:39`) and the validator (`backend/src/services/menuConstraintValidator.service.ts:27`). Test through `buildMessMenu` with a hostel loaded from the database, because saved rules hold ObjectIds and the unit tests pass plain objects.
 
 ## 16. Key modules and functions
 
 | Function | Where | What it does |
 |---|---|---|
-| `solveMealAssignment` | `backend/src/services/menuBuilder.service.ts:99` | Builds and solves the model for one meal and category; null if the rules clash |
-| `planCategory` | `backend/src/services/menuBuilder.service.ts:228` | Solves a category, leaving out only the clashing rules |
-| `buildMessMenu` | `backend/src/services/menuBuilder.service.ts:273` | Creates a full draft menu |
+| `solveWeek` | `backend/src/services/menuBuilder.service.ts:124` | Builds and solves the model for meals and categories planned together; null if the rules clash |
+| `solveMealAssignment` | `backend/src/services/menuBuilder.service.ts:210` | The same for a single category; only the unit tests use it |
+| `planWeek` | `backend/src/services/menuBuilder.service.ts:247` | Plans the whole week, leaving out only the clashing rules |
+| `buildMessMenu` | `backend/src/services/menuBuilder.service.ts:294` | Creates a full draft menu |
 | `computeMenuRecommendations` | `backend/src/services/menuComputation.service.ts:26` | Scores dishes in one aggregation |
 | `maybeAutoGenerateMenu` | `backend/src/services/menuAutoGenerate.service.ts:22` | Decides on and builds automatic drafts |
 | `parseMenuConstraints` | `backend/src/services/menuConstraintParser.service.ts:72` | Asks Gemini for structured rules |

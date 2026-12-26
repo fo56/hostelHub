@@ -85,7 +85,7 @@ flowchart TD
     C4 --> D[buildMessMenu - Standard Variant]
     C4 --> E[buildMessMenu - Low Repetition Variant]
     
-    subgraph "MILP Solving (per meal × category)"
+    subgraph "MILP Solving (whole week, together where rules are shared)"
         D --> D1[Fetch candidates from MenuRecommendation]
         D1 --> D2[Build history map from past 60 days]
         D2 --> D3[Apply ALLOW_IF filters]
