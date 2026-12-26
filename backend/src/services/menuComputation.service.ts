@@ -12,8 +12,9 @@ import { MenuRecommendation } from '../models/MenuRecommendation';
  * Executes an intensive MongoDB aggregation pipeline to:
  * 1. Count occurrences of each active dish across all student votes.
  * 2. Normalize the vote count against the most-voted dish (voteScore).
- * 3. Calculate costEfficiency based on the dish's priceScore.
- * 4. Generate a weighted finalScore (50% votes, 30% health, 20% cost).
+ * 3. Average the dish's reviews, with recent ones weighing more.
+ * 4. Calculate costEfficiency based on the dish's priceScore.
+ * 5. Generate a weighted finalScore (40% votes, 20% reviews, 20% health, 20% cost).
  * 
  * NOTE: This clears and fully repopulates the MenuRecommendation collection 
  * for the specified hostel. It is meant to be run periodically or manually 

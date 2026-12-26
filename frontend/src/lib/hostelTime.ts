@@ -3,7 +3,7 @@
  * hostel's own time, so "today" must not be taken from UTC: in India, UTC is
  * still on the previous day until 5:30 AM.
  *
- * Every hostel is in India for now. Phase 5 (M3) moves this to a per-hostel
+ * Every hostel is in India for now. A hostel elsewhere would need a per-hostel
  * setting.
  */
 export const HOSTEL_TIME_ZONE = 'Asia/Kolkata';

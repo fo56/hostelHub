@@ -2,7 +2,7 @@
 
 > **Purpose**: This document is a self-contained brain dump of the HostelHub codebase. Another developer or LLM reading this should be able to implement new features, fix bugs, and refactor safely without guessing.
 >
-> **Generated**: 2026-09-23 | **Last checked against the code**: 2026-12-25 | **Repo**: `github.com/fo56/hostelHub`
+> **Generated**: 2026-09-23 | **Last checked against the code**: 2026-12-26 | **Repo**: `github.com/fo56/hostelHub`
 
 ---
 
@@ -19,6 +19,8 @@
 9. [Technical Reference & Glossary](#9-technical-reference--glossary)
 10. [API Reference](#10-api-reference)
 11. [Testing & CI](#11-testing--ci)
+12. [Configuration & Deployment](#12-configuration--deployment)
+13. [Known Gaps](#13-known-gaps)
 
 ---
 
@@ -417,7 +419,7 @@ Permissions: MANAGE_USERS | MANAGE_MENU | MANAGE_ISSUES | MANAGE_SETTINGS
 
 #### How It Works (Technical)
 
-**Phase 1: Scoring** (`backend/src/services/menuComputation.service.ts`)
+**Step 1: Scoring** (`backend/src/services/menuComputation.service.ts`)
 
 A single MongoDB aggregation pipeline runs across the entire `Dish` collection for a hostel:
 
@@ -432,7 +434,7 @@ A single MongoDB aggregation pipeline runs across the entire `Dish` collection f
 
 Results are bulk-written to `MenuRecommendation`.
 
-**Phase 2: MILP Solving** (`backend/src/services/menuBuilder.service.ts`)
+**Step 2: MILP Solving** (`backend/src/services/menuBuilder.service.ts`)
 
 For each meal × category slot:
 
@@ -442,17 +444,17 @@ For each meal × category slot:
    - **Objective**: Maximize total score (scaled to 0–200 range)
    - **Hard constraints**:
      - Exactly 1 dish per day per slot (`equal: 1`)
-     - LIMIT rules (e.g., "max 2 rice dishes per week", sliding window support)
+     - LIMIT rules (e.g., "max 2 rice dishes per week", sliding window support). Each meal × category slot is solved on its own, so the limit applies per slot, not to the whole week's menu
      - REQUIRE_IF rules (at least 1 dish from group must appear on qualifying days)
    - **Soft constraints**:
      - ALLOW_IF (filtered before model construction — non-qualifying candidates excluded)
      - Cross-week repetition penalty: `50 / (daysSinceLastServed + 1)`, tripled for "Low Repetition" variant
      - Default variety limit: prevents same dish appearing every day
    - **Slack variables**: `slack_{day}` with extreme negative score (-100,000) prevents infeasibility if ALLOW_IF eliminates all candidates for a day.
-3. Falls back to naive score-sorted assignment if solver returns infeasible.
+3. Falls back to naive score-sorted assignment if solver returns infeasible. The fallback ignores every rule.
 4. Records `solverFailures` on the menu document.
 
-**Phase 3: Constraint Authoring** (`backend/src/services/menuConstraintParser.service.ts`)
+**Step 3: Constraint Authoring** (`backend/src/services/menuConstraintParser.service.ts`)
 
 Admins write constraints in natural language. The system uses **Google Gemini 3.6 Flash** with structured JSON output to parse them into `{action, appliesTo, condition, max?, windowSize?, sourcePhrase}` objects.
 
@@ -550,7 +552,7 @@ Admins write constraints in natural language. The system uses **Google Gemini 3.
 1. Student creates issue → validates category against hostel's active `issueCategories`. The student must have a name in their profile first (checked by the page).
 2. Issue created with `OPEN` status.
 3. Admin views all issues, updates status to `CLOSED` (or back to `OPEN`), optionally adds `resolverNote`.
-4. Admins can export all issues as PDF (`GET /api/issues/admin/export.pdf`).
+4. Admins can export all issues as PDF (`GET /api/issues/admin/export.pdf`). The page sends its filters, but the server ignores them.
 5. Students can view only their own issues.
 6. Issue categories are configurable per hostel via admin settings.
 
@@ -616,7 +618,8 @@ Usernames follow the pattern: `{identifier}@{hostel.domain}`
 #### Protections
 - Primary admin (`admin@{domain}`) cannot be deactivated or deleted.
 - Deactivated users cannot log in (checked in `auth.controller.login`).
-- Raw passwords are returned on creation for admin to distribute, and the user must change it at first sign-in.
+- Raw passwords are returned on creation for the admin to distribute, and users must change them at first sign-in.
+- There is no password reset. An admin can only delete the account and create a new one.
 
 ---
 
@@ -1050,6 +1053,66 @@ Run: `cd backend && npm run seed`
 ### Migration
 
 `npm run migrate:published-menus` archives all but the newest published menu of each hostel and builds the unique index. Run it once per environment that has data from before that index existed.
+
+---
+
+## 12. Configuration & Deployment
+
+### Environment Variables
+
+| Variable | Used by | Notes |
+|----------|---------|-------|
+| `MONGODB_URI` | Backend | Must be a replica set (transactions). Falls back to `mongodb://localhost:27017/hostelHub` when unset |
+| `JWT_SECRET` | Backend | Required. The server starts without it, but every login then fails with 500 |
+| `PORT` | Backend | Defaults to 5000 in code. `.env.example` sets 8000 |
+| `FRONTEND_URL` | Backend | The site allowed by CORS. `localhost:5173` and `127.0.0.1:5173` are always allowed too |
+| `GEMINI_API_KEY` | Backend | Only needed for writing menu rules in plain English |
+| `TRUST_PROXY_HOPS` | Backend | Number of proxies in front of the server, default 1. A wrong value makes the per-IP rate limits count the wrong address |
+| `MONGODB_TEST_URI`, `SEED_PASSWORD` | `npm run seed` | Optional, see the seed script above |
+| `VITE_API_URL` | Frontend | Backend address including `/api`. Read at build time |
+
+### Hosting
+
+- **Frontend**: Vercel. `frontend/vercel.json` sends every path to `index.html` so that React Router can handle it.
+- **Backend**: Render. `npm run build` compiles to `dist/`, and `npm start` runs `dist/server.js`.
+- **Database**: MongoDB Atlas, or any other replica set.
+- `GET /` answers "Server Running" without checking the database.
+
+---
+
+## 13. Known Gaps
+
+Behavior that is missing or wrong in the current code. Remove a line when it is fixed.
+
+### Accounts
+- No password reset for students or admins.
+- The per-IP login limit counts successful logins, so 100 sign-ins from one Wi-Fi network in 15 minutes block the next person. Session refreshes are limited per IP too (300).
+- Bulk import skips rows with a missing room or a taken username without reporting them. The success message reads "undefined users" because the page expects `createdCount` and the server returns `createdUsers`.
+- After a password change, access tokens already issued keep working for up to 15 minutes.
+- Both tokens are kept in `localStorage`.
+
+### Menu
+- LIMIT rules apply per meal × category slot, ignore their own `condition`, and treat `max: 0` as 1.
+- REQUIRE_IF rules apply to every category that has a matching dish, not once per day.
+- Categories switched off in Settings still get dishes in generated menus. Switched-off meals and categories still show on the voting page and in dish suggestions.
+- `StudentVoting.tsx` builds keys as `meal-category` and splits them at the hyphen, so votes for a category with a hyphen in its name are saved under the wrong name.
+- `confirmMenuConstraints` saves rules without validating them again, and the parser replaces a condition it can't read with "always true".
+- Reviews are accepted for any active dish and any past date, whether or not the dish was served.
+
+### Admin access
+- `AdminDishes.tsx` and `AdminIssues.tsx` call `GET /api/admin/settings`, which needs `MANAGE_SETTINGS`. Without it, the dish form has no meals to choose from.
+- `/api/admin/reviews` has no permission check beyond the admin role.
+
+### Input and errors
+- No length limits on dish names or issue descriptions, and no limit on the number of dish suggestions.
+- The duplicate dish check puts the name into a regular expression unescaped, so names with brackets are not matched.
+- Unexpected errors return their internal message. Refreshing the session of a deactivated user returns 500.
+- `useApi.ts` replaces the server's message on 403 and 404 with a general one.
+
+### Growth and more hostels
+- Lists of users, issues and past menus are loaded whole, and review statistics cover all time.
+- `computeMenuRecommendations` matches the hostel through `$expr` with `$toObjectId`, so it scans the dishes of every hostel.
+- Hostel registration is open to anyone. The domain is the first 10 characters of the name, so similar names clash.
 
 ---
 

@@ -50,7 +50,7 @@ export const createAdminDish = async (req: Request, res: Response) => {
     return res.status(201).json({ message: 'Dish created and activated successfully', dish });
 };
 
-// Student can suggest a new dish 3 times per week
+// Student suggests a new dish. There is no limit on how many yet.
 export const suggestDish = async (req: Request, res: Response) => {
     const { name, mealType, category, tags } = req.body;
     const { _id: userId, hostelId } = req.user!;

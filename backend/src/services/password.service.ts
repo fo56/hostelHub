@@ -11,10 +11,9 @@
 import bcrypt from 'bcrypt';
 
 /**
- * Password used when an admin creates accounts and neither the request nor
- * the hostel settings supply one.
- * NOTE: Every hostel without `Hostel.defaultPassword` shares this value, which
- * is why accounts created with it must change it on first login.
+ * Shared password that older versions gave to accounts created without one.
+ * New accounts never get it. It is kept so that anyone still using it is made
+ * to change it at sign-in, and so that nobody can choose it.
  */
 export const FALLBACK_DEFAULT_PASSWORD = 'abcdefgh';
 
