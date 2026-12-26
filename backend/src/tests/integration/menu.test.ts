@@ -5,6 +5,10 @@ import app from '../../app';
 import { MessMenu } from '../../models/MessMenu';
 import { Dish } from '../../models/Dish';
 import { ActivityLog } from '../../models/ActivityLog';
+import { Hostel } from '../../models/Hostel';
+import { StudentVote } from '../../models/StudentVote';
+import { buildMessMenu } from '../../services/menuBuilder.service';
+import { computeMenuRecommendations } from '../../services/menuComputation.service';
 import { archiveDuplicatePublishedMenus } from '../../services/menuMigration.service';
 import { startDatabase, stopDatabase, clearDatabase, seedTwoHostels, bearer, SeededHostel } from './harness';
 
@@ -286,6 +290,59 @@ describe("today's menu in India time", () => {
 
     expect((await review('2026-12-23')).status).toBe(201);
     expect((await review('2026-12-24')).status).toBe(400);
+  });
+});
+
+describe('menu rules for one dish', () => {
+  const always = { '==': [1, 1] };
+  const never = { '==': [1, 2] };
+
+  // Days (0 = Monday) on which hostel A's own dish is served in a new draft.
+  const daysServed = async (rules: Record<string, unknown>[]) => {
+    await Hostel.updateOne({ _id: a.id }, { menuConstraints: rules.map((r) => ({ sourcePhrase: 'test rule', ...r })) });
+    const menu = await buildMessMenu(a.id);
+    expect(menu.solverFailures).toEqual([]);
+    return menu.meals[0].slots.flatMap((s, day) => (s.rotatingItems.some((ri) => String(ri.item) === a.dishId) ? [day] : []));
+  };
+
+  beforeEach(async () => {
+    for (const name of ['Rajma', 'Chole', 'Kadhi', 'Paneer']) {
+      await Dish.create({ hostelId: a.id, name, mealType: 'Lunch', category: 'Main Course', status: 'ACTIVE' });
+    }
+    // Make the dish the favourite, so only a rule can keep it off the menu.
+    await StudentVote.create({ hostelId: a.id, userId: a.student.id, votes: [{ mealName: 'Lunch', categoryName: 'Main Course', dishes: [a.dishId] }] });
+    await computeMenuRecommendations(a.id);
+  });
+
+  it('without rules the favourite is served more than once', async () => {
+    expect((await daysServed([])).length).toBeGreaterThan(1);
+  });
+
+  it('"never serve this dish" keeps it off the menu', async () => {
+    expect(await daysServed([{ action: 'ALLOW_IF', appliesTo: { dishId: a.dishId }, condition: never }])).toEqual([]);
+  });
+
+  it('a limit of zero keeps it off the menu too', async () => {
+    expect(await daysServed([{ action: 'LIMIT', appliesTo: { dishId: a.dishId }, condition: always, max: 0 }])).toEqual([]);
+    expect(await daysServed([{ action: 'LIMIT', appliesTo: { dishId: a.dishId }, condition: always, max: 0, windowSize: 2 }])).toEqual([]);
+  });
+
+  it('a limit on one dish is respected', async () => {
+    expect(await daysServed([{ action: 'LIMIT', appliesTo: { dishId: a.dishId }, condition: always, max: 1 }])).toHaveLength(1);
+  });
+
+  it('a dish required on some days is served on them', async () => {
+    const monday = { '==': [{ var: 'day' }, 0] };
+    expect(await daysServed([{ action: 'REQUIRE_IF', appliesTo: { dishId: a.dishId }, condition: monday }])).toContain(0);
+  });
+
+  it('a dish required every day is served every day, beyond the default variety limit', async () => {
+    expect(await daysServed([{ action: 'REQUIRE_IF', appliesTo: { dishId: a.dishId }, condition: always }])).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('a rule for one dish leaves the others alone', async () => {
+    const other = await Dish.findOne({ hostelId: a.id, name: 'Rajma' });
+    expect((await daysServed([{ action: 'ALLOW_IF', appliesTo: { dishId: other!.id }, condition: never }])).length).toBeGreaterThan(1);
   });
 });
 

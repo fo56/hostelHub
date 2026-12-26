@@ -5,12 +5,13 @@ import { MenuRecommendation } from '../models/MenuRecommendation';
 import { MessMenu } from '../models/MessMenu';
 import { Dish } from '../models/Dish';
 import { Hostel } from '../models/Hostel';
+import type { Types } from 'mongoose';
 import solver from 'javascript-lp-solver';
 import jsonLogic from 'json-logic-js';
 
 interface Rule {
   action: 'ALLOW_IF' | 'REQUIRE_IF' | 'LIMIT';
-  appliesTo: { mealType?: string; categoryName?: string; dishId?: string; tag?: string };
+  appliesTo: { mealType?: string; categoryName?: string; dishId?: string | Types.ObjectId; tag?: string };
   condition: object;
   max?: number;
   windowSize?: number;
@@ -29,7 +30,8 @@ interface RuleContext {
 
 function ruleApplies(rule: Rule, ctx: RuleContext): boolean {
   if (rule.appliesTo.mealType && rule.appliesTo.mealType !== ctx.mealType) return false;
-  if (rule.appliesTo.dishId && rule.appliesTo.dishId !== ctx.dishId) return false;
+  // Rules loaded from the database hold an ObjectId here, not a string.
+  if (rule.appliesTo.dishId && String(rule.appliesTo.dishId) !== ctx.dishId) return false;
   if (rule.appliesTo.tag) {
      const hasTag = ctx.dishTags.some(t => t.toLowerCase() === rule.appliesTo.tag!.toLowerCase());
      const hasName = ctx.dishName.toLowerCase().includes(rule.appliesTo.tag.toLowerCase());
@@ -50,6 +52,18 @@ function passesAllowIf(ctx: RuleContext, rules: Rule[]): boolean {
     }
   }
   return true;
+}
+
+/** Whether a REQUIRE_IF rule names this exact dish for this day. */
+function isDishRequired(ctx: RuleContext, rules: Rule[]): boolean {
+  return rules.some((rule) => {
+    if (rule.action !== 'REQUIRE_IF' || !rule.appliesTo.dishId || !ruleApplies(rule, ctx)) return false;
+    try {
+      return Boolean(jsonLogic.apply(rule.condition, ctx));
+    } catch (e) {
+      return false;
+    }
+  });
 }
 
 function extractAssignment(result: any, openDays: number[]): Map<number, string> {
@@ -105,6 +119,7 @@ export function solveMealAssignment(
   };
 
   const requireGroups = new Map<string, string[]>(); // ruleId_day -> list of varKeys
+  const requiredDays = new Map<string, number>(); // dishId -> days a rule requires that dish
 
   for (const day of openDays) {
     const slotConstraintKey = `slot_${day}`;
@@ -155,7 +170,9 @@ export function solveMealAssignment(
       // Default variety constraint: prevent the same dish from being served every day
       const dishLimitKey = `limit_default_${c.dishId}`;
       const defaultLimit = Math.max(2, Math.ceil(openDays.length / (candidates.length || 1)) + 1);
-      model.constraints[dishLimitKey] = model.constraints[dishLimitKey] ?? { max: defaultLimit };
+      // An admin's rule requiring this dish on more days wins over the default.
+      if (isDishRequired(ctx, rules)) requiredDays.set(c.dishId, (requiredDays.get(c.dishId) ?? 0) + 1);
+      model.constraints[dishLimitKey] = { max: Math.max(defaultLimit, requiredDays.get(c.dishId) ?? 0) };
       model.variables[varKey][dishLimitKey] = 1;
 
 
@@ -166,12 +183,12 @@ export function solveMealAssignment(
         if (limitRule.windowSize && limitRule.windowSize > 1) {
             for (let wDay = Math.max(0, day - limitRule.windowSize + 1); wDay <= day; wDay++) {
               const limitKey = `limit_win_${ruleId}_${wDay}`;
-              model.constraints[limitKey] = model.constraints[limitKey] ?? { max: limitRule.max || 1 };
+              model.constraints[limitKey] = model.constraints[limitKey] ?? { max: limitRule.max ?? 1 };
               model.variables[varKey][limitKey] = 1;
             }
         } else {
             const limitKey = `limit_${ruleId}`;
-            model.constraints[limitKey] = model.constraints[limitKey] ?? { max: limitRule.max || 1 };
+            model.constraints[limitKey] = model.constraints[limitKey] ?? { max: limitRule.max ?? 1 };
             model.variables[varKey][limitKey] = 1;
         }
       }
