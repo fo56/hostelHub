@@ -26,8 +26,11 @@ const highestUsernameNumber = async (hostelId: mongoose.Types.ObjectId, prefix: 
   return users.reduce((max, u) => Math.max(max, Number(pattern.exec(u.username)?.[1] ?? 0)), 0);
 };
 
-const nextStudentUsername = async (hostelId: mongoose.Types.ObjectId, roomNo: string, domain: string) =>
-  `${roomNo}.${(await highestUsernameNumber(hostelId, `${roomNo}.`, domain)) + 1}@${domain}`;
+// Usernames are stored in lower case, so look the room up that way too.
+const nextStudentUsername = async (hostelId: mongoose.Types.ObjectId, roomNo: string | number, domain: string) => {
+  const room = String(roomNo).trim().toLowerCase();
+  return `${room}.${(await highestUsernameNumber(hostelId, `${room}.`, domain)) + 1}@${domain}`;
+};
 
 /** The primary admin is admin@<domain> (number 1); others are secadmin2, secadmin3, ... */
 const nextAdminUsername = async (hostelId: mongoose.Types.ObjectId, domain: string) => {

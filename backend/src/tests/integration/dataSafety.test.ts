@@ -149,6 +149,27 @@ describe('generated usernames after a delete', () => {
     expect(third.body.user.username).toBe(`101.3@${a.domain}`);
   });
 
+  it('room numbers with capital letters count up like any other', async () => {
+    const usernames: string[] = [];
+    for (const roomNo of ['F1', 'F1', 'f1', ' F1 ']) {
+      const res = await request(app).post('/api/admin/users').set(bearer(a.usersAdmin)).send({ role: 'STUDENT', roomNo });
+      expect(res.status).toBe(201);
+      usernames.push(res.body.user.username);
+    }
+    expect(usernames).toEqual([1, 2, 3, 4].map((n) => `f1.${n}@${a.domain}`));
+  });
+
+  it('bulk creation makes an account for every row of a room with capital letters', async () => {
+    const res = await request(app)
+      .post('/api/admin/users/bulk')
+      .set(bearer(a.usersAdmin))
+      .send({ users: ['G1', 'G1', 'g1'].map((roomNo) => ({ role: 'STUDENT', roomNo })) });
+    expect(res.status).toBe(201);
+    expect(res.body.createdUsers.map((u: any) => u.username)).toEqual([1, 2, 3].map((n) => `g1.${n}@${a.domain}`));
+    // The room is stored as the admin typed it.
+    expect(res.body.createdUsers[0].roomNo).toBe('G1');
+  });
+
   it("room numbers don't mix: 10 and 101 are counted separately", async () => {
     const res = await create({ role: 'STUDENT', roomNo: '10', name: 'Ten' });
     expect(res.status).toBe(201);
