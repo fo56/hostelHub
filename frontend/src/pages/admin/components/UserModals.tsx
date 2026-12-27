@@ -30,6 +30,33 @@ function PermissionsField({ value, onChange }: { value: string[]; onChange: (per
   )
 }
 
+interface PasswordModalProps {
+  title: string
+  account: { name?: string; username: string; rawPassword: string } | null
+  onClose: () => void
+}
+
+/** Shows an account's password, once, for the admin to pass on. */
+export function PasswordModal({ title, account, onClose }: PasswordModalProps) {
+  return (
+    <Modal isOpen={!!account} onClose={onClose} title={title}>
+      <div className="p-6 space-y-6">
+        <div className="text-center">
+          <p className="text-ink">{account?.name}</p>
+          <p className="text-muted text-body-sm mb-4">Username: <span className="font-mono text-ink">{account?.username}</span></p>
+          <p className="text-body-sm text-muted">Password: <span className="font-mono bg-surface-soft p-1 rounded text-ink">{account?.rawPassword}</span></p>
+        </div>
+        
+        <div className="flex gap-3 pt-2">
+          <Button className="w-full" onClick={onClose}>
+            Done
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 export function CreateUserModal({ isOpen, onClose, onSuccess, currentUser }: any) {
   const { request } = useApi()
   const [form, setForm] = useState<any>({ role: 'STUDENT' })
@@ -120,21 +147,7 @@ export function CreateUserModal({ isOpen, onClose, onSuccess, currentUser }: any
         </form>
       </Modal>
 
-      <Modal isOpen={!!createdUser} onClose={() => { setCreatedUser(null); onClose(); }} title="User Created Successfully">
-        <div className="p-6 space-y-6">
-          <div className="text-center">
-            <p className="text-ink">{createdUser?.name}</p>
-            <p className="text-muted text-body-sm mb-4">Username: <span className="font-mono text-ink">{createdUser?.username}</span></p>
-            <p className="text-body-sm text-muted">Password: <span className="font-mono bg-surface-soft p-1 rounded text-ink">{createdUser?.rawPassword}</span></p>
-          </div>
-          
-          <div className="flex gap-3 pt-2">
-            <Button className="w-full" onClick={() => { setCreatedUser(null); onClose(); }}>
-              Done
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <PasswordModal title="User Created Successfully" account={createdUser} onClose={() => { setCreatedUser(null); onClose(); }} />
     </>
   )
 }

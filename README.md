@@ -129,6 +129,13 @@ GitHub Actions runs type checks, both test suites and the builds on every pull r
 - **Backend:** run `npm run build`, then `npm start`, on a Node host such as Render. Set the variables from `backend/.env.example`, with `FRONTEND_URL` as the site's address.
 - **Database:** MongoDB Atlas or another replica set. If it has data from before December 25, 2026, run `npm run migrate:published-menus` in `backend` once with `MONGODB_URI` pointing at it. It leaves one published menu per hostel.
 
+## Forgotten passwords
+
+An admin resets a password on the Users page and passes on the temporary one. If the primary admin is locked out, run this in `backend` with `MONGODB_URI` pointing at the live database:
+```bash
+npm run reset-admin-password -- admin@yourhostel
+```
+
 ---
 
 ## Technical Stack

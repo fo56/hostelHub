@@ -20,6 +20,7 @@ describe('cross-hostel access to users returns 404 and changes nothing', () => {
     { method: 'put', path: `/api/admin/users/${targetId}`, body: { name: 'Hijacked', roomNo: '999' } },
     { method: 'patch', path: `/api/admin/users/${targetId}/deactivate` },
     { method: 'patch', path: `/api/admin/users/${targetId}/reactivate` },
+    { method: 'post', path: `/api/admin/users/${targetId}/reset-password` },
     { method: 'delete', path: `/api/admin/users/${targetId}` },
   ] as const;
 
@@ -125,6 +126,7 @@ describe('missing permission returns 403', () => {
       request(app).put(`/api/admin/users/${id}`).send({ name: 'x' }),
       request(app).patch(`/api/admin/users/${id}/deactivate`),
       request(app).patch(`/api/admin/users/${id}/reactivate`),
+      request(app).post(`/api/admin/users/${id}/reset-password`),
       request(app).delete(`/api/admin/users/${id}`),
     ];
     for (const attempt of attempts) {

@@ -5,6 +5,7 @@ import {
   getUsers,
   deactivateUser,
   reactivateUser,
+  resetUserPassword,
   deleteUser,
   updateUser,
 } from '../controllers/adminUser.controller';
@@ -32,6 +33,9 @@ router.patch('/:userId/deactivate', deactivateUser);
 
 // Reactivate user
 router.patch('/:userId/reactivate', reactivateUser);
+
+// Reset a forgotten password
+router.post('/:userId/reset-password', resetUserPassword);
 
 // Delete user
 router.delete('/:userId', deleteUser);

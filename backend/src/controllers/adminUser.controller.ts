@@ -7,6 +7,8 @@ import { Hostel } from '../models/Hostel';
 import { StudentVote } from '../models/StudentVote';
 import { RefreshToken } from '../models/RefreshToken';
 import { escapeRegex } from '../utils/text';
+import { resetPassword } from '../services/password.service';
+import { clearFailedLogins } from '../middlewares/rateLimit.middleware';
 
 const ALL_PERMISSIONS = ['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'] as const;
 type Permission = (typeof ALL_PERMISSIONS)[number];
@@ -381,6 +383,33 @@ export const reactivateUser = async (req: Request, res: Response) => {
       action: `Reactivated user - ${user.name} (${user.username})`,});
 
     return res.status(200).json({ message: 'User reactivated successfully' });
+};
+
+// Reset a forgotten password. The temporary one is shown to the admin once.
+export const resetUserPassword = async (req: Request, res: Response) => {
+    const { userId } = req.params;
+
+    const admin = await User.findById(req.user?._id);
+    if (!admin) return res.status(403).json({ message: 'Only admins can reset passwords' });
+
+    const user = await User.findOne({ _id: userId, hostelId: admin.hostelId });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    // The new password opens the account, so this must not be a way to take over another admin.
+    if (user.role === 'ADMIN' && (!admin.isPrimaryAdmin || user._id.equals(admin._id))) {
+      return res.status(403).json({ message: 'Only the primary admin can reset the password of another admin' });
+    }
+
+    const temporaryPassword = await resetPassword(user);
+    await clearFailedLogins(user.username);
+
+    await ActivityLog.create({
+      hostelId: admin.hostelId,
+      userId: admin._id,
+      action: `Reset password of ${user.name || user.username} (${user.username})`,
+    });
+
+    return res.status(200).json({ temporaryPassword });
 };
 
 // Delete user

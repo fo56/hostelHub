@@ -70,6 +70,8 @@ Each save replaces the student's single vote record. When at least half of the *
 3. On a 401, `useApi` refreshes once and retries. **A 401 always means "session expired"**, so a wrong current password must answer 400.
 4. Only a real refusal signs the user out. If the server can't be reached, the session is kept.
 5. Anyone on a password that an admin set must replace it first (`mustChangePassword`). The first-login screen and the profile form share `changeOwnPassword` and `restartSessions` in `password.service.ts`. A change signs out all other devices.
+6. An admin can reset a forgotten password, and sees the temporary one once. Only the primary admin can reset other admins. A locked-out primary admin is reset with `npm run reset-admin-password` (see the README).
+7. Login is limited to 5 failures per username and 300 per network in 15 minutes. Successful logins and renewals don't count, because a whole hostel can share one network.
 
 ### Create student accounts
 
@@ -115,7 +117,7 @@ Every path starts with `/api`. Admin routes need the permission shown.
 | `/student`: `GET /menu/current`, `GET` and `POST /votes`, `GET /stats` | Students |
 | `/admin/menu`: `GET /voting/stats`, `/preview`, `/history`, `POST /generate`, `/publish`, `PUT /update`, `DELETE /:id` | `MANAGE_MENU` |
 | `/admin/dishes`: `GET`, `POST`, `PUT /:id`, `DELETE /:id`, `POST /:id/approve`, `/:id/reject`, `PATCH /:id/toggle-status` | `MANAGE_MENU` |
-| `/admin/users`: `GET`, `POST`, `POST /bulk`, `PUT /:id`, `DELETE /:id`, `PATCH /:id/deactivate`, `/:id/reactivate` | `MANAGE_USERS` |
+| `/admin/users`: `GET`, `POST`, `POST /bulk`, `PUT /:id`, `DELETE /:id`, `PATCH /:id/deactivate`, `/:id/reactivate`, `POST /:id/reset-password` | `MANAGE_USERS` |
 | `/admin/settings`: `GET`, `PUT`, `POST /menu-constraints/preview`, `/confirm` | `MANAGE_SETTINGS` |
 | `DELETE /admin/settings/hostel` | Primary admin, with their password |
 | `GET /admin/settings/options`, `/admin/reviews`, `/admin/reviews/stats`, `/admin/dashboard` | Any admin |
@@ -137,9 +139,7 @@ Every path starts with `/api`. Admin routes need the permission shown.
 
 ## Known gaps
 
-- There is no password reset. A forgotten password means a new account, or a database change for the primary admin.
 - An access token works for up to 15 minutes after logout or a password change.
-- 100 sign-ins from one network in 15 minutes block the next one, because successful logins count too.
 - The hostel's default password is stored in plain text, and usernames can be guessed. Anyone who knows it can take over accounts that haven't signed in yet.
 - Anyone can register a hostel, and tokens are kept in `localStorage`.
 - Any admin with `MANAGE_USERS` can deactivate or delete other admins, except the primary one.

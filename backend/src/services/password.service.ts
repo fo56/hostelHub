@@ -5,8 +5,10 @@
  * onboarding password, validate a proposed new password, and apply a password
  * change to a User document (hash, timestamp, and the forced-change flag).
  *
- * Boundaries: does not save the user or send HTTP responses. Callers do both.
+ * Boundaries: does not send HTTP responses. Only resetPassword saves the user;
+ * for the rest, callers do.
  */
+import { randomInt } from 'crypto';
 import bcrypt from 'bcrypt';
 import type { HydratedDocumentFromSchema } from 'mongoose';
 import { Hostel } from '../models/Hostel';
@@ -115,4 +117,24 @@ export const restartSessions = async (user: UserDocument) => {
     }),
     refreshToken: await generateRefreshToken(user._id.toString()),
   };
+};
+
+// No characters that look alike, because people copy these by hand.
+const TEMPORARY_PASSWORD_CHARACTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/**
+ * Gives a user who forgot their password a temporary one, saves it, and signs them out.
+ * They must replace it at the next sign-in. Returns the temporary password, which is not
+ * stored anywhere in plain text.
+ */
+export const resetPassword = async (user: UserDocument): Promise<string> => {
+  const temporaryPassword = Array.from(
+    { length: 10 },
+    () => TEMPORARY_PASSWORD_CHARACTERS[randomInt(TEMPORARY_PASSWORD_CHARACTERS.length)]
+  ).join('');
+  await applyNewPassword(user, temporaryPassword);
+  user.mustChangePassword = true;
+  await user.save();
+  await revokeAllRefreshTokens(user._id.toString());
+  return temporaryPassword;
 };

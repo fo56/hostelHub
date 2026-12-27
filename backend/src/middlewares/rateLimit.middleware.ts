@@ -41,22 +41,29 @@ export const loginUsernameLimiter = rateLimit({
   message: tooMany('Too many failed login attempts for this account. Please try again in 15 minutes.'),
 });
 
-// 100 login attempts per IP per 15 minutes. A whole hostel can share one Wi-Fi
-// IP, so this is deliberately loose; the per-username limit does the real work.
+/** Lets a user sign in again right away after an admin resets their password. */
+export const clearFailedLogins = (username: string) => loginUsernameLimiter.resetKey(`user:${username}`);
+
+// 300 failed logins per IP per 15 minutes. A whole hostel can share one Wi-Fi IP,
+// so successful logins don't count and the limit is loose; the per-username limit
+// does the real work.
 export const loginIpLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES,
-  limit: 100,
+  limit: 300,
   keyGenerator: ipKey,
+  skipSuccessfulRequests: true,
   store: store(),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: tooMany('Too many login attempts from this network. Please try again later.'),
+  message: tooMany('Too many failed login attempts from this network. Please try again later.'),
 });
 
+// Every open page renews its session every 15 minutes, so only failed renewals count.
 export const refreshIpLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES,
   limit: 300,
   keyGenerator: ipKey,
+  skipSuccessfulRequests: true,
   store: store(),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
