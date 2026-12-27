@@ -6,7 +6,6 @@ const menuRecommendationSchema = new Schema({
   categoryName: { type: String, required: true },
   dishId: { type: mongoose.Schema.Types.ObjectId, ref: 'Dish', required: true },
   voteScore: Number,
-  healthScore: Number,
   costEfficiency: Number,
   finalScore: Number,
   computedAt: { type: Date, default: Date.now },

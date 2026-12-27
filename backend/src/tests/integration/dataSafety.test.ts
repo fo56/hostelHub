@@ -233,15 +233,36 @@ describe('automatic menu generation from votes', () => {
     expect(await MessMenu.countDocuments({ hostelId: a.id })).toBe(0);
   });
 
-  it('half of the active students asking builds one draft and clears the requests', async () => {
+  const liveMenu = () => MessMenu.create({ hostelId: a.id, status: 'PUBLISHED', publishedAt: new Date(), effectiveFrom: new Date(), meals: [] });
+
+  it('half of the active students asking replaces the live menu and clears the requests', async () => {
+    const old = await liveMenu();
     const extra = await addStudents(3); // 4 active students in all
     await wantNewMenu(extra.slice(0, 2));
 
     expect(await maybeAutoGenerateMenu(a.id)).toBe(true);
-    const menus = await MessMenu.find({ hostelId: a.id });
-    expect(menus).toHaveLength(1);
-    expect(menus[0].status).toBe('DRAFT');
+    const live = await MessMenu.find({ hostelId: a.id, status: 'PUBLISHED' });
+    expect(live).toHaveLength(1);
+    expect(live[0].publishMethod).toBe('AUTO');
+    expect((await MessMenu.findById(old.id))!.status).toBe('ARCHIVED');
     expect(await StudentVote.countDocuments({ hostelId: a.id, wantsNewMenu: true })).toBe(0);
+  });
+
+  it('the live menu stays if the new one would have no dishes', async () => {
+    const old = await liveMenu();
+    await Dish.updateMany({ hostelId: a.id }, { $set: { status: 'INACTIVE' } });
+    await wantNewMenu(await addStudents(1));
+
+    expect(await maybeAutoGenerateMenu(a.id)).toBe(false);
+    expect((await MessMenu.findById(old.id))!.status).toBe('PUBLISHED');
+  });
+
+  it('requests from deactivated students do not count', async () => {
+    const extra = await addStudents(3);
+    await wantNewMenu(extra.slice(0, 2));
+    await User.updateOne({ _id: extra[0] }, { $set: { isActive: false } }); // 1 of 3 active students
+
+    expect(await maybeAutoGenerateMenu(a.id)).toBe(false);
   });
 
   it('only one build runs at a time per hostel', async () => {

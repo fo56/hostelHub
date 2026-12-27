@@ -217,7 +217,6 @@ export const computeMenuRecommendations = async (hostelId: string) => {
         mealName: '$mealType',
         categoryName: '$category',
         voteScore: 1,
-        healthEfficiency: 1,
         costEfficiency: 1,
         finalScore: 1,
         _id: 0 // Exclude original Dish _id

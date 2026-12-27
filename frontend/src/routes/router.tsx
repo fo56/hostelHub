@@ -4,10 +4,10 @@ import { useAuth } from '../hooks/useAuth'
 import AppLayout from '../components/common/AppLayout'
 import ErrorBoundary from '../components/common/ErrorBoundary'
 import ForcePasswordChange from '../components/common/ForcePasswordChange'
+import Home from '../pages/Home'
+import Login from '../pages/Login'
 
-// Lazy Load Pages
-const Login = lazy(() => import('../pages/Login'))
-const Home = lazy(() => import('../pages/Home'))
+// Lazy load pages, except Home and Login: they are small and are where visits start
 const AdminRegister = lazy(() => import('../pages/admin/AdminRegister'))
 
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))

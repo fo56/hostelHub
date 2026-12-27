@@ -3,9 +3,9 @@ import {
   createUser,
   bulkCreateUsers,
   getUsers,
-  getUser,
   deactivateUser,
   reactivateUser,
+  resetUserPassword,
   deleteUser,
   updateUser,
 } from '../controllers/adminUser.controller';
@@ -25,9 +25,6 @@ router.post('/bulk', bulkCreateUsers);
 // Get all users
 router.get('/', getUsers);
 
-// Get single user
-router.get('/:userId', getUser);
-
 // Update user
 router.put('/:userId', updateUser);
 
@@ -36,6 +33,9 @@ router.patch('/:userId/deactivate', deactivateUser);
 
 // Reactivate user
 router.patch('/:userId/reactivate', reactivateUser);
+
+// Reset a forgotten password
+router.post('/:userId/reset-password', resetUserPassword);
 
 // Delete user
 router.delete('/:userId', deleteUser);

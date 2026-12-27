@@ -12,8 +12,8 @@ import { IconAction } from '../../components/ui/icon-action'
 import { Pagination } from '../../components/ui/pagination'
 import { SortableHead } from '../../components/ui/sortable-head'
 import { TabBar } from '../../components/ui/tab-bar'
-import { Trash2, Ban, CheckCircle, Pencil } from 'lucide-react'
-import { CreateUserModal, BulkCreateModal, CsvImportModal, EditUserModal } from './components/UserModals'
+import { Trash2, Ban, CheckCircle, Pencil, KeyRound } from 'lucide-react'
+import { CreateUserModal, BulkCreateModal, CsvImportModal, EditUserModal, PasswordModal } from './components/UserModals'
 
 interface User {
   _id: string
@@ -47,6 +47,8 @@ export default function AdminUsers() {
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false)
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [resettingUser, setResettingUser] = useState<User | null>(null)
+  const [resetAccount, setResetAccount] = useState<(User & { rawPassword: string }) | null>(null)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
 
   const fetchUsers = async () => {
@@ -73,6 +75,18 @@ export default function AdminUsers() {
       toast.error((err as Error).message || 'Failed to delete user')
     } finally {
       setDeleteConfirmId(null)
+    }
+  }
+
+  const handleResetPassword = async () => {
+    if (!resettingUser) return
+    try {
+      const res = await request(`/admin/users/${resettingUser._id}/reset-password`, 'POST')
+      setResetAccount({ ...resettingUser, rawPassword: res.temporaryPassword })
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'Failed to reset password')
+    } finally {
+      setResettingUser(null)
     }
   }
 
@@ -189,6 +203,9 @@ export default function AdminUsers() {
                   {user._id !== currentUser?.id && !(user.role === 'ADMIN' && user.username.startsWith('admin@')) && (
                     <>
                       <IconAction icon={Pencil} title="Edit User" tone="primary" onClick={() => setEditingUser(user)} />
+                      {(user.role === 'STUDENT' || currentUser?.isPrimaryAdmin) && (
+                        <IconAction icon={KeyRound} title="Reset Password" tone="primary" onClick={() => setResettingUser(user)} />
+                      )}
                       <button
                         onClick={() => toggleUserStatus(user)}
                         className={`p-1.5 rounded transition-colors ${user.isActive ? 'text-muted hover:text-(--color-semantic-warning) hover:bg-(--color-semantic-warning)/10' : 'text-semantic-success hover:bg-semantic-success/10'}`} 
@@ -235,6 +252,17 @@ export default function AdminUsers() {
         }}
         user={editingUser}
       />
+
+      <ConfirmModal
+        isOpen={!!resettingUser}
+        onClose={() => setResettingUser(null)}
+        onConfirm={handleResetPassword}
+        title="Reset Password"
+        message={`Give ${resettingUser?.name || resettingUser?.username} a temporary password? Their old one stops working, and they must choose a new one when they sign in.`}
+        confirmLabel="Reset Password"
+      />
+
+      <PasswordModal title="Temporary Password" account={resetAccount} onClose={() => setResetAccount(null)} />
 
       <ConfirmModal
         isOpen={!!deleteConfirmId}

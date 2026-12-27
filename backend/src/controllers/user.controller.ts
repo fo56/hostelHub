@@ -1,10 +1,7 @@
 // controllers/user.controller.ts
 import { Request, Response } from 'express';
 import { User } from '../models/User';
-import { Hostel } from '../models/Hostel';
-import { validateNewPassword, applyNewPassword } from '../services/password.service';
-import bcrypt from 'bcrypt';
-import { generateAccessToken, generateRefreshToken, revokeAllRefreshTokens } from '../utils/jwt';
+import { changeOwnPassword, restartSessions } from '../services/password.service';
 
 export const getMe = async (req: Request, res: Response) => {
     const userPayload = req.user as any;
@@ -63,7 +60,6 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
       }
     }
 
-    let passwordChanged = false;
     if (password) {
       // A stolen session must not be enough to lock the real owner out.
       // 400, not 401: the client treats 401 as an expired session and refreshes.
@@ -71,40 +67,17 @@ export const updateProfile = async (req: Request, res: Response): Promise<void> 
         res.status(400).json({ message: 'Current password is required to set a new password' });
         return;
       }
-      if (!(await bcrypt.compare(currentPassword, dbUser.passwordHash || ''))) {
-        res.status(400).json({ message: 'Current password is incorrect' });
-        return;
-      }
-      // Same rules as /api/auth/change-password, so the profile form cannot be
-      // used to switch back to the shared default.
-      const hostel = await Hostel.findById(dbUser.hostelId).select('defaultPassword');
-      const error = await validateNewPassword(password, hostel?.defaultPassword, dbUser.passwordHash);
+      const error = await changeOwnPassword(dbUser, currentPassword, password);
       if (error) {
         res.status(400).json({ message: error });
         return;
       }
-      await applyNewPassword(dbUser, password);
-      passwordChanged = true;
     }
 
     await dbUser.save();
 
-    // Sign out every other device: their refresh tokens stop working.
-    // This device gets a fresh pair so the person who changed it stays signed in.
-    let tokens: { accessToken: string; refreshToken: string } | undefined;
-    if (passwordChanged) {
-      await revokeAllRefreshTokens(dbUser._id.toString());
-      tokens = {
-        accessToken: generateAccessToken({
-          userId: dbUser._id.toString(),
-          username: dbUser.username,
-          role: dbUser.role,
-          hostelId: dbUser.hostelId.toString(),
-          mustChangePassword: false,
-        }),
-        refreshToken: await generateRefreshToken(dbUser._id.toString()),
-      };
-    }
+    // This device gets a fresh pair, so the person who changed the password stays signed in.
+    const tokens = password ? await restartSessions(dbUser) : undefined;
 
     res.json({
       message: 'Profile updated successfully',

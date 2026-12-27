@@ -5,10 +5,17 @@
  * onboarding password, validate a proposed new password, and apply a password
  * change to a User document (hash, timestamp, and the forced-change flag).
  *
- * Boundaries: does not load or save documents, issue tokens, or send HTTP
- * responses. Callers own persistence and the request/response cycle.
+ * Boundaries: does not send HTTP responses. Only resetPassword saves the user;
+ * for the rest, callers do.
  */
+import { randomInt } from 'crypto';
 import bcrypt from 'bcrypt';
+import type { HydratedDocumentFromSchema } from 'mongoose';
+import { Hostel } from '../models/Hostel';
+import { User } from '../models/User';
+import { generateAccessToken, generateRefreshToken, revokeAllRefreshTokens } from '../utils/jwt';
+
+type UserDocument = HydratedDocumentFromSchema<typeof User.schema>;
 
 /**
  * Shared password that older versions gave to accounts created without one.
@@ -72,4 +79,62 @@ export const applyNewPassword = async (
   user.passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   user.passwordChangedAt = new Date();
   user.mustChangePassword = false;
+};
+
+/**
+ * Puts a new password on `user` if `currentPassword` is right and the new one is acceptable.
+ * Used by both the first-login change and the profile form, so their rules can't drift apart.
+ * Does not save.
+ *
+ * @returns An error message for the client, or null when the password was changed. Answer it
+ *   with 400, not 401: the client treats 401 as an expired session and refreshes.
+ */
+export const changeOwnPassword = async (
+  user: UserDocument,
+  currentPassword: string,
+  newPassword: unknown
+): Promise<string | null> => {
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash || ''))) return 'Current password is incorrect';
+
+  const hostel = await Hostel.findById(user.hostelId).select('defaultPassword');
+  const error = await validateNewPassword(newPassword, hostel?.defaultPassword, user.passwordHash);
+  if (error) return error;
+
+  await applyNewPassword(user, newPassword as string);
+  return null;
+};
+
+/** After a password change: signs out every device, and returns new tokens for this one. */
+export const restartSessions = async (user: UserDocument) => {
+  await revokeAllRefreshTokens(user._id.toString());
+  return {
+    accessToken: generateAccessToken({
+      userId: user._id.toString(),
+      username: user.username,
+      role: user.role,
+      hostelId: user.hostelId.toString(),
+      mustChangePassword: false,
+    }),
+    refreshToken: await generateRefreshToken(user._id.toString()),
+  };
+};
+
+// No characters that look alike, because people copy these by hand.
+const TEMPORARY_PASSWORD_CHARACTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/**
+ * Gives a user who forgot their password a temporary one, saves it, and signs them out.
+ * They must replace it at the next sign-in. Returns the temporary password, which is not
+ * stored anywhere in plain text.
+ */
+export const resetPassword = async (user: UserDocument): Promise<string> => {
+  const temporaryPassword = Array.from(
+    { length: 10 },
+    () => TEMPORARY_PASSWORD_CHARACTERS[randomInt(TEMPORARY_PASSWORD_CHARACTERS.length)]
+  ).join('');
+  await applyNewPassword(user, temporaryPassword);
+  user.mustChangePassword = true;
+  await user.save();
+  await revokeAllRefreshTokens(user._id.toString());
+  return temporaryPassword;
 };

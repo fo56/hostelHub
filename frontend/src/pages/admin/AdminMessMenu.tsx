@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useApi } from '../../hooks/useApi'
 import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
+import { Modal } from '../../components/ui/modal'
 import { MenuHistoryModal } from './components/MenuHistoryModal'
 import { MenuSlotsTable } from './components/MenuSlotsTable'
-import { RatingTrendModal } from './components/RatingTrendModal'
+
+// The chart library is large, so it loads only when the trend is opened.
+const RatingTrendModal = lazy(() => import('./components/RatingTrendModal'))
 
 export default function AdminMessMenu() {
   const { request } = useApi()
@@ -129,7 +132,17 @@ export default function AdminMessMenu() {
           onDeleted={(id) => { if (menu?._id === id) fetchMenuData() }}
         />
       )}
-      <RatingTrendModal isOpen={showTrendModal} onClose={() => setShowTrendModal(false)} trendStats={trendStats} />
+      {showTrendModal && (
+        <Suspense
+          fallback={
+            <Modal isOpen onClose={() => setShowTrendModal(false)} title="Overall Rating Trend" maxWidth="max-w-[95vw]">
+              <p className="h-[75vh] flex items-center justify-center text-body text-muted">Loading chart...</p>
+            </Modal>
+          }
+        >
+          <RatingTrendModal isOpen onClose={() => setShowTrendModal(false)} trendStats={trendStats} />
+        </Suspense>
+      )}
 
       {/* MENU PREVIEW TABLE */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 mb-4 mt-2">

@@ -76,17 +76,21 @@ describe('login', () => {
     }
   });
 
-  it('limits login attempts per IP across usernames', async () => {
+  it('a shared network is limited by failed logins and renewals only', async () => {
     const ip = freshIp();
-    let lastStatus = 0;
-    for (let i = 0; i < 101; i++) {
-      const res = await request(app)
-        .post('/api/auth/login')
-        .set('X-Forwarded-For', ip)
-        .send({ username: `nobody${i}@${a.domain}`, password: 'x' });
-      lastStatus = res.status;
+    const post = (path: string, body: object) => request(app).post(`/api/auth/${path}`).set('X-Forwarded-For', ip).send(body);
+    const signIn = () => post('login', { username: a.student.username, password: PASSWORD });
+
+    // No password, so these fail without a slow password check.
+    for (let i = 0; i < 299; i++) expect((await post('login', { username: `nobody${i}` })).status).toBe(400);
+    for (let i = 0; i < 3; i++) expect((await signIn()).status).toBe(200);
+    await post('login', { username: 'nobody299' });
+    expect((await signIn()).status).toBe(429);
+
+    for (let i = 0; i < 299; i++) expect((await post('refresh', { refreshToken: 'bad' })).status).toBe(401);
+    for (let i = 0; i < 3; i++) {
+      expect((await post('refresh', { refreshToken: await issueRefreshToken(a.student.id) })).status).toBe(200);
     }
-    expect(lastStatus).toBe(429);
   });
 
   it('limits hostel registration per IP', async () => {
@@ -99,6 +103,34 @@ describe('login', () => {
     }
     expect(statuses.slice(0, 5)).toEqual([400, 400, 400, 400, 400]);
     expect(statuses[5]).toBe(429);
+  });
+});
+
+describe('resetting a forgotten password', () => {
+  const reset = (admin: keyof SeededHostel, userId: string) =>
+    request(app).post(`/api/admin/users/${userId}/reset-password`).set(bearer(a[admin] as any));
+  const login = (password: string) =>
+    request(app).post('/api/auth/login').set('X-Forwarded-For', freshIp()).send({ username: a.student.username, password });
+
+  it('gives a temporary password that must be changed, and ends the old password, sessions and lock', async () => {
+    await issueRefreshToken(a.student.id);
+    for (let i = 0; i < 5; i++) await login('forgotten');
+
+    const res = await reset('usersAdmin', a.student.id);
+    expect(res.status).toBe(200);
+    expect(await refreshTokenCount(a.student.id)).toBe(0);
+
+    expect((await login(PASSWORD)).status).toBe(401);
+    const back = await login(res.body.temporaryPassword);
+    expect(back.status).toBe(200);
+    expect(back.body.user.mustChangePassword).toBe(true);
+  });
+
+  it('only the primary admin can reset another admin, and nobody can reset the primary admin', async () => {
+    expect((await reset('usersAdmin', a.menuAdmin.id)).status).toBe(403);
+    expect((await reset('usersAdmin', a.primaryAdmin.id)).status).toBe(403);
+    expect((await reset('primaryAdmin', a.primaryAdmin.id)).status).toBe(403);
+    expect((await reset('primaryAdmin', a.menuAdmin.id)).status).toBe(200);
   });
 });
 

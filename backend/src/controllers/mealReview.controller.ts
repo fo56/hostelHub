@@ -58,12 +58,12 @@ export const submitMealReview = async (req: Request, res: Response) => {
     // again by sending a different time of day.
     const servedDay = typeof servedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(servedOn)
       ? servedOn
-      : hostelToday(parsed).date;
+      : hostelToday(parsed);
     const servedDate = new Date(`${servedDay}T00:00:00.000Z`);
 
     // Compare calendar days in the hostel's time zone: between midnight and
     // 5:30 AM in India, the hostel's today is already tomorrow in UTC.
-    if (servedDay > hostelToday().date) {
+    if (servedDay > hostelToday()) {
       return res.status(400).json({
         message: 'Cannot review a future meal'
       });

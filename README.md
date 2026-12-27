@@ -85,7 +85,7 @@
    ```
 
 4. **Seed a Test Database (Optional but Recommended):**
-   `npm run seed` builds a separate test database with the "home" hostel: its meal plan, issue categories, menu rules and 200 dishes (from `backend/seed/fixtures/home-hostel.json`), plus an admin and five sample students.
+   `npm run seed` builds a separate test database with the "home" hostel: its meal plan, issue categories, menu rules and 250 dishes (from `backend/seed/fixtures/home-hostel.json`), plus an admin and five sample students.
    ```bash
    # In the backend directory
    npm run seed
@@ -121,13 +121,20 @@ cd backend && npm test    # the first run downloads a MongoDB binary
 cd frontend && npm test
 ```
 
-GitHub Actions runs type checks, both test suites, the builds and an end-to-end script (`backend/e2e-test.ts`) on every pull request to `main`.
+GitHub Actions runs type checks, both test suites and the builds on every pull request to `main`.
 
 ## Deployment
 
 - **Frontend:** a static build (`npm run build`, output in `dist`). `frontend/vercel.json` holds the routing rule for Vercel. Set `VITE_API_URL` to the backend's address, including `/api`, before building.
 - **Backend:** run `npm run build`, then `npm start`, on a Node host such as Render. Set the variables from `backend/.env.example`, with `FRONTEND_URL` as the site's address.
 - **Database:** MongoDB Atlas or another replica set. If it has data from before December 25, 2026, run `npm run migrate:published-menus` in `backend` once with `MONGODB_URI` pointing at it. It leaves one published menu per hostel.
+
+## Forgotten passwords
+
+An admin resets a password on the Users page and passes on the temporary one. If the primary admin is locked out, run this in `backend` with `MONGODB_URI` pointing at the live database:
+```bash
+npm run reset-admin-password -- admin@yourhostel
+```
 
 ---
 
@@ -147,7 +154,6 @@ codebase-analysis-docs/   How the code works, for developers
 ```
 
 ## Documentation
-- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): data model, sign-in, each feature, every API endpoint, configuration and [known gaps](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#14-things-you-must-know-before-changing-code)
-- [More architecture diagrams](codebase-analysis-docs/assets/ARCHITECTURE_DIAGRAMS.md)
+- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): architecture, the main flows, data model, API routes and [what to know before changing code](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#before-you-change-code)
 
 Protected API routes need an `Authorization: Bearer <token>` header with the access token from `POST /api/auth/login`.

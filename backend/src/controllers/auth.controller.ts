@@ -4,8 +4,8 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import { User } from '../models/User';
 import { Hostel } from '../models/Hostel';
-import { generateAccessToken, generateRefreshToken, verifyRefreshToken, refreshAccessToken, revokeRefreshToken, revokeAllRefreshTokens } from '../utils/jwt';
-import { isSharedDefaultPassword, validateNewPassword, applyNewPassword } from '../services/password.service';
+import { generateAccessToken, generateRefreshToken, verifyRefreshToken, refreshAccessToken, revokeRefreshToken } from '../utils/jwt';
+import { isSharedDefaultPassword, changeOwnPassword, restartSessions } from '../services/password.service';
 
 // ADMIN REGISTRATION
 export const registerAdmin = async (req: Request, res: Response): Promise<void> => {
@@ -213,31 +213,13 @@ export const changePassword = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    // 400, not 401: the client treats 401 as an expired session and refreshes.
-    if (!(await bcrypt.compare(currentPassword, user.passwordHash || ''))) {
-      res.status(400).json({ message: 'Current password is incorrect' });
-      return;
-    }
-
-    const hostel = await Hostel.findById(user.hostelId).select('defaultPassword');
-    const error = await validateNewPassword(newPassword, hostel?.defaultPassword, user.passwordHash);
+    const error = await changeOwnPassword(user, currentPassword, newPassword);
     if (error) {
       res.status(400).json({ message: error });
       return;
     }
-
-    await applyNewPassword(user, newPassword);
     await user.save();
-
-    await revokeAllRefreshTokens(user._id.toString());
-    const accessToken = generateAccessToken({
-      userId: user._id.toString(),
-      username: user.username,
-      role: user.role,
-      hostelId: user.hostelId.toString(),
-      mustChangePassword: false
-    });
-    const refreshToken = await generateRefreshToken(user._id.toString());
+    const { accessToken, refreshToken } = await restartSessions(user);
 
     res.status(200).json({
       message: 'Password changed successfully',
