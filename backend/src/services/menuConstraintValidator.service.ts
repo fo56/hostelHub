@@ -66,7 +66,7 @@ export function validateConstraints(
     }
 
     if (r.condition !== true && (!isObject(r.condition) || Object.keys(r.condition).length === 0)) {
-      errors.push(`${label} has an empty or unreadable condition.`);
+      errors.push(`${label} could not be read by the AI. Preview the rules again.`);
       return;
     }
 

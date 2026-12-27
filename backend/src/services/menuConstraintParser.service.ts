@@ -3,6 +3,11 @@ import { logger } from '../utils/logger';
 
 let ai: GoogleGenAI | null = null;
 
+/** Tried in order: Google often turns requests to one model away while another has room. */
+const MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+
+const isBusy = (err: any) => err?.status === 503 || err?.status === 429;
+
 const RULE_SCHEMA = {
   type: 'object',
   properties: {
@@ -82,23 +87,33 @@ export async function parseMenuConstraints(
   if (!ai) {
     ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
-      // Gemini often answers 503 for a moment when it is busy.
-      httpOptions: { retryOptions: { attempts: 4, maxDelay: 8 } },
+      httpOptions: { retryOptions: { attempts: 3, maxDelay: 4 } },
     });
   }
 
-  const result = await ai.models.generateContent({
-    model: 'gemini-3.6-flash',
+  const client = ai;
+  const ask = (model: string) => client.models.generateContent({
+    model,
     contents: `${SYSTEM_PROMPT}\n\nDish catalog:\n${JSON.stringify(dishCatalog)}\n\nAdmin's rules:\n${text}`,
     config: {
       responseMimeType: 'application/json',
       responseSchema: RULE_SCHEMA,
     },
-  }).catch((err) => {
-    if (err?.status !== 503 && err?.status !== 429) throw err;
-    logger.warn('APP', `Gemini is busy (${err.status})`);
-    throw Object.assign(new Error('The AI is busy right now. Try again in a minute.'), { status: 503, expose: true });
   });
+
+  let result: Awaited<ReturnType<typeof ask>> | undefined;
+  for (const model of MODELS) {
+    try {
+      result = await ask(model);
+      break;
+    } catch (err: any) {
+      if (!isBusy(err)) throw err;
+      logger.warn('APP', `${model} is busy (${err.status})`);
+    }
+  }
+  if (!result) {
+    throw Object.assign(new Error('The AI is busy right now. Try again in a minute.'), { status: 503, expose: true });
+  }
 
   const responseText = (result.text as string).replace(/```json/g, '').replace(/```/g, '').trim();
 
@@ -112,7 +127,8 @@ export async function parseMenuConstraints(
           try {
              r.condition = JSON.parse(r.condition);
           } catch(e) {
-             r.condition = { "==": [1, 1] }; // Fallback
+             // Left as text, so validateConstraints refuses the rule. Read as
+             // "always", "Dal on Monday" would ask for dal every day.
           }
       }
   }

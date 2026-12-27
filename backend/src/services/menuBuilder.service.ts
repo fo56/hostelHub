@@ -89,6 +89,8 @@ type WeekPlan = Map<number, string>[];
 // Far above any dish's score (0-200), so neither happens unless nothing else is possible.
 const EMPTY_DAY_COST = 100_000;
 const OVER_CAP_COST = 10_000;
+// Below the cap's cost, so a dish still comes back on another day before it goes over its cap.
+const DAY_AFTER_COST = 1_000;
 
 const inScope = (rule: Rule, slot: PlanSlot) =>
   !rule.appliesTo?.categoryName || slot.categoryName === undefined || rule.appliesTo.categoryName === slot.categoryName;
@@ -199,6 +201,14 @@ export function solveWeek(
         servings.set(varKey, { slotId, dishId: dish.dishId, day });
         model.variables[varKey] = { score, [`slot_${slotId}_${day}`]: 1, [capKey]: 1 };
         for (const key of keys) model.variables[varKey][key] = 1;
+        // Dishes repeat when there are too few, or when rules hold the others back,
+        // but not two days running if it can be helped.
+        for (const start of [day - 1, day]) {
+          const pairKey = `pair_${slotId}_${dish.dishId}_${start}`;
+          model.constraints[pairKey] = { max: 1 };
+          model.variables[varKey][pairKey] = 1;
+          model.variables[`again_${slotId}_${dish.dishId}_${start}`] = { score: -DAY_AFTER_COST, [pairKey]: -1 };
+        }
         model.ints[varKey] = 1;
       }
     }

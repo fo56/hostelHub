@@ -37,6 +37,13 @@ describe('Menu Builder MILP Solver', () => {
     expect(new Set(assignment.values()).size).toBe(7);
   });
 
+  it.each([2, 3, 4, 5, 6])('with only %i dishes, none comes up two days running', (count) => {
+    const candidates = Array.from({ length: count }, (_, i) => ({ dishId: `dish${i}`, finalScore: 5 - i, tags: [], name: `Dish ${i}`, _id: `d${i}` }));
+    const assignment = solveMealAssignment(candidates, openDays, mealType, [], new Map(), 'Standard')!;
+    expect(assignment.size).toBe(7);
+    for (const day of openDays.slice(1)) expect(assignment.get(day)).not.toBe(assignment.get(day - 1));
+  });
+
   it('should enforce strict LIMIT rules via MILP', () => {
     const candidates = [
       { dishId: 'dish1', finalScore: 5.0, tags: ['Chicken'], name: 'Chicken Curry', _id: 'd1' },
