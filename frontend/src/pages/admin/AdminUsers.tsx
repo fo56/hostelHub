@@ -13,7 +13,8 @@ import { Pagination } from '../../components/ui/pagination'
 import { SortableHead } from '../../components/ui/sortable-head'
 import { TabBar } from '../../components/ui/tab-bar'
 import { Trash2, Ban, CheckCircle, Pencil, KeyRound } from 'lucide-react'
-import { CreateUserModal, BulkCreateModal, CsvImportModal, EditUserModal, PasswordModal } from './components/UserModals'
+import { CreateUserModal, EditUserModal, PasswordModal } from './components/UserModals'
+import { BulkCreateModal, CsvImportModal } from './components/UserImportModals'
 
 interface User {
   _id: string

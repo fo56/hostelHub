@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { solveMealAssignment } from '../services/menuBuilder.service';
+import { solveMealAssignment } from '../services/menuSolver.service';
 
 describe('Menu Builder MILP Solver', () => {
   const openDays = [0, 1, 2, 3, 4, 5, 6];

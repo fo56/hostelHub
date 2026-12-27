@@ -5,7 +5,7 @@ import AdminDishes from './AdminDishes'
 import AdminIssues from './AdminIssues'
 import AdminMessMenu from './AdminMessMenu'
 import AdminSettings from './AdminSettings'
-import { CsvImportModal } from './components/UserModals'
+import { CsvImportModal } from './components/UserImportModals'
 
 const request = vi.fn()
 vi.mock('@/hooks/useApi', () => ({ useApi: () => ({ request }) }))

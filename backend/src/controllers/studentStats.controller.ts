@@ -1,3 +1,4 @@
+import { logger } from '../utils/logger';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { User } from '../models/User';
@@ -70,7 +71,7 @@ export const getStudentStats = async (req: Request, res: Response) => {
         dishCatalog
       });
     } catch (error) {
-      console.error(error);
+      logger.error('APP', 'Failed to fetch student stats', error);
       return res.status(500).json({ message: 'Failed to fetch student stats' });
     }
 };

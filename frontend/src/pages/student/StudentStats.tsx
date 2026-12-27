@@ -97,7 +97,7 @@ export default function StudentStats() {
       </section>
 
       {error && (
-        <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400">
+        <div className="p-4 rounded-xl border border-(--color-semantic-error)/20 bg-(--color-semantic-error)/10 text-(--color-semantic-error)">
           {error}
         </div>
       )}
