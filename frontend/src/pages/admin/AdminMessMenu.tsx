@@ -159,7 +159,7 @@ export default function AdminMessMenu() {
           <Button onClick={() => setShowTrendModal(true)} variant="secondary" className="flex-1 sm:flex-none whitespace-nowrap">
             Rating Stats
           </Button>
-          <Button onClick={handleGenerateMenu} disabled={generating || totalVoters === 0} variant="secondary" className="flex-1 sm:flex-none whitespace-nowrap">
+          <Button onClick={handleGenerateMenu} disabled={generating} variant="secondary" className="flex-1 sm:flex-none whitespace-nowrap">
             {generating ? 'Generating...' : 'Generate New Menu'}
           </Button>
           {menu && (

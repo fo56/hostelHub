@@ -268,3 +268,35 @@ it('unreadable JSON is still a bad request', async () => {
   const res = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{oops');
   expect(res.status).toBe(400);
 });
+
+describe('dish names', () => {
+  it('can repeat in another meal, but not within one meal', async () => {
+    const add = (mealType: string) =>
+      request(app).post('/api/admin/dishes').set(bearer(a.primaryAdmin))
+        .send({ name: 'Poha Special', mealType, category: 'Main Course', priceScore: 3, healthScore: 3 });
+    expect((await add('Breakfast')).status).toBe(201);
+    expect((await add('Dinner')).status).toBe(201);
+    const again = await add('Dinner');
+    expect(again.body.message).toBe('This dish already exists for Dinner');
+  });
+
+  it('an edit cannot blank a name or repeat another dish of the meal', async () => {
+    const dish = await Dish.create({ hostelId: a.id, name: 'Kheer', mealType: 'Dinner', category: 'Main Course', status: 'ACTIVE' });
+    await Dish.create({ hostelId: a.id, name: 'Halwa', mealType: 'Dinner', category: 'Main Course', status: 'ACTIVE' });
+    const rename = (name: string) =>
+      request(app).put(`/api/admin/dishes/${dish.id}`).set(bearer(a.primaryAdmin))
+        .send({ name, mealType: 'Dinner', category: 'Main Course', priceScore: 3, healthScore: 3 });
+    expect((await rename('halwa')).status).toBe(409);
+    expect((await rename('  ')).status).toBe(400);
+    expect((await rename('KHEER')).status).toBe(200);
+  });
+});
+
+describe('generating a menu without dishes', () => {
+  it('is refused, so an empty menu cannot be published', async () => {
+    await Dish.deleteMany({ hostelId: a.id });
+    const res = await request(app).post('/api/admin/menu/generate').set(bearer(a.primaryAdmin));
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Add some dishes before generating a menu.');
+  });
+});

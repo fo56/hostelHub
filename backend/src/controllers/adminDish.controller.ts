@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Request, Response } from 'express';
 import { Dish } from '../models/Dish';
 import { ActivityLog } from '../models/ActivityLog';
+import { findByName } from './dish.controller';
 
 export const fetchDishes = async (req: Request, res: Response) => {
     const { status } = req.query;
@@ -86,10 +87,20 @@ export const updateDish = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'priceScore and healthScore must be numbers between 1 and 5' });
     }
 
+    if (!mongoose.isValidObjectId(id)) return res.status(400).json({ message: 'Invalid ID' });
+    if (typeof name !== 'string' || !name.trim() || !mealType || !category) {
+      return res.status(400).json({ message: 'Name, mealType, and category are required' });
+    }
+
+    const sameName = await findByName(hostelId, mealType, name);
+    if (sameName && sameName.id !== id) {
+      return res.status(409).json({ message: `This dish already exists for ${mealType}` });
+    }
+
     const dish = await Dish.findOneAndUpdate(
       { _id: id, hostelId },
       { name, mealType, category, tags, priceScore, healthScore, itemClass },
-      { new: true }
+      { new: true, runValidators: true }
     );
 
     if (!dish) return res.status(404).json({ message: 'Dish not found or unauthorized' });

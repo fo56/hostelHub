@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Pencil, Trash2, CheckCircle, XCircle, Ban } from 'lucide-react'
 import { useApi } from '@/hooks/useApi'
+import { logError } from '@/lib/logger'
 import { compareValues, useSort } from '@/hooks/useSort'
 import { ItemClassBadge, ScoreBar, StarRating, VoteCount } from '@/components/common/DishCells'
 import { Button } from '@/components/ui/button'
@@ -54,7 +55,7 @@ export default function AdminDishes() {
   useEffect(() => {
     request('/admin/settings/options')
       .then((data) => setMealPlan(data?.mealPlan || []))
-      .catch((err) => console.error('Failed to load settings', err))
+      .catch((err) => logError('APP', 'Failed to load settings', err))
   }, [])
 
   useEffect(() => {

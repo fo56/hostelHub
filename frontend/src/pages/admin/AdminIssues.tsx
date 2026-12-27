@@ -74,8 +74,7 @@ export default function AdminIssues() {
       const response = await request('/issues/admin/all', 'GET');
       setIssues(response.issues || []);
     } catch (error: any) {
-      logError('APP', 'Failed to fetch issues:', error);
-      toast.error('Failed to load issues');
+      logError('APP', 'Failed to load issues', error);
     } finally {
       setLoading(false);
     }
@@ -109,7 +108,10 @@ export default function AdminIssues() {
     const { key, direction } = sortConfig;
     filteredIssues.sort((a, b) => compareValues(sortValue(a, key), sortValue(b, key), direction));
   }
-  const paginatedIssues = filteredIssues.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(filteredIssues.length / ITEMS_PER_PAGE);
+  // Closing the only issue on the last page leaves that page empty.
+  const page = Math.max(1, Math.min(currentPage, totalPages));
+  const paginatedIssues = filteredIssues.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const handleDownloadPdf = () => {
     let url = `${API_BASE_URL}/issues/admin/export.pdf?status=${encodeURIComponent(filterStatus)}`;
@@ -141,8 +143,7 @@ export default function AdminIssues() {
       window.URL.revokeObjectURL(windowUrl);
     })
     .catch(err => {
-      toast.error('Failed to download PDF');
-      logError('APP', 'Error downloading PDF:', err);
+      logError('APP', 'Failed to download PDF', err);
     });
   };
 
@@ -159,7 +160,7 @@ export default function AdminIssues() {
           tabClassName="capitalize"
         />
 
-        <div className="flex items-center gap-3 pb-2 w-full md:w-auto">
+        <div className="flex flex-wrap items-center gap-3 pb-2 w-full md:w-auto">
           <Select
             value={filterStatus}
             onChange={e => { setFilterStatus(e.target.value); setCurrentPage(1); }}
@@ -197,8 +198,8 @@ export default function AdminIssues() {
       {!loading && filteredIssues.length > 0 && (
         <Card className="overflow-hidden shadow-none border-hairline flex flex-col">
           <Pagination
-            currentPage={currentPage}
-            totalPages={Math.ceil(filteredIssues.length / ITEMS_PER_PAGE)}
+            currentPage={page}
+            totalPages={totalPages}
             onPageChange={setCurrentPage}
             totalItems={filteredIssues.length}
             itemsPerPage={ITEMS_PER_PAGE}

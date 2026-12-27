@@ -20,16 +20,21 @@ describe('Menu Builder MILP Solver', () => {
     // Check if assignments are valid
     expect(assignment.size).toBe(7); // 7 days filled
     
-    // Max usage of any dish should be roughly 7 / 3 = ~3 max per week due to default limits
     const usageCounts = new Map<string, number>();
     for (const [day, dishId] of assignment.entries()) {
        usageCounts.set(dishId, (usageCounts.get(dishId) || 0) + 1);
     }
     
-    // Default limit should be Math.max(2, Math.ceil(7 / 3) + 1) = 4
+    // Three dishes over seven days: at most ceil(7 / 3) = 3 each.
     for (const count of usageCounts.values()) {
-       expect(count).toBeLessThanOrEqual(4);
+       expect(count).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('serves every dish once when there are enough for the week', () => {
+    const candidates = Array.from({ length: 12 }, (_, i) => ({ dishId: `dish${i}`, finalScore: 5 - i / 10, tags: [], name: `Dish ${i}`, _id: `d${i}` }));
+    const assignment = solveMealAssignment(candidates, openDays, mealType, [], new Map(), 'Standard')!;
+    expect(new Set(assignment.values()).size).toBe(7);
   });
 
   it('should enforce strict LIMIT rules via MILP', () => {
@@ -147,13 +152,12 @@ describe('Menu Builder MILP Solver', () => {
     const assignment = solveMealAssignment(candidates, [0, 1, 2, 3, 4, 5, 6], mealType, [], historyMap, 'Standard')!;
     
     // We expect the solver to NOT pick 'dish_max' 7 times in a row. 
-    // In fact, because of the variety limits, no dish can be picked more than Math.max(2, Math.ceil(7 / 5) + 1) = 3 times.
+    // In fact, because of the variety limits, no dish can be picked more than Math.ceil(7 / 5) = 2 times.
     let maxCount = 0;
     for (const dishId of assignment.values()) {
       if (dishId === 'dish_max') maxCount++;
     }
 
-    expect(maxCount).toBeLessThan(7);
-    expect(maxCount).toBeLessThanOrEqual(3);
+    expect(maxCount).toBeLessThanOrEqual(2);
   });
 });

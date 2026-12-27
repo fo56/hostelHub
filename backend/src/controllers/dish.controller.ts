@@ -4,9 +4,9 @@ import { Dish } from '../models/Dish';
 import { ActivityLog } from '../models/ActivityLog';
 import { escapeRegex } from '../utils/text';
 
-/** Finds a dish of this hostel with the same name, ignoring capitals and outer spaces. */
-const findByName = (hostelId: string | Types.ObjectId, name: string) =>
-  Dish.findOne({ hostelId, name: { $regex: `^${escapeRegex(name.trim())}$`, $options: 'i' } });
+/** Finds a dish with the same name in this meal of the hostel, ignoring capitals and outer spaces. */
+export const findByName = (hostelId: string | Types.ObjectId, mealType: string, name: string) =>
+  Dish.findOne({ hostelId, mealType: String(mealType), name: { $regex: `^${escapeRegex(name.trim())}$`, $options: 'i' } });
 
 // Admin can suggest/add a dish directly
 export const createAdminDish = async (req: Request, res: Response) => {
@@ -23,10 +23,10 @@ export const createAdminDish = async (req: Request, res: Response) => {
     }
     if (typeof name !== 'string') return res.status(400).json({ message: 'Name must be text' });
 
-    const existingDish = await findByName(hostelId, name);
+    const existingDish = await findByName(hostelId, mealType, name);
 
     if (existingDish) {
-      return res.status(409).json({ message: 'Dish already exists in this hostel' });
+      return res.status(409).json({ message: `This dish already exists for ${mealType}` });
     }
 
     const validPriceScore = typeof priceScore === 'number' && priceScore >= 1 && priceScore <= 5 ? priceScore : 3;
@@ -64,10 +64,10 @@ export const suggestDish = async (req: Request, res: Response) => {
     }
     if (typeof name !== 'string') return res.status(400).json({ message: 'Name must be text' });
 
-    const existingDish = await findByName(hostelId, name);
+    const existingDish = await findByName(hostelId, mealType, name);
 
     if (existingDish) {
-      return res.status(409).json({ message: 'Dish already exists in this hostel' });
+      return res.status(409).json({ message: `This dish already exists for ${mealType}` });
     }
 
     const dish = await Dish.create({

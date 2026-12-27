@@ -129,11 +129,9 @@
           "tag": "Dal"
         },
         "condition": {
-          "==": [
-            {
-              "var": "day"
-            },
-            0
+          "and": [
+            { "==": [{ "var": "day" }, 0] },
+            { "in": [{ "var": "category" }, ["MAIN_SABZI", "MAIN_COURSE", "SIDE_COURSE"]] }
           ]
         },
         "sourcePhrase": "Dal on Monday"

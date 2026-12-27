@@ -56,6 +56,8 @@ export default function AdminUsers() {
     try {
       const res = await request('/admin/users')
       setUsers(res.users)
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'Failed to load users')
     } finally {
       setLoading(false)
     }
@@ -108,7 +110,10 @@ export default function AdminUsers() {
     const key = sortConfig.key as keyof User
     tabUsers.sort((a, b) => compareValues(a[key], b[key], sortConfig.direction))
   }
-  const paginatedUsers = tabUsers.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+  const totalPages = Math.ceil(tabUsers.length / ITEMS_PER_PAGE)
+  // Deleting the only user on the last page leaves that page empty.
+  const page = Math.max(1, Math.min(currentPage, totalPages))
+  const paginatedUsers = tabUsers.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE)
   const sortProps = { sortConfig, onSort: handleSort }
 
   return (
@@ -141,8 +146,8 @@ export default function AdminUsers() {
       {!loading && tabUsers.length > 0 && (
         <Card className="overflow-hidden shadow-none border-hairline flex flex-col">
           <Pagination
-            currentPage={currentPage}
-            totalPages={Math.ceil(tabUsers.length / ITEMS_PER_PAGE)}
+            currentPage={page}
+            totalPages={totalPages}
             onPageChange={setCurrentPage}
             totalItems={tabUsers.length}
             itemsPerPage={ITEMS_PER_PAGE}

@@ -146,7 +146,7 @@ export const createUser = async (req: Request, res: Response) => {
     await ActivityLog.create({
       hostelId: admin.hostelId,
       userId: adminId,
-      action: `Created student - ${name || username} (${username})`,});
+      action: `Created ${role.toLowerCase()} - ${name || username} (${username})`,});
 
     return res.status(201).json({
       message: 'User created successfully',

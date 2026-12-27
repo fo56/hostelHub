@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { authService } from '../services/auth.service';
-import toast from 'react-hot-toast';
 import { apiCache } from '../lib/apiCache';
 import { isAuthRejection, SERVER_UNREACHABLE_MESSAGE } from '../lib/authErrors';
 import { API_BASE_URL } from '../lib/constants';
@@ -8,12 +7,12 @@ import { API_BASE_URL } from '../lib/constants';
 let refreshPromise: Promise<any> | null = null;
 
 interface RequestOptions {
-  skipToast?: boolean;
   skipCache?: boolean;
 }
 
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
+/** Sends API requests. Errors are thrown, not shown: each caller tells the user what failed. */
 export const useApi = () => {
   const getToken = () => {
     return localStorage.getItem('accessToken');
@@ -59,7 +58,6 @@ export const useApi = () => {
       // fetch rejects only when the server can't be reached at all.
       const send = () =>
         fetch(`${API_BASE_URL}${endpoint}`, config).catch(() => {
-          if (!options?.skipToast) toast.error(SERVER_UNREACHABLE_MESSAGE);
           throw new Error(SERVER_UNREACHABLE_MESSAGE);
         });
 
@@ -95,7 +93,6 @@ export const useApi = () => {
           // The server couldn't be reached to refresh: keep the session and
           // let the user try again.
           if (err instanceof Error && err.message === SERVER_UNREACHABLE_MESSAGE) throw err;
-          if (!options?.skipToast) toast.error(SERVER_UNREACHABLE_MESSAGE);
           throw new Error(SERVER_UNREACHABLE_MESSAGE);
         }
       }
@@ -113,10 +110,7 @@ export const useApi = () => {
           errorMessage = 'Server error. Please try again later.';
         }
 
-        if (!options?.skipToast) {
-          toast.error(errorMessage);
-        }
-        throw new Error(errorMessage);
+        throw Object.assign(new Error(errorMessage), { details: errorData.errors });
       }
 
       const responseData = await response.json();

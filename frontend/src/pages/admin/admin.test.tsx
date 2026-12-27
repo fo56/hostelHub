@@ -3,10 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import toast from 'react-hot-toast'
 import AdminDishes from './AdminDishes'
 import AdminIssues from './AdminIssues'
+import AdminMessMenu from './AdminMessMenu'
+import AdminSettings from './AdminSettings'
 import { CsvImportModal } from './components/UserModals'
 
 const request = vi.fn()
 vi.mock('@/hooks/useApi', () => ({ useApi: () => ({ request }) }))
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ logout: vi.fn() }) }))
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 
 const answer = (routes: Record<string, unknown>) =>
@@ -74,5 +77,30 @@ describe('pages for admins without the settings permission', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
     const query = new URL(fetchMock.mock.calls[0][0], 'http://localhost').searchParams
     expect(Object.fromEntries(query)).toEqual({ status: 'ACTIVE', category: 'Plumbing', priority: 'HIGH' })
+  })
+})
+
+describe('making a menu', () => {
+  it('a hostel with no votes yet can generate its first menu', async () => {
+    answer({
+      '/admin/menu/preview': null,
+      '/admin/menu/voting/stats': { totalVoters: 0, totalStudents: 0, requestsNewMenu: 0 },
+      '/admin/reviews/stats': {},
+      '/admin/menu/generate': {},
+    })
+    render(<AdminMessMenu />)
+    fireEvent.click(await screen.findByRole('button', { name: /generate/i }))
+    await waitFor(() => expect(request).toHaveBeenCalledWith('/admin/menu/generate', 'POST', {}))
+  })
+
+  it('shows which rules clash', async () => {
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+    request.mockImplementation(async (endpoint: string) => {
+      if (!endpoint.endsWith('/preview')) return { mealPlan: [], offDays: [], issueCategories: [], menuConstraintsText: 'Pizza on Monday' }
+      throw Object.assign(new Error('Could not produce a consistent rule set'), { details: ['Rule "Pizza" names no dish.'] })
+    })
+    render(<AdminSettings />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview Rules' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Rule "Pizza" names no dish.')
   })
 })
