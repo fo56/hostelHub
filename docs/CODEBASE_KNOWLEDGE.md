@@ -16,7 +16,7 @@ flowchart LR
   guards["Token, role and permission checks<br/>middlewares/"]
   ctl["Controllers<br/>controllers/"]
   score["Dish scoring<br/>menuComputation.service.ts"]
-  solver["Menu solver<br/>menuBuilder.service.ts"]
+  solver["Menu builder and solver<br/>menuBuilder.service.ts<br/>menuSolver.service.ts"]
   auto["Automatic menu<br/>menuAutoGenerate.service.ts"]
   parser["Rule parser<br/>menuConstraintParser.service.ts"]
   gemini["Google Gemini API"]
@@ -129,13 +129,13 @@ Every path starts with `/api`. Admin routes need the permission shown.
 - **"Today" is India time** (`hostelToday` in both packages). In UTC it is still yesterday there until 5:30 AM.
 - **The four meal names are fixed** in `MealReview.ts`, `Hostel.ts`, `mealReview.controller.ts`, the rule parser and validator, and `RatingTrendModal.tsx`.
 - **The primary admin is recognised in two ways**: the `isPrimaryAdmin` flag, and the username `admin@<domain>` when listing, deactivating or deleting.
-- **A new permission** must be added in `User.ts`, `requirePermission.middleware.ts`, `adminUser.controller.ts`, `auth.controller.ts`, `seedTestDb.ts` and `UserModals.tsx`.
+- **A new permission** must be added in `User.ts`, `requirePermission.middleware.ts`, `userAccount.service.ts`, `auth.controller.ts`, `seedTestDb.ts` and `UserModals.tsx`.
 - **A new setting** must be added to both the read and the write in `adminSettings.controller.ts`, which pick fields by name.
 - **Test menu rules through `buildMessMenu`** with a saved hostel. Saved rules hold ObjectIds, while plain test objects don't.
 - **Set `JWT_SECRET`.** The server starts without it, but nobody can sign in.
 - **`Select` is not a native select.** Don't mark it `required`, or the browser blocks the form without a message.
 - **`useApi` caches GET responses for 5 minutes** and clears them on any write. It replaces the server's message for 403, 404 and 500, and throws errors without showing them, so each caller must tell the user.
-- In CI, `npx tsc --noEmit` checks nothing in the frontend, because `tsconfig.json` lists no files. The build step does the real check.
+- **Check frontend types with `npm run build`.** `npx tsc --noEmit` checks nothing there, because `tsconfig.json` lists no files.
 
 ## Known gaps
 
