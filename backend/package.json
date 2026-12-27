@@ -11,8 +11,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "migrate:published-menus": "ts-node -T src/migrations/archiveDuplicatePublishedMenus.ts",
-    "reset-admin-password": "ts-node -T src/resetAdminPassword.ts",
+    "migrate:published-menus": "ts-node -T src/scripts/archiveDuplicatePublishedMenus.ts",
+    "reset-admin-password": "ts-node -T src/scripts/resetAdminPassword.ts",
     "seed": "ts-node -T seed/seedTestDb.ts"
   },
   "dependencies": {
