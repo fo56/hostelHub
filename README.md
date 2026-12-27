@@ -85,7 +85,7 @@
    ```
 
 4. **Seed a Test Database (Optional but Recommended):**
-   `npm run seed` builds a separate test database with the "home" hostel: its meal plan, issue categories, menu rules and 200 dishes (from `backend/seed/fixtures/home-hostel.json`), plus an admin and five sample students.
+   `npm run seed` builds a separate test database with the "home" hostel: its meal plan, issue categories, menu rules and 250 dishes (from `backend/seed/fixtures/home-hostel.json`), plus an admin and five sample students.
    ```bash
    # In the backend directory
    npm run seed
