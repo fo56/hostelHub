@@ -34,7 +34,7 @@ export default function StudentDashboard() {
     try {
       setLoading(true)
 
-      const menuRes = await request('/student/menu/current', 'GET', undefined, { skipToast: true })
+      const menuRes = await request('/student/menu/current')
       if (menuRes) {
         setMenu(menuRes)
 
@@ -51,8 +51,7 @@ export default function StudentDashboard() {
         setTodayDishes([])
       }
     } catch (err: any) {
-      logError('APP', 'Failed to load dashboard data:', err)
-      toast.error('Failed to load menu data')
+      logError('APP', 'Failed to load menu data', err)
     } finally {
       setLoading(false)
     }
@@ -79,7 +78,7 @@ export default function StudentDashboard() {
         rating,
         comment,
         servedOn: hostelToday().date
-      }, { skipToast: true }) // The catch below shows the error, including "already reviewed".
+      })
 
       toast.success(`Rating submitted successfully!`)
 

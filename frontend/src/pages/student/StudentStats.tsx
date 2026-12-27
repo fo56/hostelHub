@@ -1,3 +1,4 @@
+import { logError } from "@/lib/logger";
 import { useEffect, useState } from "react";
 import { useApi } from "../../hooks/useApi";
 import { compareValues, useSort } from "../../hooks/useSort";
@@ -75,7 +76,8 @@ export default function StudentStats() {
     try {
       const data = await request(`/reviews/dish/${dish.id || dish._id}`);
       setReviewsModal({ dish, reviews: data.reviews, loading: false });
-    } catch {
+    } catch (err) {
+      logError('APP', 'Failed to load the reviews', err);
       setReviewsModal({ dish, reviews: [], loading: false });
     }
   };

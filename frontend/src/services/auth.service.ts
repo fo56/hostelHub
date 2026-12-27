@@ -88,6 +88,7 @@ export interface UserData {
   role: 'ADMIN' | 'STUDENT';
   hostelId?: string;
   isPrimaryAdmin?: boolean;
+  permissions?: string[];
   // True while the account still uses an admin-issued password; the app shows
   // only the change-password screen until it is false.
   mustChangePassword?: boolean;

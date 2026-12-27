@@ -171,7 +171,7 @@ export default function StudentVoting() {
           setExpandedMeal(data.mealPlan[0].mealName)
         }
       } catch (err) {
-        logError('APP', 'Failed to load student data:', err)
+        logError('APP', 'Failed to load the dishes', err)
       } finally {
         setLoading(false)
       }

@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { logger } from '../utils/logger';
 
 let ai: GoogleGenAI | null = null;
 
@@ -48,6 +49,7 @@ Conditions are JsonLogic expressions using only these variables via {"var": "...
 - day (0=Monday..6=Sunday)
 - mealType ("Breakfast"|"Lunch"|"Snack"|"Dinner")
 - dishTags (array of strings)
+- category (the dish's category, exactly as written in the catalog)
 - daysSinceLastServed (number or null — null means never served before)
 - isWeekend (boolean)
 
@@ -67,14 +69,22 @@ EXAMPLES:
 2. "Dal on alternate days" ->
    action: "LIMIT", appliesTo: { tag: "Dal" }, max: 1, windowSize: 2, condition: "{\\"==\\": [1, 1]}"
 
+A "tag" also matches every dish with that word in its name. Look through the catalog for dishes of another kind that match only by name, and use "category" in the condition so the rule skips them:
+3. "Dal on Monday", when the catalog has "Moong Dal Halwa" in "Dessert" and the dals are in "Lentils" and "Main Course" ->
+   action: "REQUIRE_IF", appliesTo: { tag: "Dal" }, condition: "{\\"and\\": [{\\"==\\": [{\\"var\\": \\"day\\"}, 0]}, {\\"in\\": [{\\"var\\": \\"category\\"}, [\\"Lentils\\", \\"Main Course\\"]]}]}"
+
 Always fill "preview" with a plain-English restatement of every rule, so a human can catch a misreading before it's saved.`;
 
 export async function parseMenuConstraints(
   text: string,
-  dishCatalog: { id: string; name: string; mealType: string; tags?: string[] }[]
+  dishCatalog: { id: string; name: string; mealType: string; category: string; tags?: string[] }[]
 ) {
   if (!ai) {
-    ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      // Gemini often answers 503 for a moment when it is busy.
+      httpOptions: { retryOptions: { attempts: 4, maxDelay: 8 } },
+    });
   }
 
   const result = await ai.models.generateContent({
@@ -84,6 +94,10 @@ export async function parseMenuConstraints(
       responseMimeType: 'application/json',
       responseSchema: RULE_SCHEMA,
     },
+  }).catch((err) => {
+    if (err?.status !== 503 && err?.status !== 429) throw err;
+    logger.warn('APP', `Gemini is busy (${err.status})`);
+    throw Object.assign(new Error('The AI is busy right now. Try again in a minute.'), { status: 503, expose: true });
   });
 
   const responseText = (result.text as string).replace(/```json/g, '').replace(/```/g, '').trim();

@@ -9,6 +9,7 @@ import { Badge } from '../../components/ui/badge';
 import { Modal } from '../../components/ui/modal';
 import { Plus, MessageSquare, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { formatDate } from '../../lib/utils';
+import { logError } from '../../lib/logger';
 
 interface RaiseIssueFormProps {
   onSuccess: () => void;
@@ -31,7 +32,7 @@ function RaiseIssueForm({ onSuccess, onCancel }: RaiseIssueFormProps) {
   useEffect(() => {
     request('/issues/categories').then((res: any) => {
       if (res.categories) setCategories(res.categories);
-    }).catch(console.error);
+    }).catch(err => logError('APP', 'Failed to load issue categories', err));
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -133,7 +134,7 @@ export default function StudentIssuesPage() {
       const response = await request('/issues/my-issues', 'GET');
       setIssues(response.issues || []);
     } catch (error) {
-      console.error('Failed to fetch issues:', error);
+      logError('APP', 'Failed to load your issues', error);
     } finally {
       setLoading(false);
     }

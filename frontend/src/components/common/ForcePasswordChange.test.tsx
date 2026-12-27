@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@testing-library/jest-dom';
-import { AuthContext, type AuthContextType } from '../../contexts/AuthContext';
+import { AuthContext, AuthProvider, type AuthContextType } from '../../contexts/AuthContext';
+import { ThemeProvider } from '../../contexts/ThemeContext';
 import AppRoutes from '../../routes/router';
 import ForcePasswordChange from './ForcePasswordChange';
 import { authService } from '../../services/auth.service';
@@ -47,6 +48,36 @@ describe('First-login password change', () => {
     const auth = makeAuth({ user: { id: '2', name: 'A', username: 'secadmin2@hostel', role: 'ADMIN', mustChangePassword: true } });
     renderWith(auth, <AppRoutes />, '/admin/users');
     expect(await screen.findByText('Set your own password')).toBeInTheDocument();
+  });
+
+  it('does not ask again for the password just used to sign in', async () => {
+    const spy = vi.spyOn(authService, 'changePassword').mockRejectedValue(new Error('Current password is incorrect'));
+    renderWith(makeAuth({ issuedPassword: 'abcdefgh' }), <ForcePasswordChange />);
+    expect(screen.queryByLabelText(/^current password/i)).not.toBeInTheDocument();
+
+    fill(/^new password/i, 'my-new-secret');
+    fill(/confirm new password/i, 'my-new-secret');
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
+
+    await waitFor(() => expect(spy).toHaveBeenCalledWith('abcdefgh', 'my-new-secret'));
+    // The server refused the remembered password, so the user can type it.
+    expect(await screen.findByLabelText(/^current password/i)).toBeInTheDocument();
+  });
+
+  it('keeps the login form filled in after a wrong password', async () => {
+    localStorage.clear();
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false, status: 401, json: async () => ({ message: 'Invalid username or password' }),
+    }) as any;
+    render(<ThemeProvider><AuthProvider><MemoryRouter initialEntries={['/login']}><AppRoutes /></MemoryRouter></AuthProvider></ThemeProvider>);
+
+    fireEvent.change(await screen.findByLabelText(/username/i), { target: { value: '101.1@hostel' } });
+    fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: 'wrong-one' } });
+    fireEvent.click(screen.getByRole('button', { name: /log in|sign in/i }));
+
+    expect(await screen.findByText('Login failed')).toBeInTheDocument();
+    expect(screen.getByLabelText(/username/i)).toHaveValue('101.1@hostel');
+    expect(screen.getByLabelText(/^password/i)).toHaveValue('wrong-one');
   });
 
   it('blocks mismatched confirmation without calling the server', async () => {

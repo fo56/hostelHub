@@ -51,13 +51,13 @@ An admin can only grant permissions they hold, and only the primary admin can ed
 1. `POST /api/admin/menu/generate` deletes the hostel's drafts, including hand-edited ones.
 2. `computeMenuRecommendations` scores every `ACTIVE`, `ROTATING` dish: 40% votes, 20% rating, 20% health, 20% cost. A student counts once per dish, older ratings count less, and a dish with no reviews gets 3 out of 5.
 3. `buildMessMenu` runs twice, for the "Standard" and "Low Repetition" drafts. It skips switched-off meals and categories, puts `FIXED` dishes on every day, and marks off-days `CLOSED`.
-4. `planWeek` picks one rotating dish per category and open day with an integer-programming solver. Dishes served in the last 60 days lose points, three times as many in "Low Repetition". Slots that share a rule are solved together, the rest one by one.
+4. `planWeek` picks one rotating dish per category and open day with an integer-programming solver. Dishes served in the last 60 days lose points, three times as many in "Low Repetition". Slots that share a rule are solved together, the rest one by one. A dish comes back within the week only when a category has fewer dishes than open days, or a rule needs it.
 5. Rules apply across the whole week. `ALLOW_IF` removes dishes from days, `LIMIT` caps servings per week or window of days (0 means never), and `REQUIRE_IF` asks for at least one matching dish that day.
 6. If the rules clash, the earlier one wins. Each rule left out is named in `solverFailures`, which the menu page shows.
 7. Moving a dish between days saves at once. Only drafts can be edited, and only with active dishes of the hostel.
 8. Publishing archives the live menu and the other drafts in one transaction, then clears the students' requests for a new menu. A unique index allows one published menu per hostel.
 
-Admins write rules in plain English. Gemini turns them into the three rule types, `validateConstraints` checks them, and the admin sees a preview before saving. The preview sends Google the rule text and the list of active dishes, but no student data.
+Admins write rules in plain English. Gemini turns them into the three rule types, `validateConstraints` checks them, and the admin sees a preview before saving. The preview sends Google the rule text and the list of active dishes, but no student data. If Gemini is busy, the request is tried up to four times, then the admin is told to try again.
 
 ### Vote, and automatic menus
 
@@ -134,7 +134,7 @@ Every path starts with `/api`. Admin routes need the permission shown.
 - **Test menu rules through `buildMessMenu`** with a saved hostel. Saved rules hold ObjectIds, while plain test objects don't.
 - **Set `JWT_SECRET`.** The server starts without it, but nobody can sign in.
 - **`Select` is not a native select.** Don't mark it `required`, or the browser blocks the form without a message.
-- **`useApi` caches GET responses for 5 minutes** and clears them on any write. It replaces the server's message for 403, 404 and 500.
+- **`useApi` caches GET responses for 5 minutes** and clears them on any write. It replaces the server's message for 403, 404 and 500, and throws errors without showing them, so each caller must tell the user.
 - In CI, `npx tsc --noEmit` checks nothing in the frontend, because `tsconfig.json` lists no files. The build step does the real check.
 
 ## Known gaps

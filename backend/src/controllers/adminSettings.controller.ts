@@ -135,9 +135,9 @@ export const previewMenuConstraints = async (req: Request, res: Response) => {
     }
 
     const dishes = await Dish.find({ hostelId: req.user!.hostelId, status: 'ACTIVE' })
-      .select('_id name mealType tags')
+      .select('_id name mealType category tags')
       .lean();
-    const catalog = dishes.map(d => ({ id: d._id.toString(), name: d.name, mealType: d.mealType, tags: d.tags }));
+    const catalog = dishes.map(d => ({ id: d._id.toString(), name: d.name, mealType: d.mealType, category: d.category, tags: d.tags }));
 
     const { rules: parsedRules, preview } = await parseMenuConstraints(text, catalog);
     const rules = cleanConstraints(parsedRules);

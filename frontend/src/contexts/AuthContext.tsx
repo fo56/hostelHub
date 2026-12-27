@@ -13,6 +13,8 @@ export interface AuthContextType {
   setSession: (user: UserData) => void
   updateUser: (updates: Partial<UserData>) => void
   isAuthenticated: boolean
+  /** The password just used to sign in, kept in memory only until a forced change is done. */
+  issuedPassword?: string | null
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null)
@@ -20,6 +22,7 @@ export const AuthContext = createContext<AuthContextType | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserData | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [issuedPassword, setIssuedPassword] = useState<string | null>(null)
   const [isInitializing, setIsInitializing] = useState(true) // Gating the initial render
   const [error, setError] = useState<string | null>(null)
 
@@ -76,18 +79,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [checkSession])
 
   const login = useCallback(async (credentials: { email: string; password: string }) => {
-    setIsLoading(true)
+    // isLoading stays false: it replaces the login page, which would empty the form
+    // when the password is wrong. The page shows its own progress.
     setError(null)
     try {
       const response = await authService.login(credentials.email, credentials.password)
+      setIssuedPassword(response.user.mustChangePassword ? credentials.password : null)
       setUser(response.user)
       return response.user
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Login failed'
       setError(message)
       throw err
-    } finally {
-      setIsLoading(false)
     }
   }, [])
 
@@ -96,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authService.logout()
       setUser(null)
+      setIssuedPassword(null)
       setError(null)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Logout failed'
@@ -111,6 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setSession = useCallback((userData: UserData) => {
     setUser(userData)
+    setIssuedPassword(null)
   }, [])
 
   const value = {
@@ -121,7 +126,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     logout,
     setSession,
     updateUser,
-    isAuthenticated: !!user
+    isAuthenticated: !!user,
+    issuedPassword
   }
 
   if (serverUnreachable && !isInitializing) {

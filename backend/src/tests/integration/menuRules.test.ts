@@ -65,6 +65,20 @@ describe('menu rules', () => {
     expect(warnings[0]).toContain('chole on Monday');
   });
 
+  it('a word in a rule matches whole words of a dish name, and a condition can narrow it to a category', async () => {
+    await Hostel.updateOne({ _id: a.id }, { $push: { 'mealPlan.$[m].categories': { categoryName: 'Dessert' } } }, { arrayFilters: [{ 'm.mealName': 'Lunch' }] });
+    await Dish.deleteMany({ hostelId: a.id, name: 'Dal A' });
+    await addDish('Meethi Dalia', { healthScore: 5, priceScore: 1 });
+    await addDish('Moong Dal Halwa', { category: 'Dessert' });
+    await addDish('Toor Dal', { healthScore: 1, priceScore: 5 });
+    const mondayDal = { action: 'REQUIRE_IF', appliesTo: { tag: 'Dal' }, sourcePhrase: 'dal on Monday' };
+    const { served, warnings } = await build([
+      { ...mondayDal, condition: { and: [onDay(0), { '!=': [{ var: 'category' }, 'Dessert'] }] } },
+    ]);
+    expect(served.find((s) => s.day === 0 && s.category === 'Main Course')!.name).toBe('Toor Dal');
+    expect(warnings).toEqual([]);
+  });
+
   it('a required dish that another rule bans that day is reported, not ignored', async () => {
     const { served, warnings } = await build([
       { action: 'ALLOW_IF', appliesTo: { tag: 'Rajma' }, condition: never, sourcePhrase: 'never rajma' },

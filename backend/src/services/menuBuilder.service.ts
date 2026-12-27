@@ -8,6 +8,7 @@ import { Hostel } from '../models/Hostel';
 import type { Types } from 'mongoose';
 import solver from 'javascript-lp-solver';
 import jsonLogic from 'json-logic-js';
+import { escapeRegex } from '../utils/text';
 
 interface Rule {
   action: 'ALLOW_IF' | 'REQUIRE_IF' | 'LIMIT';
@@ -24,9 +25,15 @@ interface RuleContext {
   dishId: string;
   dishTags: string[];
   dishName: string;
+  /** The dish's category, such as "Dessert". */
+  category?: string;
   daysSinceLastServed: number | null;
   isWeekend: boolean;
 }
+
+/** Whether a dish name has these words in it, also as a plural. "Dal" is in "Moong Dal" but not in "Dalia". */
+const nameHas = (name: string, words: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(words.trim())}(?:e?s)?(?![\\p{L}\\p{N}])`, 'iu').test(name);
 
 function ruleApplies(rule: Rule, ctx: RuleContext): boolean {
   if (rule.appliesTo.mealType && rule.appliesTo.mealType !== ctx.mealType) return false;
@@ -34,7 +41,7 @@ function ruleApplies(rule: Rule, ctx: RuleContext): boolean {
   if (rule.appliesTo.dishId && String(rule.appliesTo.dishId) !== ctx.dishId) return false;
   if (rule.appliesTo.tag) {
      const hasTag = ctx.dishTags.some(t => t.toLowerCase() === rule.appliesTo.tag!.toLowerCase());
-     const hasName = ctx.dishName.toLowerCase().includes(rule.appliesTo.tag.toLowerCase());
+     const hasName = nameHas(ctx.dishName, rule.appliesTo.tag);
      if (!hasTag && !hasName) return false;
   }
   if ((rule.appliesTo as any).dishNameMatch && !ctx.dishName.toLowerCase().includes((rule.appliesTo as any).dishNameMatch.toLowerCase())) return false;
@@ -93,6 +100,7 @@ function contextFor(slot: PlanSlot, dish: Candidate, day: number, historyMap: Ma
     dishId: dish.dishId,
     dishTags: dish.tags,
     dishName: dish.name,
+    category: slot.categoryName,
     daysSinceLastServed: historyMap.get(dish.dishId) ?? null,
     isWeekend: day >= 5,
   };
@@ -132,8 +140,8 @@ export function solveWeek(
 
   slots.forEach((slot, slotId) => {
     const { openDays, candidates } = slot;
-    // Variety: the same dish should not fill the week.
-    const cap = Math.max(2, Math.ceil(openDays.length / (candidates.length || 1)) + 1);
+    // Variety: no dish comes back until there are too few dishes to fill the week.
+    const cap = Math.ceil(openDays.length / (candidates.length || 1));
 
     for (const day of openDays) {
       model.constraints[`slot_${slotId}_${day}`] = { equal: 1 };

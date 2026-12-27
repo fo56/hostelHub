@@ -31,6 +31,10 @@ export const getVotingStats = async (req: Request, res: Response) => {
 export const generateFinalMenu = async (req: Request, res: Response) => {
     const hostelId = req.user!.hostelId;
 
+    if (!(await Dish.exists({ hostelId, status: 'ACTIVE' }))) {
+      return res.status(400).json({ message: 'Add some dishes before generating a menu.' });
+    }
+
     // Compute recommendations based on active student preference pool
     await MessMenu.deleteMany({ hostelId, status: 'DRAFT' });
     await ComputationService.computeMenuRecommendations(hostelId.toString());

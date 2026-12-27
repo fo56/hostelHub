@@ -1,7 +1,8 @@
 /**
  * Full-screen, non-dismissible password change shown on first login.
  *
- * Responsibility: collect the current (admin-issued) password and a new one,
+ * Responsibility: collect a new password, and the current (admin-issued) one
+ * unless the user has just signed in with it,
  * call /auth/change-password, and release the user into the app on success.
  *
  * Boundaries: does not decide when it is shown (ProtectedRoute does, from
@@ -22,8 +23,10 @@ const MIN_PASSWORD_LENGTH = 8
 
 export default function ForcePasswordChange() {
   const navigate = useNavigate()
-  const { user, setSession, logout } = useAuth()
-  const [currentPassword, setCurrentPassword] = useState('')
+  const { user, setSession, logout, issuedPassword } = useAuth()
+  const [currentPassword, setCurrentPassword] = useState(issuedPassword ?? '')
+  // Asked only when the password used to sign in is not known, such as after a reload.
+  const [askCurrent, setAskCurrent] = useState(!issuedPassword)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -58,7 +61,10 @@ export default function ForcePasswordChange() {
       setSession({ ...(user ?? {}), ...updated, mustChangePassword: false })
       toast.success('Password changed')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not change password')
+      const message = err instanceof Error ? err.message : 'Could not change password'
+      setError(message)
+      // An admin reset it since the sign-in, so the remembered one no longer works.
+      if (message === 'Current password is incorrect') setAskCurrent(true)
     } finally {
       setSaving(false)
     }
@@ -93,7 +99,7 @@ export default function ForcePasswordChange() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="space-y-1">
+          {askCurrent && <div className="space-y-1">
             <Label htmlFor="current-password">Current password</Label>
             <Input
               id="current-password"
@@ -103,7 +109,7 @@ export default function ForcePasswordChange() {
               onChange={e => setCurrentPassword(e.target.value)}
               disabled={saving}
             />
-          </div>
+          </div>}
           <div className="space-y-1">
             <Label htmlFor="new-password">New password</Label>
             <Input

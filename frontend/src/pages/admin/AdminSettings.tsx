@@ -160,15 +160,15 @@ export default function AdminSettings() {
       setPreviewing(true)
       setPreviewErrors([])
       
-      const res = await request('/admin/settings/menu-constraints/preview', 'POST', { text: constraintsText }, { skipToast: true })
+      const res = await request('/admin/settings/menu-constraints/preview', 'POST', { text: constraintsText })
       
       setParsedConstraints(res.constraints)
       setPreviewText(res.preview)
       setPreviewedText(constraintsText)
     } catch (err: any) {
       if (err.message === 'Could not produce a consistent rule set') {
-        // useApi passes on the 422's message but not its list of errors.
-        setPreviewErrors(['Validation failed: Check your logic for conflicting rules.'])
+        setPreviewText('')
+        setPreviewErrors(err.details?.length ? err.details : [err.message])
       } else {
         toast.error(err.message || 'Failed to parse constraints')
       }
@@ -243,10 +243,18 @@ export default function AdminSettings() {
     setSettings(newSettings)
   }
 
+  /** Whether a new category repeats one in the list. Tells the admin if so. */
+  const isTaken = (name: string, names: string[]) => {
+    const taken = names.some((n) => n.toLowerCase() === name.trim().toLowerCase())
+    if (taken) toast.error(`"${name.trim()}" is already in this list`)
+    return taken
+  }
+
   const addMealCategory = (mealIndex: number) => {
     const name = window.prompt("Enter new meal category name (Dessert, Main, etc):")
     if (!name?.trim()) return
     const newSettings = { ...settings }
+    if (isTaken(name, newSettings.mealPlan[mealIndex].categories.map((c: any) => c.categoryName))) return
     newSettings.mealPlan[mealIndex].categories.push({ categoryName: name.trim(), isActive: true })
     setSettings(newSettings)
   }
@@ -273,6 +281,7 @@ export default function AdminSettings() {
     const name = window.prompt("Enter new maintenance category (IT, Cleaning, etc):")
     if (!name?.trim()) return
     const newSettings = { ...settings }
+    if (isTaken(name, newSettings.issueCategories.map((c: any) => c.name))) return
     newSettings.issueCategories.push({ name: name.trim(), isActive: true })
     setSettings(newSettings)
   }
@@ -457,7 +466,7 @@ export default function AdminSettings() {
 
             <Textarea
               value={constraintsText}
-              onChange={(e) => setConstraintsText(e.target.value)}
+              onChange={(e) => { setConstraintsText(e.target.value); setPreviewErrors([]) }}
               className="w-full h-40 font-mono text-body-sm"
               placeholder="Enter your menu rules here..."
             />
@@ -472,15 +481,15 @@ export default function AdminSettings() {
               <div className="mt-8 p-5 bg-surface-soft/50 border border-hairline rounded-lg">
                 <h3 className="text-body text-ink mb-2">AI Interpretation</h3>
                 <p className="text-body-sm text-muted italic">{previewText}</p>
-                
-                {previewErrors.length > 0 && (
-                  <div className="mt-4 p-3 bg-(--color-semantic-error)/10 border border-(--color-semantic-error)/20 rounded-md">
-                    <h4 className="text-caption text-(--color-semantic-error) mb-1 uppercase tracking-wider">Conflicts Detected</h4>
-                    <ul className="list-disc list-inside text-body-sm text-(--color-semantic-error)/90 space-y-1">
-                      {previewErrors.map((err, i) => <li key={i}>{err}</li>)}
-                    </ul>
-                  </div>
-                )}
+              </div>
+            )}
+
+            {previewErrors.length > 0 && (
+              <div role="alert" className="mt-4 p-3 bg-(--color-semantic-error)/10 border border-(--color-semantic-error)/20 rounded-md">
+                <h3 className="text-caption text-(--color-semantic-error) mb-1 uppercase tracking-wider">These rules can't be used yet</h3>
+                <ul className="list-disc list-inside text-body-sm text-(--color-semantic-error)/90 space-y-1">
+                  {previewErrors.map((err, i) => <li key={i}>{err}</li>)}
+                </ul>
               </div>
             )}
             

@@ -8,11 +8,11 @@ import ProfileModal from './ProfileModal'
 
 const adminLinks = [
   { label: 'Dashboard', to: '/admin/dashboard' },
-  { label: 'Users', to: '/admin/users' },
-  { label: 'Menu Management', to: '/admin/menu' },
-  { label: 'Dishes', to: '/admin/dishes' },
-  { label: 'Issues', to: '/admin/issues' },
-  { label: 'Settings', to: '/admin/settings' }
+  { label: 'Users', to: '/admin/users', permission: 'MANAGE_USERS' },
+  { label: 'Menu Management', to: '/admin/menu', permission: 'MANAGE_MENU' },
+  { label: 'Dishes', to: '/admin/dishes', permission: 'MANAGE_MENU' },
+  { label: 'Issues', to: '/admin/issues', permission: 'MANAGE_ISSUES' },
+  { label: 'Settings', to: '/admin/settings', permission: 'MANAGE_SETTINGS' }
 ]
 
 const studentLinks = [
@@ -45,7 +45,9 @@ export default function AppTopbar() {
   let homeRoute = '/'
   
   if (user?.role === 'ADMIN') {
-    activeLinks = adminLinks
+    // The primary admin holds every permission.
+    activeLinks = adminLinks.filter(({ permission }) =>
+      !permission || user.isPrimaryAdmin || user.permissions?.includes(permission))
     homeRoute = '/admin/dashboard'
   } else if (user?.role === 'STUDENT') {
     activeLinks = studentLinks
@@ -102,7 +104,7 @@ export default function AppTopbar() {
           {/* Mobile Menu Toggle (Hamburger) */}
           {navLinks.length > 0 && (
             <button 
-              className="md:hidden p-1.5 text-muted hover:text-ink hover:bg-surface rounded transition-colors -ml-2"
+              className="lg:hidden p-1.5 text-muted hover:text-ink hover:bg-surface rounded transition-colors -ml-2"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle Menu"
             >
@@ -121,7 +123,7 @@ export default function AppTopbar() {
 
         {/* Desktop Navigation Links */}
         {navLinks.length > 0 && (
-          <nav className="hidden md:flex flex-1 items-center gap-1 mx-6">
+          <nav className="hidden lg:flex flex-1 items-center gap-1 mx-6">
             {navLinks}
           </nav>
         )}
@@ -135,7 +137,7 @@ export default function AppTopbar() {
 
       {/* Mobile Menu Dropdown */}
       {isMobileMenuOpen && navLinks.length > 0 && (
-        <div className="md:hidden absolute top-14 left-0 right-0 bg-canvas border-b border-hairline shadow-lg p-4 flex flex-col gap-2 z-50">
+        <div className="lg:hidden absolute top-14 left-0 right-0 bg-canvas border-b border-hairline shadow-lg p-4 flex flex-col gap-2 z-50">
           {activeLinks.map(link => (
             <NavLink
               key={link.to}
