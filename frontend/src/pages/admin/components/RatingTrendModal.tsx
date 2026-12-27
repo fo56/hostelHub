@@ -14,7 +14,7 @@ interface RatingTrendModalProps {
   trendStats: any[]
 }
 
-export function RatingTrendModal({ isOpen, onClose, trendStats }: RatingTrendModalProps) {
+export default function RatingTrendModal({ isOpen, onClose, trendStats }: RatingTrendModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Overall Rating Trend" maxWidth="max-w-[95vw]">
       {trendStats.length > 0 ? (
