@@ -55,9 +55,9 @@ export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModa
 
   return (
     <Modal isOpen onClose={onClose} title={dish ? 'Edit Dish' : 'Add New Dish'}>
-      <form onSubmit={handleSubmit} className="p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
         <div>
-          <label className="block text-body-sm mb-1.5">Dish Name</label>
+          <label className="block text-body-sm mb-1">Dish Name</label>
           <Input
             type="text"
             required
@@ -67,9 +67,9 @@ export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModa
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-5">
+        <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-body-sm mb-1.5">Meal Type</label>
+            <label className="block text-body-sm mb-1">Meal Type</label>
             <Select
               value={formData.mealType}
               onChange={(e) => {
@@ -85,7 +85,7 @@ export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModa
           </div>
 
           <div>
-            <label className="block text-body-sm mb-1.5">Category</label>
+            <label className="block text-body-sm mb-1">Category</label>
             <Select
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
@@ -98,9 +98,9 @@ export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModa
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-5">
+        <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-body-sm mb-1.5">Schedule Type</label>
+            <label className="block text-body-sm mb-1">Schedule Type</label>
             <Select
               value={formData.itemClass}
               onChange={(e) => setFormData({ ...formData, itemClass: e.target.value })}
@@ -112,7 +112,7 @@ export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModa
           </div>
 
           <div>
-            <label className="block text-body-sm mb-1.5">Tags <span className="text-muted text-body-xs ml-1">(Comma separated)</span></label>
+            <label className="block text-body-sm mb-1">Tags <span className="text-muted text-body-xs ml-1">(Comma separated)</span></label>
             <Input
               type="text"
               value={formData.tags}
@@ -122,12 +122,12 @@ export function DishFormModal({ dish, mealPlan, onClose, onSaved }: DishFormModa
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-5">
+        <div className="grid grid-cols-2 gap-4">
           {([['priceScore', 'Price Score'], ['healthScore', 'Health Score']] as const).map(([field, label]) => (
             <div key={field}>
-              <label className="block text-body-sm mb-1.5 flex items-center justify-between">
+              <label className="block text-body-sm mb-1 flex items-center justify-between">
                 <span>{label}</span>
-                <span className="text-muted text-body-xs bg-surface px-1.5 py-0.5 rounded">1-5</span>
+                <span className="text-muted text-body-xs font-mono">1-5</span>
               </label>
               <Input
                 type="number"
@@ -172,13 +172,13 @@ export function ApproveDishModal({ onClose, onApprove }: ApproveDishModalProps) 
 
   return (
     <Modal isOpen onClose={onClose} title="Approve Dish">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-body-sm text-muted">Assign initial price and health scores for this suggested dish.</p>
           <div className="grid grid-cols-2 gap-4">
             {([['priceScore', 'Price Score (1–5)'], ['healthScore', 'Health Score (1–5)']] as const).map(([field, label]) => (
               <div key={field}>
-                <label className="block text-body-sm text-muted mb-1">{label}</label>
+                <label className="block text-body-sm mb-1">{label}</label>
                 <Input
                   type="number"
                   min="1"
@@ -192,7 +192,7 @@ export function ApproveDishModal({ onClose, onApprove }: ApproveDishModalProps) 
           </div>
           <div className="flex justify-end space-x-2 pt-4 border-t border-hairline mt-6">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" className="bg-(--color-semantic-success) hover:bg-(--color-semantic-success)/90 border-(--color-semantic-success)">Approve</Button>
+            <Button variant="primary" type="submit">Approve</Button>
           </div>
         </form>
       </div>
@@ -206,7 +206,7 @@ interface DishReasonModalProps {
   placeholder: string
   requiredMessage: string
   confirmLabel: string
-  confirmClassName: string
+  danger?: boolean
   onClose: () => void
   onConfirm: (reason: string) => void
 }
@@ -218,7 +218,7 @@ export function DishReasonModal({
   placeholder,
   requiredMessage,
   confirmLabel,
-  confirmClassName,
+  danger,
   onClose,
   onConfirm
 }: DishReasonModalProps) {
@@ -235,10 +235,10 @@ export function DishReasonModal({
 
   return (
     <Modal isOpen onClose={onClose} title={title}>
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-body-sm text-muted mb-1">{label}</label>
+            <label className="block text-body-sm mb-1">{label}</label>
             <Input
               type="text"
               required
@@ -249,7 +249,7 @@ export function DishReasonModal({
           </div>
           <div className="flex justify-end space-x-2 pt-4 border-t border-hairline mt-6">
             <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" className={confirmClassName}>{confirmLabel}</Button>
+            <Button variant={danger ? 'danger' : 'primary'} type="submit">{confirmLabel}</Button>
           </div>
         </form>
       </div>
@@ -275,15 +275,15 @@ export function DishReviewsModal({ dish, reviews, loading, onClose }: DishReview
         ) : (
           <div className="space-y-4">
             {reviews.map((r) => (
-              <div key={r._id} className="p-4 bg-surface-soft border border-hairline rounded flex flex-col gap-2">
+              <div key={r._id} className="p-3 bg-canvas border border-hairline rounded flex flex-col gap-2">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="text-ink block">{r.studentId?.name || 'Unknown Student'}</span>
-                    <span className="text-caption text-muted">{new Date(r.createdAt).toLocaleString()}</span>
+                    <span className="text-body-sm text-ink block">{r.studentId?.name || 'Unknown Student'}</span>
+                    <span className="text-body-xs text-muted">{new Date(r.createdAt).toLocaleString()}</span>
                   </div>
-                  <span className="text-body-sm font-mono text-semantic-warning bg-semantic-warning/10 px-2 py-1 rounded">★ {r.rating}</span>
+                  <span className="text-data text-ink">★ {r.rating}</span>
                 </div>
-                {r.comment && <p className="text-body-sm text-ink mt-1 italic leading-relaxed">"{r.comment}"</p>}
+                {r.comment && <p className="text-body-sm text-ink mt-1">"{r.comment}"</p>}
               </div>
             ))}
           </div>

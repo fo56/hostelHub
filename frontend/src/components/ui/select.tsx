@@ -46,8 +46,8 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className={`relative ${className || ""}`} ref={containerRef}>
         <div
-          className={`flex items-center justify-between bg-surface text-body-sm px-3 py-2 border border-(--color-hairline) rounded transition-all cursor-pointer hover:border-(--color-ink)/50 ${
-            isOpen ? "border-(--color-ink) ring-1 ring-(--color-ink)" : ""
+          className={`flex items-center justify-between bg-canvas text-body-sm px-3 min-h-11 sm:min-h-10 border border-(--color-hairline) rounded transition-colors cursor-pointer hover:border-(--color-ink)/50 ${
+            isOpen ? "border-(--color-ink)" : ""
           } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
           onClick={() => !disabled && setIsOpen(!isOpen)}
         >
@@ -58,7 +58,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         </div>
 
         {isOpen && (
-          <div className="absolute z-50 w-full mt-1 bg-surface border border-hairline rounded shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+          <div className="absolute z-50 w-full mt-1 bg-canvas border border-hairline rounded overflow-hidden">
             <div className="max-h-60 overflow-auto custom-scrollbar p-1">
               {options.map((opt) => (
                 <div

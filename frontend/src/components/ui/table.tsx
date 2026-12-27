@@ -35,7 +35,7 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={`border-b border-(--color-hairline-soft) last:border-0 hover:bg-(--color-surface-soft)/50 transition-colors group ${className || ""}`}
+      className={`border-b border-(--color-hairline-soft) last:border-0 hover:bg-(--color-surface-soft) transition-colors group ${className || ""}`}
       {...props}
     />
   )
@@ -46,7 +46,7 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
   ({ className, ...props }, ref) => (
     <th
       ref={ref}
-      className={`p-3 text-caption border-r border-(--color-hairline) last:border-r-0 ${className || ""}`}
+      className={`p-3 text-caption text-muted ${className || ""}`}
       {...props}
     />
   )
@@ -57,7 +57,7 @@ const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<
   ({ className, ...props }, ref) => (
     <td
       ref={ref}
-      className={`p-3 border-r border-(--color-hairline) last:border-r-0 ${className || ""}`}
+      className={`p-3 text-body-sm ${className || ""}`}
       {...props}
     />
   )

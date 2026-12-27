@@ -39,7 +39,7 @@ interface PasswordModalProps {
 export function PasswordModal({ title, account, onClose }: PasswordModalProps) {
   return (
     <Modal isOpen={!!account} onClose={onClose} title={title}>
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <div className="text-center">
           <p className="text-ink">{account?.name}</p>
           <p className="text-muted text-body-sm mb-4">Username: <span className="font-mono text-ink">{account?.username}</span></p>
@@ -80,7 +80,7 @@ export function CreateUserModal({ isOpen, onClose, onSuccess, currentUser }: any
   return (
     <>
       <Modal isOpen={isOpen && !createdUser} onClose={onClose} title="Create New User">
-        <form onSubmit={submitCreate} className="p-6 space-y-4" autoComplete="off">
+        <form onSubmit={submitCreate} className="p-4 sm:p-6 space-y-4" autoComplete="off">
           <div>
             <label className="block text-body-sm mb-1">Full Name <span className="text-muted">(Optional)</span></label>
             <Input
@@ -184,7 +184,7 @@ export function EditUserModal({ isOpen, onClose, onSuccess, user }: any) {
 
   return (
     <Modal isOpen={isOpen && !!user} onClose={onClose} title="Edit User">
-      <form onSubmit={submitEdit} className="p-6 space-y-4" autoComplete="off">
+      <form onSubmit={submitEdit} className="p-4 sm:p-6 space-y-4" autoComplete="off">
         <div>
           <label className="block text-body-sm mb-1">Full Name</label>
           <Input

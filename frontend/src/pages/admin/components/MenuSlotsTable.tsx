@@ -8,16 +8,16 @@ export function MenuSlotsTable({ menu, swapDish }: any) {
       <Table>
         <TableHeader className="bg-surface-soft">
           <TableRow>
-            <TableHead className="w-32 sticky left-0 bg-surface-soft z-10 text-center border-r border-hairline">Day</TableHead>
+            <TableHead className="w-32 sticky left-0 bg-surface-soft z-10 sticky-divider">Day</TableHead>
             {menu.meals.map((meal: any) => (
-              <TableHead key={meal.mealName} className="min-w-[140px] text-center">{meal.mealName}</TableHead>
+              <TableHead key={meal.mealName} className="min-w-[140px]">{meal.mealName}</TableHead>
             ))}
           </TableRow>
         </TableHeader>
         <TableBody>
           {MENU_DAYS.map((day, dayIndex) => (
             <TableRow key={day}>
-              <TableCell className="text-ink sticky left-0 bg-surface z-10 border-r border-hairline text-center">
+              <TableCell className="text-ink sticky left-0 bg-canvas z-10 sticky-divider align-top">
                 {day}
               </TableCell>
               {menu.meals.map((meal: any, mealIndex: number) => {
@@ -31,20 +31,20 @@ export function MenuSlotsTable({ menu, swapDish }: any) {
                           const name = r.item?.name || r.item?.dishId?.name;
                           if (!name) return null;
                           return (
-                            <div key={`rot-${i}`} className="flex items-start justify-between gap-1 group">
-                              <span className="text-ink whitespace-normal text-body opacity-100">{name}</span>
+                            <div key={`rot-${i}`} className="flex items-center justify-between gap-1 group">
+                              <span className="text-ink whitespace-normal">{name}</span>
                               {menu.status === 'DRAFT' && (
-                                <div className="flex transition-opacity shrink-0">
+                                <div className="flex shrink-0">
                                   <button 
                                     onClick={() => swapDish(mealIndex, dayIndex, i, 'up')}
                                     disabled={dayIndex === 0}
-                                    className="px-1 hover:text-ink text-muted disabled:opacity-0"
+                                    className="inline-flex items-center justify-center w-11 h-11 sm:w-6 sm:h-6 hover:text-ink text-muted disabled:opacity-0"
                                     title="Move Up"
                                   >↑</button>
                                   <button 
                                     onClick={() => swapDish(mealIndex, dayIndex, i, 'down')}
                                     disabled={dayIndex === 6}
-                                    className="px-1 hover:text-ink text-muted disabled:opacity-0"
+                                    className="inline-flex items-center justify-center w-11 h-11 sm:w-6 sm:h-6 hover:text-ink text-muted disabled:opacity-0"
                                     title="Move Down"
                                   >↓</button>
                                 </div>
@@ -53,7 +53,7 @@ export function MenuSlotsTable({ menu, swapDish }: any) {
                           )
                         })}
                         {fixedNames.map((name: string, i: number) => (
-                          <span key={`fix-${i}`} className="text-body whitespace-normal text-ink">{name}</span>
+                          <span key={`fix-${i}`} className="whitespace-normal text-muted">{name}</span>
                         ))}
                       </div>
                     ) : (

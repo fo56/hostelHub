@@ -121,18 +121,18 @@ export default function AdminUsers() {
     <div className="space-y-6">
       <div className="flex flex-col-reverse sm:flex-row justify-between items-start sm:items-end border-b border-hairline mb-6 gap-3 sm:gap-0">
         <TabBar tabs={TABS} active={activeTab} onChange={(tab) => { setActiveTab(tab); setCurrentPage(1); }} />
-        <div className="flex gap-2 pb-2 w-full sm:w-auto">
+        <div className="flex flex-wrap gap-2 pb-2 w-full sm:w-auto">
           {activeTab === 'STUDENT' && (
-            <Button onClick={() => setIsCsvModalOpen(true)} variant="secondary" className="h-8 text-caption px-3">
+            <Button onClick={() => setIsCsvModalOpen(true)} variant="secondary">
               Bulk Import CSV
             </Button>
           )}
           {activeTab === 'STUDENT' && (
-            <Button onClick={() => setIsBulkModalOpen(true)} variant="secondary" className="h-8 text-caption px-3">
+            <Button onClick={() => setIsBulkModalOpen(true)} variant="secondary">
               Generate Students
             </Button>
           )}
-          <Button onClick={() => setIsCreateModalOpen(true)} className="h-8 text-caption px-3">
+          <Button onClick={() => setIsCreateModalOpen(true)}>
             Add User
           </Button>
         </div>
@@ -145,7 +145,7 @@ export default function AdminUsers() {
       )}
 
       {!loading && tabUsers.length > 0 && (
-        <Card className="overflow-hidden shadow-none border-hairline flex flex-col">
+        <Card className="overflow-hidden flex flex-col">
           <Pagination
             currentPage={page}
             totalPages={totalPages}
@@ -155,57 +155,57 @@ export default function AdminUsers() {
           />
         <Table>
           <TableHeader>
-            <TableRow className="bg-surface-soft">
-              <SortableHead label="Name" sortKey="name" className="w-[20%] hover:bg-hairline/20" {...sortProps} />
-              <SortableHead label="Username" sortKey="username" className="w-[15%] hover:bg-hairline/20" {...sortProps} />
-              <SortableHead label="Email" sortKey="email" className="w-[25%] hover:bg-hairline/20" {...sortProps} />
+            <TableRow>
+              <SortableHead label="Name" sortKey="name" className="w-[20%] hover:bg-surface" {...sortProps} />
+              <SortableHead label="Username" sortKey="username" className="w-[15%] hover:bg-surface" {...sortProps} />
+              <SortableHead label="Email" sortKey="email" className="w-[25%] hover:bg-surface" {...sortProps} />
               {activeTab === 'STUDENT' ? (
-                <SortableHead label="Room No" sortKey="roomNo" className="w-[20%] hover:bg-hairline/20" {...sortProps} />
+                <SortableHead label="Room No" sortKey="roomNo" className="w-[20%] hover:bg-surface" {...sortProps} />
               ) : (
-                <TableHead className="text-center w-[20%]">Permissions</TableHead>
+                <TableHead className="w-[20%]">Permissions</TableHead>
               )}
-              <SortableHead label="Status" sortKey="isActive" className="w-[10%] min-w-[100px] hover:bg-hairline/20" {...sortProps} />
-              <TableHead className="text-center w-[10%] min-w-[100px]">Actions</TableHead>
+              <SortableHead label="Status" sortKey="isActive" className="w-[10%] min-w-[100px] hover:bg-surface" {...sortProps} />
+              <TableHead className="w-[10%] min-w-[100px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginatedUsers.map(user => (
-              <TableRow key={user._id} className="transition-colors hover:bg-surface-soft">
-              <TableCell className="text-ink text-center">{user.name}</TableCell>
-              <TableCell className="text-muted text-center">{user.username}</TableCell>
-              <TableCell className="text-muted text-center">
-                {user.email || <span className="italic text-muted-foreground text-body-xs">Not provided</span>}
+              <TableRow key={user._id}>
+              <TableCell className="text-ink">{user.name}</TableCell>
+              <TableCell className="text-muted font-mono">{user.username}</TableCell>
+              <TableCell className="text-muted">
+                {user.email || <span className="text-muted">Not provided</span>}
               </TableCell>
               {activeTab === 'STUDENT' ? (
-                <TableCell className="text-center text-muted">
-                  {user.roomNo ? `Room ${user.roomNo}` : 'N/A'}
+                <TableCell className="text-muted">
+                  {user.roomNo ? <span className="font-mono">{user.roomNo}</span> : 'N/A'}
                 </TableCell>
               ) : (
-                <TableCell className="text-center text-muted">
+                <TableCell className="text-muted">
                   {user.isPrimaryAdmin ? (
-                    <Badge variant="default" className="text-[10px]">Primary Admin</Badge>
+                    <Badge variant="default">Primary Admin</Badge>
                   ) : (
-                    <div className="flex flex-wrap justify-center gap-1">
+                    <div className="flex flex-wrap gap-1">
                       {user.permissions && user.permissions.length > 0 ? (
                         user.permissions.map(p => (
-                          <Badge key={p} variant="outline" className="text-[10px]">{p.replace('MANAGE_', '')}</Badge>
+                          <Badge key={p} variant="outline">{p.replace('MANAGE_', '')}</Badge>
                         ))
                       ) : (
-                        <span className="text-body-xs italic text-muted">No permissions</span>
+                        <span className="text-muted">No permissions</span>
                       )}
                     </div>
                   )}
                 </TableCell>
               )}
-              <TableCell className="text-center">
+              <TableCell>
                 {user.isActive ? (
                   <span className="text-semantic-success">Active</span>
                 ) : (
                   <span className="text-muted">Inactive</span>
                 )}
               </TableCell>
-              <TableCell className="text-center">
-                <div className="flex items-center justify-center gap-2">
+              <TableCell>
+                <div className="flex items-center gap-2">
                   {user._id !== currentUser?.id && !(user.role === 'ADMIN' && user.username.startsWith('admin@')) && (
                     <>
                       <IconAction icon={Pencil} title="Edit User" tone="primary" onClick={() => setEditingUser(user)} />
@@ -214,7 +214,7 @@ export default function AdminUsers() {
                       )}
                       <button
                         onClick={() => toggleUserStatus(user)}
-                        className={`p-1.5 rounded transition-colors ${user.isActive ? 'text-muted hover:text-(--color-semantic-warning) hover:bg-(--color-semantic-warning)/10' : 'text-semantic-success hover:bg-semantic-success/10'}`} 
+                        className={`inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded transition-colors ${user.isActive ? 'text-muted hover:text-(--color-semantic-warning) hover:bg-(--color-semantic-warning)/10' : 'text-semantic-success hover:bg-semantic-success/10'}`} 
                         title={user.isActive ? "Deactivate User" : "Reactivate User"}
                       >
                         {user.isActive ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
@@ -277,7 +277,7 @@ export default function AdminUsers() {
         title="Delete User"
         message="Are you sure you want to permanently delete this user? Their votes are deleted too, but any issues and reviews they submitted are kept. This action cannot be undone."
         confirmLabel="Delete"
-        confirmClassName="bg-(--color-semantic-error) hover:bg-(--color-semantic-error)/90 border-(--color-semantic-error)"
+        danger
       />
     </div>
   )

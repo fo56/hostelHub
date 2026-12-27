@@ -46,7 +46,7 @@ export function SuggestDishModal({ isOpen, onClose, mealPlan }: { isOpen: boolea
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Suggest a Dish">
-      <div className="p-4 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         <div>
           <label className="block text-body-sm mb-1">Dish Name</label>
           <Input

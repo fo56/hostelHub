@@ -59,7 +59,7 @@ export default function AppTopbar() {
       key={link.to}
       to={link.to}
       className={({ isActive }) =>
-        `px-2 sm:px-3 py-1.5 text-body-sm sm:text-body whitespace-nowrap  rounded transition-colors ${
+        `px-3 py-2 text-body-sm whitespace-nowrap rounded transition-colors ${
           isActive 
             ? 'bg-ink text-canvas' 
             : 'text-muted hover:text-ink hover:bg-surface'
@@ -85,11 +85,11 @@ export default function AppTopbar() {
         variant="tertiary" 
         onClick={handleLogout}
         className={user?.role === 'ADMIN' 
-          ? "text-body-sm text-(--color-semantic-error) hover:bg-(--color-canvas) hover:text-(--color-semantic-error) h-8 px-3"
+          ? "text-muted hover:text-ink gap-2 no-underline!"
           : "text-muted hover:text-ink gap-2 px-2"}
         title="Logout"
       >
-        <LogOut className="w-5 h-5 mr-2" />
+        <LogOut className="w-5 h-5" />
         {user?.role === 'ADMIN' && <span className="hidden sm:inline-block">Logout</span>}
       </Button>
       <ProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
@@ -97,14 +97,14 @@ export default function AppTopbar() {
   ) : null
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-canvas/80 backdrop-blur-md border-b border-hairline">
+    <header className="sticky top-0 z-40 w-full bg-canvas border-b border-hairline">
       <div className="flex h-14 items-center justify-between px-4 sm:px-6 w-full mx-auto">
         
         <div className="flex items-center gap-2 sm:gap-4">
           {/* Mobile Menu Toggle (Hamburger) */}
           {navLinks.length > 0 && (
             <button 
-              className="lg:hidden p-1.5 text-muted hover:text-ink hover:bg-surface rounded transition-colors -ml-2"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-muted hover:text-ink hover:bg-surface rounded transition-colors -ml-2"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle Menu"
             >
@@ -137,14 +137,14 @@ export default function AppTopbar() {
 
       {/* Mobile Menu Dropdown */}
       {isMobileMenuOpen && navLinks.length > 0 && (
-        <div className="lg:hidden absolute top-14 left-0 right-0 bg-canvas border-b border-hairline shadow-lg p-4 flex flex-col gap-2 z-50">
+        <div className="lg:hidden absolute top-14 left-0 right-0 bg-canvas border-b border-hairline p-4 flex flex-col gap-2 z-50">
           {activeLinks.map(link => (
             <NavLink
               key={link.to}
               to={link.to}
               onClick={() => setIsMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `px-4 py-3 text-body  rounded transition-colors ${
+                `px-4 py-3 text-body-sm rounded transition-colors ${
                   isActive 
                     ? 'bg-ink text-canvas' 
                     : 'text-muted hover:text-ink hover:bg-surface-soft'

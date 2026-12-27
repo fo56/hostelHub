@@ -13,14 +13,14 @@ export function CategoryActions({ isActive, iconSize, onToggle, onDelete }: Cate
     <>
       <button
         onClick={onToggle}
-        className={`p-1.5 rounded transition-colors ${isActive ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success)'}`}
+        className={`inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded transition-colors ${isActive ? 'text-muted hover:text-ink hover:bg-surface' : 'text-(--color-semantic-success)'}`}
         title={isActive ? "Deactivate" : "Activate"}
       >
         {isActive ? <Ban size={iconSize} /> : <CheckCircle size={iconSize} />}
       </button>
       <button
         onClick={onDelete}
-        className="p-1.5 text-muted hover:text-(--color-semantic-error) hover:bg-canvas rounded transition-colors"
+        className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 text-muted hover:text-(--color-semantic-error) hover:bg-surface rounded transition-colors"
         title="Delete Permanently"
       >
         <Trash2 size={iconSize} />

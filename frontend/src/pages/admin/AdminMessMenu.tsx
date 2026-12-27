@@ -148,8 +148,8 @@ export default function AdminMessMenu() {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-4 mb-4 mt-2">
         <div>
           <h2 className="text-card-title text-ink">Menu Preview</h2>
-          <p className="text-body-sm mt-1 text-(--color-semantic-warning)">
-            <strong>{totalVoters}/{totalStudents}</strong> have voted. <strong>{requestsNewMenu}</strong> users request for a new menu.
+          <p className="text-body-sm mt-1 text-muted">
+            <strong className="font-mono font-semibold text-ink">{totalVoters}/{totalStudents}</strong> have voted. <strong className="font-mono font-semibold text-ink">{requestsNewMenu}</strong> users request for a new menu.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto mt-3 lg:mt-0">
@@ -167,7 +167,7 @@ export default function AdminMessMenu() {
               onClick={publishMenu}
               disabled={publishing || menu.status !== 'DRAFT'}
               variant={menu.status === 'DRAFT' ? 'primary' : 'secondary'}
-              className="text-body-sm px-6"
+              className="flex-1 sm:flex-none"
             >
               {publishing
                 ? 'Publishing...'
@@ -182,13 +182,12 @@ export default function AdminMessMenu() {
       </div>
 
       {menuVariants.length > 1 && (
-        <div className="flex flex-wrap gap-2 mb-4 animate-fade-in stagger-1">
+        <div className="flex flex-wrap gap-2 mb-4">
           {menuVariants.map((variant) => (
             <Button 
               key={variant._id} 
               variant={menu?._id === variant._id ? "primary" : "secondary"}
               onClick={() => setMenu(variant)}
-              className="text-body-sm"
             >
               {variant.variantLabel || 'Variant'}
             </Button>
@@ -196,7 +195,7 @@ export default function AdminMessMenu() {
         </div>
       )}
 
-      <Card className="overflow-hidden shadow-none border-hairline animate-fade-in stagger-2">
+      <Card className="overflow-hidden">
         {!menu ? (
           <div className="p-8 text-center text-body text-muted">
             No menu generated yet. Click "Generate New Menu" to create one based on current votes.

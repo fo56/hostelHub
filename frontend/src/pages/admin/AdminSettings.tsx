@@ -4,6 +4,7 @@ import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/modal'
 import { Input } from '../../components/ui/input'
+import { Notice } from '../../components/ui/notice'
 import { Select } from '../../components/ui/select'
 import { Textarea } from '../../components/ui/textarea'
 import toast from 'react-hot-toast'
@@ -24,7 +25,7 @@ const sectionLinkColor = (id: string, isActive: boolean) => {
   if (id === 'danger') {
     return isActive ? 'bg-(--color-semantic-error)/10 text-(--color-semantic-error)' : 'text-(--color-semantic-error) hover:bg-surface-soft'
   }
-  return isActive ? 'bg-(--color-primary)/10 text-(--color-primary)' : 'text-ink hover:bg-surface-soft'
+  return isActive ? 'bg-surface-soft text-ink' : 'text-muted hover:text-ink hover:bg-surface-soft'
 }
 
 export default function AdminSettings() {
@@ -242,13 +243,13 @@ export default function AdminSettings() {
 
   return (
     <>
-    <div className="w-full mx-auto pb-24 animate-in fade-in duration-300">
+    <div className="w-full mx-auto pb-24">
       <div className="flex flex-col lg:flex-row gap-8 mt-2">
         {/* Navigation Sidebar */}
         <div className="lg:w-64 shrink-0 hidden lg:block">
-          <div className="sticky top-24 flex flex-col gap-1 border border-hairline p-2 rounded-lg bg-canvas">
+          <div className="sticky top-24 flex flex-col gap-1 border border-hairline p-2 rounded bg-canvas">
             {SECTIONS.map(({ id, label }) => (
-              <a key={id} href={`#${id}`} className={`px-3 py-2 text-body rounded transition-colors ${sectionLinkColor(id, activeSection === id)}`}>{label}</a>
+              <a key={id} href={`#${id}`} className={`px-3 py-2 text-body-sm rounded transition-colors ${sectionLinkColor(id, activeSection === id)}`}>{label}</a>
             ))}
           </div>
         </div>
@@ -257,7 +258,7 @@ export default function AdminSettings() {
         <div className="flex-1 space-y-12">
           {/* General Section */}
           <section id="general" className="scroll-mt-24">
-          <Card className="p-6 shadow-none border-hairline">
+          <Card className="p-4 sm:p-6">
             <h2 className="text-card-title text-ink mb-1">Default User Password</h2>
             <div className="w-full">
               <p className="text-body-xs text-muted mb-4">
@@ -301,7 +302,7 @@ export default function AdminSettings() {
 
           {/* Constraints Section */}
           <section id="constraints" className="scroll-mt-24">
-          <Card className="p-6 shadow-none border-hairline">
+          <Card className="p-4 sm:p-6">
             <h2 className="text-card-title text-ink flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-(--color-primary)" />
               Menu Constraints 
@@ -313,7 +314,7 @@ export default function AdminSettings() {
             <Textarea
               value={constraintsText}
               onChange={(e) => { setConstraintsText(e.target.value); setPreviewErrors([]) }}
-              className="w-full h-40 font-mono text-body-sm"
+              className="w-full h-40 text-body-sm"
               placeholder="Enter your menu rules here..."
             />
 
@@ -324,18 +325,20 @@ export default function AdminSettings() {
             </div>
 
             {previewText && (
-              <div className="mt-8 p-5 bg-surface-soft/50 border border-hairline rounded-lg">
+              <div className="mt-8 p-5 border border-hairline rounded">
                 <h3 className="text-body text-ink mb-2">AI Interpretation</h3>
-                <p className="text-body-sm text-muted italic">{previewText}</p>
+                <p className="text-body-sm text-muted">{previewText}</p>
               </div>
             )}
 
             {previewErrors.length > 0 && (
-              <div role="alert" className="mt-4 p-3 bg-(--color-semantic-error)/10 border border-(--color-semantic-error)/20 rounded-md">
-                <h3 className="text-caption text-(--color-semantic-error) mb-1 uppercase tracking-wider">These rules can't be used yet</h3>
-                <ul className="list-disc list-inside text-body-sm text-(--color-semantic-error)/90 space-y-1">
-                  {previewErrors.map((err, i) => <li key={i}>{err}</li>)}
-                </ul>
+              <div className="mt-4">
+                <Notice tone="error">
+                  <h3 className="font-semibold mb-1">These rules can't be used yet</h3>
+                  <ul className="list-disc list-inside space-y-1">
+                    {previewErrors.map((err, i) => <li key={i}>{err}</li>)}
+                  </ul>
+                </Notice>
               </div>
             )}
             
@@ -363,7 +366,7 @@ export default function AdminSettings() {
       </div>
 
       <Modal isOpen={!!deleteModal} onClose={() => setDeleteModal(null)} title="Confirm Deletion">
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <p className="text-body text-ink mb-4">
             Are you sure you want to permanently delete this category?
           </p>
@@ -397,12 +400,12 @@ export default function AdminSettings() {
     </div>
 
       {/* Frozen Save Bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-canvas/80 backdrop-blur-md border-t border-hairline flex justify-center z-50 pointer-events-none">
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-canvas border-t border-hairline flex justify-center z-50 pointer-events-none">
         <div className="pointer-events-auto w-full max-w-sm">
           <Button 
             onClick={saveSettings} 
             disabled={saving || !hasChanges || !canSaveConstraints}
-            className={`w-full transition-all shadow-none ${hasChanges && canSaveConstraints ? 'bg-ink text-canvas scale-105' : 'bg-surface-soft text-muted'}`}
+            className="w-full"
           >
             {saving ? 'Saving...' : !canSaveConstraints ? 'Preview Rules First' : hasChanges ? 'Save Changes' : 'Saved'}
           </Button>

@@ -22,9 +22,7 @@
   --font-sans: var(--font-primary);
   --font-mono: var(--font-secondary);
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-full: 9999px;
+  --radius: 6px;
 }
 
 @layer base {
@@ -188,25 +186,10 @@
     background-color: var(--theme-text-muted);
   }
 
-  /* Animations */
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  /* Hairline beside a column that stays put while its table scrolls. A border would scroll away. */
+  .sticky-divider {
+    box-shadow: 1px 0 0 0 var(--theme-hairline);
   }
-
-  .animate-fade-in {
-    animation: fadeIn 0.4s ease-out forwards;
-  }
-
-  .stagger-1 { animation-delay: 0.1s; opacity: 0; }
-  .stagger-2 { animation-delay: 0.2s; opacity: 0; }
-  .stagger-4 { animation-delay: 0.4s; opacity: 0; }
 
   @media (prefers-reduced-motion: reduce) {
     * {
@@ -214,12 +197,6 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
-    }
-    
-    .animate-fade-in, 
-    .stagger-1, .stagger-2, .stagger-4 {
-      opacity: 1 !important;
-      transform: none !important;
     }
   }
 }

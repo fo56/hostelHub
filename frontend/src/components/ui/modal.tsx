@@ -50,16 +50,16 @@ export function Modal({ isOpen, onClose, title, children, className, maxWidth = 
   const modalContent = (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div 
-        className="absolute inset-0 bg-black/20 backdrop-blur-[2px] animate-in fade-in duration-200"
+        className="absolute inset-0 bg-black/40"
         onClick={onClose}
       />
-      <div className={`bg-canvas/95 backdrop-blur-md border border-hairline rounded w-full ${maxWidth} max-h-[90vh] overflow-y-auto relative z-10 animate-in fade-in zoom-in-95 duration-200 ${className || ""}`}>
+      <div className={`bg-canvas border border-hairline rounded w-full ${maxWidth} max-h-[90vh] overflow-y-auto relative z-10 ${className || ""}`}>
         {title && (
-          <div className="flex justify-between items-center p-4 border-b border-hairline bg-surface-soft/50 sticky top-0 z-20">
+          <div className="flex justify-between items-center px-4 sm:px-6 py-3 border-b border-hairline bg-canvas sticky top-0 z-20">
             <h2 className="text-card-title">{title}</h2>
             <button 
               onClick={onClose}
-              className="text-muted hover:text-ink transition-colors p-1"
+              className="text-muted hover:text-ink transition-colors p-3 -mr-3"
             >
               <X size={18} />
             </button>

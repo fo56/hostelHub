@@ -12,12 +12,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { AlertCircle, KeyRound, LogOut } from 'lucide-react'
+import { KeyRound, LogOut } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { authService } from '@/services/auth.service'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -91,12 +92,7 @@ export default function ForcePasswordChange() {
           )}
         </div>
 
-        {error && (
-          <div role="alert" className="p-4 border border-(--color-semantic-error) rounded bg-(--color-canvas) flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-(--color-semantic-error) shrink-0 mt-0.5" />
-            <p className="text-body-sm text-(--color-semantic-error)">{error}</p>
-          </div>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {askCurrent && <div className="space-y-1">

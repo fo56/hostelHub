@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
 import { useApi } from '../../../hooks/useApi';
 import { logError } from '../../../lib/logger';
 import { Button } from '../../../components/ui/button';
+import { Notice } from '../../../components/ui/notice';
 import { Select } from '../../../components/ui/select';
 import { Textarea } from '../../../components/ui/textarea';
 
@@ -56,13 +56,8 @@ export function RaiseIssueForm({ onSuccess, onCancel }: RaiseIssueFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 p-4">
-      {error && (
-        <div className="bg-(--color-canvas) border border-(--color-semantic-error) text-(--color-semantic-error) px-4 py-3 rounded text-body-sm flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+    <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-6">
+      {error && <Notice tone="error">{error}</Notice>}
       <div>
         <label htmlFor="category" className="block text-body-sm text-muted mb-1">Issue Category *</label>
         <Select id="category" name="category" value={formData.category} onChange={handleChange} className="w-full">

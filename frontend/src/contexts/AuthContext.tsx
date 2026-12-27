@@ -1,4 +1,5 @@
 import { createContext, useState, useCallback, useEffect } from 'react'
+import { Button } from '../components/ui/button'
 import { authService } from '../services/auth.service'
 import type { UserData } from '../services/auth.service'
 import { logError } from '../lib/logger'
@@ -133,25 +134,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   if (serverUnreachable && !isInitializing) {
     return (
       <div role="alert" className="flex flex-col items-center justify-center min-h-[100vh] w-full gap-4 px-6 text-center">
-        <h1 className="text-lg font-semibold">Can't reach the server</h1>
-        <p className="text-muted max-w-sm">
+        <h1 className="text-headline">Can't reach the server</h1>
+        <p className="text-body text-muted max-w-sm">
           You're still signed in. Check your connection, or wait a moment if the server is starting up, then try again.
         </p>
         <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={retrySession}
-            className="px-4 py-2 rounded-md bg-ink text-canvas font-medium"
-          >
-            Try again
-          </button>
-          <button
-            type="button"
-            onClick={() => { signOutLocally(); setServerUnreachable(false) }}
-            className="px-4 py-2 rounded-md border border-hairline"
-          >
+          <Button type="button" onClick={retrySession}>Try again</Button>
+          <Button type="button" variant="secondary" onClick={() => { signOutLocally(); setServerUnreachable(false) }}>
             Sign out
-          </button>
+          </Button>
         </div>
       </div>
     )

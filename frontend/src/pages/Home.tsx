@@ -16,7 +16,7 @@ const adminSteps = [
 
 function PathCard({ title, steps, children }: { title: string; steps: string[]; children: ReactNode }) {
   return (
-    <section className="border border-hairline rounded p-5 sm:p-6 flex flex-col gap-5">
+    <section className="border border-hairline rounded p-4 sm:p-6 flex flex-col gap-5">
       <h2 className="text-card-title text-ink">{title}</h2>
       <ol className="space-y-3 flex-1">
         {steps.map((step, index) => (
@@ -36,7 +36,7 @@ export default function Home() {
 
   return (
     <div className="flex-1 w-full max-w-4xl mx-auto py-8 sm:py-16">
-      <h1 className="text-headline sm:text-[34px]! text-ink mb-3">Have a say in what your hostel mess serves</h1>
+      <h1 className="text-headline text-ink mb-3">Have a say in what your hostel mess serves</h1>
       <p className="text-body text-muted max-w-2xl mb-8 sm:mb-10">
         Students vote on dishes, the hostel publishes a weekly menu from those votes, and everyone can rate what was served.
       </p>

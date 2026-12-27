@@ -37,7 +37,7 @@ export function DeleteHostel() {
 
   return (
     <>
-      <Card className="p-6 shadow-none border-(--color-semantic-error) bg-(--color-semantic-error)/5">
+      <Card className="p-4 sm:p-6 border-(--color-semantic-error) bg-(--color-semantic-error)/5">
         <h2 className="text-card-title text-(--color-semantic-error) mb-4">Danger Zone</h2>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-body-sm text-ink max-w-2xl">
@@ -53,7 +53,7 @@ export function DeleteHostel() {
       </Card>
 
       <Modal isOpen={deleteHostelModal} onClose={() => setDeleteHostelModal(false)} title="Delete Hostel">
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <p className="text-body text-ink mb-4">
             Are you absolutely sure you want to permanently delete this hostel? All data will be wiped out.
           </p>

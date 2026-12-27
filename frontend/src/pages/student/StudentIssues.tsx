@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { Modal } from '../../components/ui/modal';
 import { Plus, MessageSquare, CheckCircle2, Clock } from 'lucide-react';
-import { formatDate } from '../../lib/utils';
+import { formatDate, priorityVariant } from '../../lib/utils';
 import { logError } from '../../lib/logger';
 import { RaiseIssueForm } from './components/RaiseIssueForm';
 
@@ -69,32 +69,18 @@ export default function StudentIssuesPage() {
     }
   };
 
-  const getPriorityVariant = (priority: string) => {
-    switch (priority) {
-      case 'LOW':
-        return 'success';
-      case 'MEDIUM':
-        return 'warning';
-      case 'HIGH':
-      case 'URGENT':
-        return 'error';
-      default:
-        return 'outline';
-    }
-  };
-
   return (
     <div className="w-full max-w-4xl mx-auto pb-32">
       {/* Header section */}
       <section className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-card-title md:text-headline tracking-tight text-ink leading-tight">My Issues</h1>
+          <h1 className="text-headline text-ink">My Issues</h1>
           <p className="text-body text-muted mt-1">Track the issues you've raised and read admin responses</p>
         </div>
         <Button
           variant="secondary"
           onClick={handleOpenModal}
-          className="whitespace-nowrap flex items-center gap-2 border-hairline hover:bg-surface-soft"
+          className="gap-2"
         >
           <Plus className="w-4 h-4" />
           Raise New Issue
@@ -106,7 +92,7 @@ export default function StudentIssuesPage() {
         {loading ? (
           <div className="py-12 text-center text-muted">Loading your issues...</div>
         ) : issues.length === 0 ? (
-          <div className="py-16 px-4 text-center bg-canvas sm:bg-surface/30 border border-hairline rounded-xl flex flex-col items-center justify-center">
+          <div className="py-16 px-4 text-center bg-canvas border border-hairline rounded flex flex-col items-center justify-center">
             <div className="w-16 h-16 rounded-full bg-surface-soft flex items-center justify-center mb-4 text-muted">
               <MessageSquare className="w-8 h-8" />
             </div>
@@ -121,40 +107,39 @@ export default function StudentIssuesPage() {
             const isClosed = issue.status === 'CLOSED';
             
             return (
-              <div key={issue._id} className="bg-canvas sm:bg-surface/30 border border-hairline rounded-xl overflow-hidden transition-all hover:border-ink/20 flex flex-col">
-                <div className="flex items-center justify-between p-4 border-b border-hairline bg-surface-soft/40">
+              <div key={issue._id} className="bg-canvas border border-hairline rounded overflow-hidden flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b border-hairline">
                   <div className="flex items-center gap-3">
-                    <h3 className={`text-body  capitalize ${isClosed ? 'text-muted line-through decoration-ink/30' : 'text-ink'}`}>
+                    <h3 className={`text-body capitalize ${isClosed ? 'text-muted line-through decoration-ink/30' : 'text-ink'}`}>
                       {issue.category}
                     </h3>
                     <div className="flex gap-2">
-                      <Badge variant={getStatusVariant(issue.status) as any} className="text-[10px] tracking-widest px-2 py-0.5 rounded-sm uppercase">
+                      <Badge variant={getStatusVariant(issue.status) as any}>
                         {issue.status}
                       </Badge>
-                      <Badge variant={getPriorityVariant(issue.priority) as any} className="text-[10px] tracking-widest px-2 py-0.5 rounded-sm uppercase">
+                      <Badge variant={priorityVariant(issue.priority)}>
                         {issue.priority}
                       </Badge>
                     </div>
                   </div>
-                  <div className="text-[11px] font-mono text-muted tracking-wide flex items-center gap-1.5">
+                  <div className="text-body-xs font-mono text-muted flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5" />
                     {formatDate(issue.createdAt)}
                   </div>
                 </div>
 
-                <div className="p-5 flex-grow">
-                  <p className={`text-body leading-relaxed whitespace-pre-wrap ${isClosed ? 'text-muted' : 'text-ink'}`}>
+                <div className="p-4 flex-grow">
+                  <p className={`text-body whitespace-pre-wrap ${isClosed ? 'text-muted' : 'text-ink'}`}>
                     {issue.description}
                   </p>
 
                   {/* Admin Note Box */}
                   {issue.resolverNote && (
-                    <div className="mt-5 bg-surface-soft/80 border border-hairline rounded-lg p-4 flex gap-3 relative">
-                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-(--color-semantic-success) rounded-l-lg" />
+                    <div className="mt-4 bg-surface-soft border border-hairline rounded p-3 flex gap-3">
                       <CheckCircle2 className="w-5 h-5 text-(--color-semantic-success) shrink-0" />
                       <div>
-                        <h4 className="text-[11px] text-muted uppercase tracking-widest mb-1.5">Admin Response</h4>
-                        <p className="text-body-sm text-ink italic leading-relaxed">"{issue.resolverNote}"</p>
+                        <h4 className="text-caption text-muted mb-1">Admin Response</h4>
+                        <p className="text-body-sm text-ink">{issue.resolverNote}</p>
                       </div>
                     </div>
                   )}

@@ -22,7 +22,7 @@ const announceCreated = (createdCount: number) => {
 function SkippedRowsModal({ skipped, onClose }: { skipped: SkippedRow[]; onClose: () => void }) {
   return (
     <Modal isOpen={skipped.length > 0} onClose={onClose} title="Some Rows Were Skipped">
-      <div className="p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         <p className="text-body-sm text-muted">
           No account was made for {skipped.length === 1 ? 'this row' : `these ${skipped.length} rows`}. Fix them and import them again.
         </p>
@@ -92,7 +92,7 @@ function ImportFormModal({
   return (
     <>
       <Modal isOpen={isOpen} onClose={onClose} title={title}>
-        <form onSubmit={submit} className="p-6 space-y-4">
+        <form onSubmit={submit} className="p-4 sm:p-6 space-y-4">
           <div>
             {children}
             <Textarea
@@ -176,14 +176,14 @@ export function BulkCreateModal(props: ImportModalProps) {
       <label className="block text-body-sm mb-1">
         Enter room numbers
       </label>
-      <div className="bg-surface/50 border border-border/50 rounded-lg p-4 mb-4 text-body-sm text-muted">
-        <h4 className="font-medium text-foreground mb-2 flex items-center gap-2">
+      <div className="bg-surface-soft border border-hairline rounded p-4 mb-4 text-body-sm text-muted">
+        <h4 className="font-semibold text-ink mb-2 flex items-center gap-2">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
           How generation works
         </h4>
-        <ul className="space-y-2 list-disc list-inside marker:text-border">
-          <li><strong>Format:</strong> Enter room numbers separated by commas or newlines (e.g. <code className="bg-background px-1 py-0.5 rounded text-xs">101, 102</code>). Ranges are supported (e.g. <code className="bg-background px-1 py-0.5 rounded text-xs">A1-A20</code>).</li>
-          <li><strong>Usernames:</strong> Automatically generated as <code className="bg-background px-1 py-0.5 rounded text-xs">room.index@domain</code> (e.g. <code className="bg-background px-1 py-0.5 rounded text-xs">101.1@hostel</code>).</li>
+        <ul className="space-y-2 list-disc list-inside">
+          <li><strong>Format:</strong> Enter room numbers separated by commas or newlines (e.g. <code className="font-mono text-ink">101, 102</code>). Ranges are supported (e.g. <code className="font-mono text-ink">A1-A20</code>).</li>
+          <li><strong>Usernames:</strong> Automatically generated as <code className="font-mono text-ink">room.index@domain</code> (e.g. <code className="font-mono text-ink">101.1@hostel</code>).</li>
           <li><strong>Passwords:</strong> Uses your hostel's Default Password (configurable in Settings).</li>
           <li><strong>Profiles:</strong> Name and Email are left blank. Students can fill these in upon first login.</li>
         </ul>
