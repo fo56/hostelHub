@@ -78,7 +78,7 @@ export default function ForcePasswordChange() {
           </div>
           <h1 className="text-headline text-ink mb-1">Set your own password</h1>
           <p className="text-muted text-body-sm">
-            Your account was created with a shared password. Choose a new one that only you know to continue.
+            Your current password was set by an admin. Choose a new one that only you know to continue.
           </p>
           {user?.username && (
             <p className="text-muted text-body-sm mt-2 font-mono">{user.username}</p>
