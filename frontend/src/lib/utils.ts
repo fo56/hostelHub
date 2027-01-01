@@ -16,3 +16,7 @@ export function formatDate(dateInput: string | Date, includeTime = false) {
 
   return date.toLocaleString('en-US', options)
 }
+
+/** Badge color for an issue's priority, the same for students and admins. */
+export const priorityVariant = (priority: string): 'success' | 'warning' | 'error' =>
+  priority === 'LOW' ? 'success' : priority === 'MEDIUM' ? 'warning' : 'error';

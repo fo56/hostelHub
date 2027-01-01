@@ -16,7 +16,7 @@ import { Modal } from '../../components/ui/modal';
 import { Textarea } from '../../components/ui/textarea';
 import toast from 'react-hot-toast';
 import { CheckCircle, XCircle } from 'lucide-react';
-import { formatDate } from '../../lib/utils';
+import { formatDate, priorityVariant } from '../../lib/utils';
 
 interface Issue {
   _id: string;
@@ -181,7 +181,7 @@ export default function AdminIssues() {
             <option value="HIGH">High</option>
             <option value="URGENT">Urgent</option>
           </Select>
-          <Button onClick={handleDownloadPdf} variant="secondary" className="h-9 px-4 text-caption whitespace-nowrap">
+          <Button onClick={handleDownloadPdf} variant="secondary">
             Download PDF
           </Button>
         </div>
@@ -196,7 +196,7 @@ export default function AdminIssues() {
       )}
 
       {!loading && filteredIssues.length > 0 && (
-        <Card className="overflow-hidden shadow-none border-hairline flex flex-col">
+        <Card className="overflow-hidden flex flex-col">
           <Pagination
             currentPage={page}
             totalPages={totalPages}
@@ -206,9 +206,9 @@ export default function AdminIssues() {
           />
           <Table>
             <TableHeader>
-              <TableRow className="bg-surface-soft">
+              <TableRow>
                 <SortableHead label="Category" sortKey="category" {...sortProps} />
-                <SortableHead label="Issue" sortKey="description" align="left" className="w-[300px] hover:bg-surface" {...sortProps} />
+                <SortableHead label="Issue" sortKey="description" className="w-[300px] hover:bg-surface" {...sortProps} />
                 <SortableHead label="Raised By" sortKey="raisedByName" {...sortProps} />
                 <SortableHead label="Room No" sortKey="roomNo" {...sortProps} />
                 <SortableHead label="Date" sortKey="createdAt" {...sortProps} />
@@ -219,25 +219,25 @@ export default function AdminIssues() {
             </TableHeader>
             <TableBody>
               {paginatedIssues.map((issue) => (
-                <TableRow key={issue._id} className="transition-colors hover:bg-surface-soft">
-                  <TableCell className="text-center capitalize text-ink">
+                <TableRow key={issue._id}>
+                  <TableCell className="capitalize text-ink">
                     {issue.category}
                   </TableCell>
-                  <TableCell className="max-w-[300px] leading-tight">
+                  <TableCell className="min-w-[200px] max-w-[300px]">
                     <p className={`${issue.status === 'CLOSED' ? 'line-through text-(--color-ink)/50' : 'text-(--color-ink)/80'}`}>
                       {issue.description}
                     </p>
                   </TableCell>
-                  <TableCell className="text-center text-muted">
+                  <TableCell className="text-muted">
                     {reporterName(issue)}
                   </TableCell>
-                  <TableCell className="text-center text-muted font-mono text-body-sm">
+                  <TableCell className="text-muted font-mono">
                     {issue.roomNo}
                   </TableCell>
-                  <TableCell className="text-center text-muted whitespace-nowrap font-mono">
+                  <TableCell className="text-muted whitespace-nowrap font-mono">
                     {formatDate(issue.createdAt)}
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell>
                     <button
                       onClick={() => {
                         if (issue.status === 'CLOSED') {
@@ -249,7 +249,7 @@ export default function AdminIssues() {
                           });
                         }
                       }}
-                      className={`p-1.5 rounded transition-colors ${
+                      className={`inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded transition-colors ${
                         issue.status === 'CLOSED'
                           ? 'text-(--color-semantic-success) hover:bg-(--color-semantic-success)/10'
                           : 'text-muted hover:text-(--color-ink) hover:bg-surface'
@@ -257,18 +257,18 @@ export default function AdminIssues() {
                       title={issue.status === 'CLOSED' ? 'Reopen Issue' : 'Close Issue'}
                     >
                       {issue.status === 'CLOSED' ? (
-                        <CheckCircle className="w-5 h-5" />
+                        <CheckCircle className="w-4 h-4" />
                       ) : (
-                        <XCircle className="w-5 h-5" />
+                        <XCircle className="w-4 h-4" />
                       )}
                     </button>
                   </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant={issue.priority === 'URGENT' || issue.priority === 'HIGH' ? 'error' : 'warning'} className="px-2 py-1 rounded uppercase tracking-wider">
+                  <TableCell>
+                    <Badge variant={priorityVariant(issue.priority)}>
                       {issue.priority}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-center text-muted max-w-[200px] truncate" title={issue.resolverNote || ''}>
+                  <TableCell className="text-muted max-w-[200px] truncate" title={issue.resolverNote || ''}>
                     {issue.resolverNote ? issue.resolverNote : '—'}
                   </TableCell>
                 </TableRow>
@@ -279,7 +279,7 @@ export default function AdminIssues() {
       )}
 
       <Modal isOpen={!!closePrompt} onClose={() => setClosePrompt(null)} title="Resolve Issue">
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <p className="text-body text-ink mb-4">Please provide a closing remark for the student.</p>
           <Textarea
             value={closePrompt?.note || ''}

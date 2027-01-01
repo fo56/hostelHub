@@ -13,7 +13,7 @@ export function TabBar<T extends string>({ tabs, active, onChange, tabClassName 
         <button
           key={value}
           onClick={() => onChange(value)}
-          className={`py-3 px-4 border-b-2 text-body whitespace-nowrap transition-colors -mb-[1px] ${
+          className={`py-3 px-4 border-b-2 text-body-sm whitespace-nowrap transition-colors -mb-[1px] ${
             active === value
               ? 'border-ink text-ink'
               : 'border-transparent text-muted hover:text-ink hover:border-hairline'

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Notice } from '@/components/ui/notice'
 import { PasswordInput } from '@/components/ui/password-input'
 import AuthPage from '@/components/common/AuthPage'
 import { useState } from 'react'
@@ -80,40 +81,36 @@ export default function AdminRegister() {
         </>
       }
     >
-      {error && (
-        <div className="p-3 border border-hairline rounded bg-surface-soft text-body-sm text-ink">
-          {error}
-        </div>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="hostelName" className="block text-body-sm mb-2">Hostel Name</label>
+          <label htmlFor="hostelName" className="block text-body-sm mb-1">Hostel Name</label>
           <Input type="text" id="hostelName" name="hostelName" value={formData.hostelName} onChange={handleChange} placeholder="Enter hostel name" required />
           {formData.hostelName.trim() && (
-            <p className="text-caption text-muted mt-2">
+            <p className="text-body-xs text-muted mt-1">
               Your generated login ID: <span className="font-mono text-ink">admin@{formData.hostelName.toLowerCase().replace(/\s+/g, '').substring(0, 10)}</span>
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="adminName" className="block text-body-sm mb-2">Admin Name</label>
+          <label htmlFor="adminName" className="block text-body-sm mb-1">Admin Name</label>
           <Input type="text" id="adminName" name="adminName" value={formData.adminName} onChange={handleChange} placeholder="Enter admin name" required />
         </div>
 
         <div>
-          <label htmlFor="adminEmail" className="block text-body-sm mb-2">Personal Email (for recovery)</label>
+          <label htmlFor="adminEmail" className="block text-body-sm mb-1">Personal Email (for recovery)</label>
           <Input type="email" id="adminEmail" name="adminEmail" value={formData.adminEmail} onChange={handleChange} placeholder="Enter email address" required />
         </div>
 
         <div>
-          <label htmlFor="adminPassword" className="block text-body-sm mb-2">Password</label>
+          <label htmlFor="adminPassword" className="block text-body-sm mb-1">Password</label>
           <PasswordInput id="adminPassword" name="adminPassword" value={formData.adminPassword} onChange={handleChange} placeholder="Enter password" required />
         </div>
 
         <div>
-          <label htmlFor="confirmPassword" className="block text-body-sm mb-2">Confirm Password</label>
+          <label htmlFor="confirmPassword" className="block text-body-sm mb-1">Confirm Password</label>
           <PasswordInput id="confirmPassword" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="Confirm password" required />
         </div>
 

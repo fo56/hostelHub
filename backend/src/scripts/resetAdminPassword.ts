@@ -9,8 +9,8 @@ import dotenv from 'dotenv';
 dotenv.config({ quiet: true });
 
 import mongoose from 'mongoose';
-import { User } from './models/User';
-import { resetPassword } from './services/password.service';
+import { User } from '../models/User';
+import { resetPassword } from '../services/password.service';
 
 async function main() {
   const username = process.argv[2]?.toLowerCase();

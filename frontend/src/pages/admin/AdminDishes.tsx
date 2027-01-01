@@ -148,7 +148,7 @@ export default function AdminDishes() {
       <div className="flex flex-col-reverse sm:flex-row justify-between items-start sm:items-end border-b border-hairline gap-3 sm:gap-0">
         <TabBar tabs={TABS} active={activeTab} onChange={setActiveTab} />
         <div className="pb-2 w-full sm:w-auto">
-          <Button variant="primary" className="h-9 w-full sm:w-auto" onClick={() => setModal({ type: 'form', dish: null })}>
+          <Button variant="primary" className="w-full sm:w-auto" onClick={() => setModal({ type: 'form', dish: null })}>
             + Add New Dish
           </Button>
         </div>
@@ -159,15 +159,15 @@ export default function AdminDishes() {
       ) : dishes.length === 0 ? (
         <div className="p-8 text-center text-body text-muted">No {EMPTY_LABEL[activeTab]} dishes found.</div>
       ) : (
-        <Card className="overflow-hidden shadow-none border-hairline">
+        <Card className="overflow-hidden">
           <div className="overflow-auto w-full max-h-[75vh] custom-scrollbar">
             <table className="w-full text-left border-collapse">
-              <TableHeader className="sticky top-0 z-20 bg-surface-soft shadow-sm">
+              <TableHeader className="sticky top-0 z-20">
                 <TableRow className="bg-surface-soft hover:bg-surface-soft">
                   <SortableHead
                     label="Name"
                     sortKey="name"
-                    className="hover:bg-surface w-1/4 sticky left-0 z-30 bg-surface-soft shadow-[1px_0_0_0_var(--color-hairline)]"
+                    className="hover:bg-surface w-1/4 sticky left-0 z-30 bg-surface-soft sticky-divider"
                     {...sortProps}
                   />
                   <SortableHead label="Meal Type" sortKey="mealType" {...sortProps} />
@@ -179,17 +179,17 @@ export default function AdminDishes() {
                       <SortableHead label="Health" sortKey="healthScore" {...sortProps} />
                     </>
                   )}
-                  <TableHead className="text-center">Tags</TableHead>
+                  <TableHead>Tags</TableHead>
                   {activeTab === 'ACTIVE' && (
                     <>
-                      <TableHead className="text-center">Rating</TableHead>
+                      <TableHead>Rating</TableHead>
                       <SortableHead label="Votes" sortKey="totalVotes" {...sortProps} />
-                      <TableHead className="text-center">Reviews</TableHead>
+                      <TableHead>Reviews</TableHead>
                     </>
                   )}
                   {activeTab === 'UNDER_REVIEW' && <SortableHead label="Suggested By" sortKey="suggestedBy" {...sortProps} />}
-                  {activeTab === 'INACTIVE' && <TableHead className="text-center">Reason</TableHead>}
-                  <TableHead className="text-center">Actions</TableHead>
+                  {activeTab === 'INACTIVE' && <TableHead>Reason</TableHead>}
+                  <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -201,37 +201,37 @@ export default function AdminDishes() {
                   return (
                     <TableRow
                       key={d._id}
-                      className={`transition-colors hover:bg-surface-soft ${activeTab === 'ACTIVE' ? 'cursor-pointer' : ''}`}
+                      className={`${activeTab === 'ACTIVE' ? 'cursor-pointer' : ''}`}
                       onClick={() => { if (activeTab === 'ACTIVE') openReviews(d) }}
                     >
-                      <TableCell className="text-ink text-center whitespace-nowrap sticky left-0 z-10 bg-canvas group-hover:bg-surface-soft shadow-[1px_0_0_0_var(--color-hairline)]">{d.name}</TableCell>
-                      <TableCell className="text-muted text-center whitespace-nowrap">{d.mealType}</TableCell>
-                      <TableCell className="text-muted text-center"><ItemClassBadge itemClass={d.itemClass} /></TableCell>
-                      <TableCell className="text-muted text-center">{d.category || '-'}</TableCell>
+                      <TableCell className="text-ink whitespace-nowrap sticky left-0 z-10 bg-canvas group-hover:bg-surface-soft sticky-divider">{d.name}</TableCell>
+                      <TableCell className="text-muted whitespace-nowrap">{d.mealType}</TableCell>
+                      <TableCell className="text-muted"><ItemClassBadge itemClass={d.itemClass} /></TableCell>
+                      <TableCell className="text-muted">{d.category || '-'}</TableCell>
                       {activeTab === 'ACTIVE' && (
                         <>
-                          <TableCell className="text-center"><ScoreBar label="Price" score={d.priceScore} /></TableCell>
-                          <TableCell className="text-center"><ScoreBar label="Health" score={d.healthScore} /></TableCell>
+                          <TableCell><ScoreBar label="Price" score={d.priceScore} /></TableCell>
+                          <TableCell><ScoreBar label="Health" score={d.healthScore} /></TableCell>
                         </>
                       )}
-                      <TableCell className={`text-center truncate max-w-[150px] ${compact}`} title={tags}>{tags || '—'}</TableCell>
+                      <TableCell className={`truncate max-w-[150px] ${compact}`} title={tags}>{tags || '—'}</TableCell>
                       {activeTab === 'ACTIVE' && (
                         <>
-                          <TableCell className="text-center font-mono text-data text-semantic-warning">
+                          <TableCell>
                             <StarRating rating={stats?.averageRating?.toFixed(1)} />
                           </TableCell>
-                          <TableCell className="text-center"><VoteCount votes={d.totalVotes} voters={totalVoters} /></TableCell>
-                          <TableCell className="text-center text-muted">{stats?.totalReviews || 0}</TableCell>
+                          <TableCell><VoteCount votes={d.totalVotes} voters={totalVoters} /></TableCell>
+                          <TableCell className="text-muted"><span className="text-data">{stats?.totalReviews || 0}</span></TableCell>
                         </>
                       )}
                       {activeTab === 'UNDER_REVIEW' && (
-                        <TableCell className="text-muted text-center">{d.suggestedBy?.name || '—'}</TableCell>
+                        <TableCell className="text-muted">{d.suggestedBy?.name || '—'}</TableCell>
                       )}
                       {activeTab === 'INACTIVE' && (
-                        <TableCell className="text-muted py-2 text-center truncate max-w-[150px]" title={d.rejectionReason}>{d.rejectionReason || '—'}</TableCell>
+                        <TableCell className="text-muted py-2 truncate max-w-[150px]" title={d.rejectionReason}>{d.rejectionReason || '—'}</TableCell>
                       )}
-                      <TableCell className={`text-center ${compact}`}>
-                        <div className="flex items-center justify-center gap-1">
+                      <TableCell className={`${compact}`}>
+                        <div className="flex items-center gap-1">
                           {activeTab === 'ACTIVE' && (
                             <>
                               <IconAction icon={Ban} title="Deactivate" tone="warning" onClick={() => setModal({ type: 'deactivate', dishId: d._id })} />
@@ -273,7 +273,7 @@ export default function AdminDishes() {
           title="Delete Dish"
           message="Are you sure you want to permanently delete this dish? This action cannot be undone."
           confirmLabel="Delete"
-          confirmClassName="bg-(--color-semantic-error) hover:bg-(--color-semantic-error)/90 border-(--color-semantic-error)"
+          danger
         />
       )}
       {modal?.type === 'approve' && (
@@ -286,7 +286,7 @@ export default function AdminDishes() {
           placeholder="Too expensive to prepare, unhygienic..."
           requiredMessage="Rejection reason is required."
           confirmLabel="Reject"
-          confirmClassName="bg-(--color-semantic-error) hover:bg-(--color-semantic-error)/90 border-(--color-semantic-error)"
+          danger
           onClose={closeModal}
           onConfirm={(reason) => reject(modal.dishId, reason)}
         />
@@ -298,7 +298,6 @@ export default function AdminDishes() {
           placeholder="Out of season, temporarily unavailable..."
           requiredMessage="Deactivation reason is required."
           confirmLabel="Deactivate"
-          confirmClassName="bg-(--color-semantic-warning) hover:bg-(--color-semantic-warning)/90 border-(--color-semantic-warning)"
           onClose={closeModal}
           onConfirm={(reason) => deactivate(modal.dishId, reason)}
         />

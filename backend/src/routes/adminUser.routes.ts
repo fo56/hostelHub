@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import {
   createUser,
-  bulkCreateUsers,
   getUsers,
   deactivateUser,
   reactivateUser,
@@ -9,6 +8,7 @@ import {
   deleteUser,
   updateUser,
 } from '../controllers/adminUser.controller';
+import { bulkCreateUsers } from '../controllers/adminUserImport.controller';
 import { requirePermission } from '../middlewares/requirePermission.middleware';
 
 const router = Router();

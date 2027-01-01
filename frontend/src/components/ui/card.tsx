@@ -18,7 +18,7 @@ const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={`flex flex-col space-y-1.5 p-6 ${className || ''}`}
+    className={`flex flex-col space-y-1.5 p-4 sm:p-6 ${className || ''}`}
     {...props}
   />
 ))
@@ -40,7 +40,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={`p-6 pt-0 text-body ${className || ''}`} {...props} />
+  <div ref={ref} className={`p-4 sm:p-6 pt-0 sm:pt-0 text-body ${className || ''}`} {...props} />
 ))
 CardContent.displayName = "CardContent"
 

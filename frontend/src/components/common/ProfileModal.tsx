@@ -69,15 +69,15 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Profile">
-      <div className="p-4 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         <div>
-          <label className="block text-caption text-(--color-muted) mb-1">Username</label>
-          <div className="w-full px-4 py-2 border border-(--color-hairline) rounded bg-(--color-surface-soft) text-(--color-muted) text-body-sm cursor-not-allowed">
+          <label className="block text-body-sm mb-1">Username</label>
+          <div className="w-full px-3 py-2 border border-(--color-hairline) rounded bg-(--color-surface-soft) text-(--color-muted) text-body-sm cursor-not-allowed">
             {(user as any)?.username || user?.email || 'N/A'}
           </div>
         </div>
         <div>
-          <label className="block text-caption text-(--color-muted) mb-1">Recovery Email (Optional)</label>
+          <label className="block text-body-sm mb-1">Recovery Email (Optional)</label>
           <Input 
             type="email" 
             value={email}
@@ -86,7 +86,7 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
           />
         </div>
         <div>
-          <label className="block text-caption text-(--color-muted) mb-1">Name</label>
+          <label className="block text-body-sm mb-1">Name</label>
           <Input 
             type="text" 
             value={name}
@@ -95,7 +95,7 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
           />
         </div>
         <div>
-          <label className="block text-caption text-(--color-muted) mb-1">New Password (Optional)</label>
+          <label className="block text-body-sm mb-1">New Password (Optional)</label>
           <Input 
             type="password" 
             value={password}
@@ -105,7 +105,7 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
         </div>
         {password && (
           <div>
-            <label className="block text-caption text-(--color-muted) mb-1">Current Password</label>
+            <label className="block text-body-sm mb-1">Current Password</label>
             <Input 
               type="password" 
               value={currentPassword}
@@ -116,7 +116,7 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
         )}
         {password && (
           <div>
-            <label className="block text-caption text-(--color-muted) mb-1">Confirm New Password</label>
+            <label className="block text-body-sm mb-1">Confirm New Password</label>
             <Input 
               type="password" 
               value={confirmPassword}
@@ -126,7 +126,7 @@ export default function ProfileModal({ isOpen, onClose }: { isOpen: boolean, onC
           </div>
         )}
       </div>
-      <div className="p-4 border-t border-(--color-hairline) flex justify-end">
+      <div className="px-4 sm:px-6 py-3 border-t border-(--color-hairline) flex justify-end">
         <Button onClick={handleUpdate} disabled={loading}>
           {loading ? 'Saving...' : 'Save Changes'}
         </Button>

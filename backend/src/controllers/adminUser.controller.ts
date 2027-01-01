@@ -6,67 +6,15 @@ import { ActivityLog } from '../models/ActivityLog';
 import { Hostel } from '../models/Hostel';
 import { StudentVote } from '../models/StudentVote';
 import { RefreshToken } from '../models/RefreshToken';
-import { escapeRegex } from '../utils/text';
 import { resetPassword } from '../services/password.service';
+import {
+  NO_DEFAULT_PASSWORD_MESSAGE,
+  nextAdminUsername,
+  nextStudentUsername,
+  validateGrantedPermissions,
+  type Permission,
+} from '../services/userAccount.service';
 import { clearFailedLogins } from '../middlewares/rateLimit.middleware';
-
-const ALL_PERMISSIONS = ['MANAGE_USERS', 'MANAGE_MENU', 'MANAGE_ISSUES', 'MANAGE_SETTINGS'] as const;
-type Permission = (typeof ALL_PERMISSIONS)[number];
-
-const NO_DEFAULT_PASSWORD_MESSAGE =
-  'Set a default student password in Settings before adding users without a password.';
-
-/**
- * Highest number N already used in usernames of the form `<prefix>N@<domain>`
- * in this hostel, or 0. Counting users instead breaks after a delete: with
- * 101.1 deleted and 101.2 left, a count of 1 hands out 101.2 again.
- */
-const highestUsernameNumber = async (hostelId: mongoose.Types.ObjectId, prefix: string, domain: string): Promise<number> => {
-  const pattern = new RegExp(`^${escapeRegex(prefix)}(\\d+)@${escapeRegex(domain)}$`);
-  const users = await User.find({ hostelId, username: pattern }).select('username').lean();
-  return users.reduce((max, u) => Math.max(max, Number(pattern.exec(u.username)?.[1] ?? 0)), 0);
-};
-
-// Usernames are stored in lower case, so look the room up that way too.
-const nextStudentUsername = async (hostelId: mongoose.Types.ObjectId, roomNo: string | number, domain: string) => {
-  const room = String(roomNo).trim().toLowerCase();
-  return `${room}.${(await highestUsernameNumber(hostelId, `${room}.`, domain)) + 1}@${domain}`;
-};
-
-/** The primary admin is admin@<domain> (number 1); others are secadmin2, secadmin3, ... */
-const nextAdminUsername = async (hostelId: mongoose.Types.ObjectId, domain: string) => {
-  const highest = Math.max(1, await highestUsernameNumber(hostelId, 'secadmin', domain));
-  return `secadmin${highest + 1}@${domain}`;
-};
-
-// The permissions an admin actually holds. The primary admin implicitly holds all of them.
-const effectivePermissions = (admin: { isPrimaryAdmin?: boolean | null; permissions?: string[] | null }): Permission[] =>
-  admin.isPrimaryAdmin ? [...ALL_PERMISSIONS] : ((admin.permissions || []) as Permission[]);
-
-/**
- * Validates a requested permission list for a new or edited admin.
- * Returns the cleaned list, or an error message when the request is not allowed.
- * An admin can only hand out permissions they hold themselves.
- */
-const validateGrantedPermissions = (
-  requested: unknown,
-  grantor: { isPrimaryAdmin?: boolean | null; permissions?: string[] | null }
-): { permissions: Permission[] } | { error: string } => {
-  if (requested === undefined || requested === null) return { permissions: [] };
-  if (!Array.isArray(requested) || requested.some((p) => typeof p !== 'string')) {
-    return { error: 'Permissions must be a list of permission names' };
-  }
-  const unknown = requested.filter((p) => !(ALL_PERMISSIONS as readonly string[]).includes(p));
-  if (unknown.length) {
-    return { error: `Unknown permission: ${unknown.join(', ')}` };
-  }
-  const held = effectivePermissions(grantor);
-  const notHeld = requested.filter((p) => !held.includes(p as Permission));
-  if (notHeld.length) {
-    return { error: `You cannot grant a permission you do not have: ${notHeld.join(', ')}` };
-  }
-  return { permissions: [...new Set(requested as Permission[])] };
-};
 
 // Create user (student or admin)
 export const createUser = async (req: Request, res: Response) => {
@@ -158,146 +106,6 @@ export const createUser = async (req: Request, res: Response) => {
         roomNo: newUser.roomNo,
       },
       rawPassword
-    });
-};
-
-/** A row of a bulk import that made no account. `row` counts from 1. */
-interface SkippedRow {
-  row: number;
-  name?: string;
-  roomNo?: string;
-  reason: string;
-}
-
-// Bulk Create Users. Rows that can't be used are skipped and reported in `skipped`.
-export const bulkCreateUsers = async (req: Request, res: Response) => {
-    const adminId = req.user?._id;
-    const { users } = req.body; // Array of { username, password, name?, role, roomNo? }
-
-    if (!Array.isArray(users)) {
-      return res.status(400).json({ message: 'Users must be an array' });
-    }
-
-    const admin = await User.findById(adminId);
-    if (!admin || admin.role !== 'ADMIN') {
-      return res.status(403).json({ message: 'Only admins can bulk create users' });
-    }
-
-    const hostel = await Hostel.findById(admin.hostelId);
-    if (!hostel) {
-      return res.status(500).json({ message: 'Hostel information not found' });
-    }
-
-    // Refuse the whole import up front if any row would end up with no password,
-    // rather than creating some accounts and silently skipping others.
-    if (!hostel.defaultPassword && users.some((u: any) => !u?.password)) {
-      return res.status(400).json({ message: NO_DEFAULT_PASSWORD_MESSAGE });
-    }
-
-    // Validate admin rows' permissions up front too, so nothing is created if one row is invalid.
-    for (const u of users) {
-      if (u?.role === 'ADMIN') {
-        const result = validateGrantedPermissions(u.permissions, admin);
-        if ('error' in result) return res.status(403).json({ message: result.error });
-      }
-    }
-
-    const createdUsers = [];
-    const skipped: SkippedRow[] = [];
-
-    for (const [index, u] of users.entries()) {
-      const skip = (reason: string) =>
-        skipped.push({
-          row: index + 1,
-          ...(typeof u?.name === 'string' && u.name && { name: u.name }),
-          ...(u?.roomNo && { roomNo: String(u.roomNo) }),
-          reason,
-        });
-
-      if (!u || typeof u !== 'object') {
-        skip('Row is not a user');
-        continue;
-      }
-      let { username, password, name, role = 'STUDENT', roomNo, permissions } = u;
-
-      if (role !== 'STUDENT' && role !== 'ADMIN') {
-        skip('Role must be STUDENT or ADMIN');
-        continue;
-      }
-      if ([username, password].some((v) => v && typeof v !== 'string')) {
-        skip('Username and password must be text');
-        continue;
-      }
-
-      // Generate or format username
-      if (username) {
-        const suffix = `@${hostel.domain}`;
-        if (!username.endsWith(suffix)) {
-          username = `${username}${suffix}`;
-        }
-      } else {
-        if (role === 'ADMIN') {
-          username = await nextAdminUsername(hostel._id, hostel.domain);
-        } else if (roomNo) {
-          username = await nextStudentUsername(hostel._id, roomNo, hostel.domain);
-        } else {
-          skip('Room number is missing');
-          continue;
-        }
-      }
-
-      const existingUser = await User.findOne({ username });
-      if (existingUser) {
-        skip(`Username ${username} is already taken`);
-        continue;
-      }
-
-      const rawPassword = password || hostel.defaultPassword;
-      const passwordHash = await bcrypt.hash(rawPassword, 10);
-
-      const grantedPermissions =
-        role === 'ADMIN' ? (validateGrantedPermissions(permissions, admin) as { permissions: Permission[] }).permissions : [];
-
-      const newUser = new User({
-        hostelId: admin.hostelId,
-        name,
-        username,
-        role,
-        roomNo,
-        permissions: grantedPermissions,
-        passwordHash,
-        // The admin knows this password, so the owner must replace it on first login.
-        mustChangePassword: true
-      });
-
-      try {
-        await newUser.save();
-      } catch (err: any) {
-        // The row itself is at fault. Anything else, such as a lost connection, stops the import.
-        if (err?.name === 'ValidationError') skip('Name, room number or username is not valid');
-        else if (err?.code === 11000) skip(`Username ${username} is already taken`);
-        else throw err;
-        continue;
-      }
-      createdUsers.push({
-        username: newUser.username,
-        rawPassword,
-        name: newUser.name,
-        role: newUser.role,
-        roomNo: newUser.roomNo
-      });
-    }
-
-    await ActivityLog.create({
-      hostelId: admin.hostelId,
-      userId: adminId,
-      action: `Bulk created ${createdUsers.length} users`,});
-
-    return res.status(201).json({
-      message: `${createdUsers.length} users created successfully`,
-      createdCount: createdUsers.length,
-      createdUsers,
-      skipped
     });
 };
 

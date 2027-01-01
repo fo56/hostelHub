@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useApi } from '../../hooks/useApi'
-import { useAuth } from '../../hooks/useAuth'
 import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
 import { Modal } from '../../components/ui/modal'
 import { Input } from '../../components/ui/input'
+import { Notice } from '../../components/ui/notice'
 import { Select } from '../../components/ui/select'
 import { Textarea } from '../../components/ui/textarea'
 import toast from 'react-hot-toast'
-import { Trash2, Plus, Ban, CheckCircle, Sparkles } from 'lucide-react'
-
-const DAYS_OF_WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+import { Sparkles } from 'lucide-react'
+import { DeleteHostel } from './components/settings/DeleteHostel'
+import { MaintenanceSettings } from './components/settings/MaintenanceSettings'
+import { MealPlanSettings } from './components/settings/MealPlanSettings'
 
 const SECTIONS = [
   { id: 'general', label: 'General' },
@@ -24,41 +25,11 @@ const sectionLinkColor = (id: string, isActive: boolean) => {
   if (id === 'danger') {
     return isActive ? 'bg-(--color-semantic-error)/10 text-(--color-semantic-error)' : 'text-(--color-semantic-error) hover:bg-surface-soft'
   }
-  return isActive ? 'bg-(--color-primary)/10 text-(--color-primary)' : 'text-ink hover:bg-surface-soft'
-}
-
-interface CategoryActionsProps {
-  isActive: boolean
-  iconSize: number
-  onToggle: () => void
-  onDelete: () => void
-}
-
-/** Activate/deactivate and delete buttons for a meal or issue category. */
-function CategoryActions({ isActive, iconSize, onToggle, onDelete }: CategoryActionsProps) {
-  return (
-    <>
-      <button
-        onClick={onToggle}
-        className={`p-1.5 rounded transition-colors ${isActive ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success)'}`}
-        title={isActive ? "Deactivate" : "Activate"}
-      >
-        {isActive ? <Ban size={iconSize} /> : <CheckCircle size={iconSize} />}
-      </button>
-      <button
-        onClick={onDelete}
-        className="p-1.5 text-muted hover:text-(--color-semantic-error) hover:bg-canvas rounded transition-colors"
-        title="Delete Permanently"
-      >
-        <Trash2 size={iconSize} />
-      </button>
-    </>
-  )
+  return isActive ? 'bg-surface-soft text-ink' : 'text-muted hover:text-ink hover:bg-surface-soft'
 }
 
 export default function AdminSettings() {
   const { request } = useApi()
-  const { logout } = useAuth()
   const [activeSection, setActiveSection] = useState('general')
   const [settings, setSettings] = useState<any>(null)
   const [initialSettings, setInitialSettings] = useState<any>(null)
@@ -205,30 +176,6 @@ export default function AdminSettings() {
     setDeleteModal(null)
   }
 
-  const [deleteHostelModal, setDeleteHostelModal] = useState(false)
-  const [deleteHostelConfirm, setDeleteHostelConfirm] = useState('')
-  const [deleteHostelPassword, setDeleteHostelPassword] = useState('')
-  const [deletingHostel, setDeletingHostel] = useState(false)
-
-  const handleDeleteHostel = async () => {
-    if (deleteHostelConfirm !== 'DELETE') {
-      toast.error('Please type DELETE to confirm.')
-      return
-    }
-    try {
-      setDeletingHostel(true)
-      await request('/admin/settings/hostel', 'DELETE', { password: deleteHostelPassword })
-      toast.success('Hostel deleted successfully')
-      logout()
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete hostel')
-    } finally {
-      setDeletingHostel(false)
-      setDeleteHostelModal(false)
-      setDeleteHostelPassword('')
-    }
-  }
-
   const toggleMealCategoryActive = (mealIndex: number, catIndex: number) => {
     const newSettings = { ...settings }
     const cat = newSettings.mealPlan[mealIndex].categories[catIndex]
@@ -296,13 +243,13 @@ export default function AdminSettings() {
 
   return (
     <>
-    <div className="w-full mx-auto pb-24 animate-in fade-in duration-300">
+    <div className="w-full mx-auto pb-24">
       <div className="flex flex-col lg:flex-row gap-8 mt-2">
         {/* Navigation Sidebar */}
         <div className="lg:w-64 shrink-0 hidden lg:block">
-          <div className="sticky top-24 flex flex-col gap-1 border border-hairline p-2 rounded-lg bg-canvas">
+          <div className="sticky top-24 flex flex-col gap-1 border border-hairline p-2 rounded bg-canvas">
             {SECTIONS.map(({ id, label }) => (
-              <a key={id} href={`#${id}`} className={`px-3 py-2 text-body rounded transition-colors ${sectionLinkColor(id, activeSection === id)}`}>{label}</a>
+              <a key={id} href={`#${id}`} className={`px-3 py-2 text-body-sm rounded transition-colors ${sectionLinkColor(id, activeSection === id)}`}>{label}</a>
             ))}
           </div>
         </div>
@@ -311,7 +258,7 @@ export default function AdminSettings() {
         <div className="flex-1 space-y-12">
           {/* General Section */}
           <section id="general" className="scroll-mt-24">
-          <Card className="p-6 shadow-none border-hairline">
+          <Card className="p-4 sm:p-6">
             <h2 className="text-card-title text-ink mb-1">Default User Password</h2>
             <div className="w-full">
               <p className="text-body-xs text-muted mb-4">
@@ -331,131 +278,31 @@ export default function AdminSettings() {
 
           {/* Meals Section */}
           <section id="meals" className="scroll-mt-24">
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-          {settings.mealPlan.map((meal: any, mIdx: number) => (
-            <Card key={meal.mealName} className={`p-5 shadow-none border-hairline transition-opacity ${meal.isActive === false ? 'opacity-70 bg-surface-soft' : ''}`}>
-              <div className="flex justify-between items-start mb-4 border-b border-hairline pb-4">
-                <div>
-                  <h2 className={`text-card-title ${meal.isActive !== false ? 'text-ink' : 'text-muted line-through'}`}>{meal.mealName}</h2>
-                  {meal.isActive === false && <p className="text-caption text-(--color-semantic-error) mt-1">MEAL DEACTIVATED</p>}
-                </div>
-                <button 
-                  onClick={() => toggleMealActive(mIdx)}
-                  className={`p-2 rounded transition-colors ${meal.isActive !== false ? 'text-(--color-semantic-warning) hover:bg-canvas' : 'text-(--color-semantic-success) bg-canvas border border-hairline'}`}
-                  title={meal.isActive !== false ? "Deactivate Meal" : "Activate Meal"}
-                >
-                  {meal.isActive !== false ? <Ban size={20} /> : <CheckCircle size={20} />}
-                </button>
-              </div>
-              
-              <div className={`transition-all ${meal.isActive === false ? 'pointer-events-none opacity-50' : ''}`}>
-                <div className="mb-6">
-                  <h3 className="text-body text-muted mb-2">Off-Days (No meal served)</h3>
-                <div className="flex flex-wrap gap-2">
-                  {DAYS_OF_WEEK.map((day, dIdx) => {
-                    const isOff = meal.offDays.includes(dIdx)
-                    return (
-                      <button
-                        key={day}
-                        onClick={() => toggleOffDay(mIdx, dIdx)}
-                        className={`px-3 py-1 text-body-sm rounded-full border transition-colors ${
-                          isOff 
-                            ? 'bg-(--color-semantic-error) text-white border-transparent' 
-                            : 'bg-surface-soft text-muted border-hairline hover:text-ink'
-                        }`}
-                      >
-                        {day}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-body text-muted">Categories</h3>
-                  <button onClick={() => addMealCategory(mIdx)} className="text-primary text-body-sm hover:underline flex items-center gap-1">
-                    <Plus size={14} /> Add Category
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {meal.categories.map((cat: any, cIdx: number) => (
-                    <div key={cIdx} className={`flex items-center justify-between p-2 rounded border ${cat.isActive ? 'bg-surface-soft border-hairline' : 'bg-canvas border-hairline opacity-60'}`}>
-                      <span className={`text-body ${cat.isActive ? 'text-ink' : 'text-muted line-through'}`}>{cat.categoryName}</span>
-                      <div className="flex items-center gap-2">
-                        <CategoryActions
-                          isActive={cat.isActive}
-                          iconSize={16}
-                          onToggle={() => toggleMealCategoryActive(mIdx, cIdx)}
-                          onDelete={() => setDeleteModal({ type: 'mealCat', mealIndex: mIdx, catIndex: cIdx })}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  {meal.categories.length === 0 && <p className="text-body-sm text-muted">No categories defined.</p>}
-                </div>
-              </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+            <MealPlanSettings
+              mealPlan={settings.mealPlan}
+              onToggleMeal={toggleMealActive}
+              onToggleOffDay={toggleOffDay}
+              onAddCategory={addMealCategory}
+              onToggleCategory={toggleMealCategoryActive}
+              onDeleteCategory={(mealIndex, catIndex) => setDeleteModal({ type: 'mealCat', mealIndex, catIndex })}
+            />
           </section>
 
           {/* Maintenance Section */}
           <section id="maintenance" className="scroll-mt-24">
-        <div className="space-y-6">
-          <Card className="p-6 shadow-none border-hairline">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-card-title text-ink">Issue Categories</h2>
-              <p className="text-body-sm text-muted mt-1">Categories students can select when raising an issue.</p>
-            </div>
-            <Button onClick={addIssueCategory} variant="secondary" className="flex items-center gap-2">
-              <Plus size={16} /> Add Category
-            </Button>
-          </div>
-
-          <div className="space-y-3">
-            {settings.issueCategories.map((cat: any, cIdx: number) => (
-              <div key={cIdx} className={`flex items-center justify-between p-3 rounded border ${cat.isActive ? 'bg-surface-soft border-hairline' : 'bg-canvas border-hairline opacity-60'}`}>
-                <span className={`text-body ${cat.isActive ? 'text-ink' : 'text-muted line-through'}`}>{cat.name}</span>
-                <div className="flex items-center gap-3">
-                  <span className="text-body-xs text-muted uppercase">{cat.isActive ? 'Active' : 'Inactive'}</span>
-                  <CategoryActions
-                    isActive={cat.isActive}
-                    iconSize={18}
-                    onToggle={() => toggleIssueCategoryActive(cIdx)}
-                    onDelete={() => setDeleteModal({ type: 'issueCat', catIndex: cIdx })}
-                  />
-                </div>
-              </div>
-            ))}
-            {settings.issueCategories.length === 0 && <p className="text-body-sm text-muted">No categories defined.</p>}
-          </div>
-        </Card>
-
-        <Card className="p-6 shadow-none border-hairline">
-          <h2 className="text-card-title text-ink">General Maintenance Settings</h2>
-          <p className="text-body-sm text-muted mt-1 mb-6">Configure default behaviors for handling student issues.</p>
-          
-          <div>
-            <label className="block text-body-sm text-ink mb-2">Default Closure Remark</label>
-            <Textarea
-              value={settings.defaultResolverNote || ''}
-              onChange={(e) => setSettings({...settings, defaultResolverNote: e.target.value})}
-              className="w-full"
-              rows={3}
-              placeholder="Fixed the issue as requested."
+            <MaintenanceSettings
+              issueCategories={settings.issueCategories}
+              closureRemark={settings.defaultResolverNote || ''}
+              onAddCategory={addIssueCategory}
+              onToggleCategory={toggleIssueCategoryActive}
+              onDeleteCategory={(catIndex) => setDeleteModal({ type: 'issueCat', catIndex })}
+              onClosureRemarkChange={(defaultResolverNote) => setSettings({ ...settings, defaultResolverNote })}
             />
-            <p className="text-caption text-muted mt-2 normal-case tracking-normal">This note will be pre-filled when you resolve or close an issue. You can still edit it before submitting.</p>
-          </div>
-        </Card>
-        </div>
           </section>
 
           {/* Constraints Section */}
           <section id="constraints" className="scroll-mt-24">
-          <Card className="p-6 shadow-none border-hairline">
+          <Card className="p-4 sm:p-6">
             <h2 className="text-card-title text-ink flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-(--color-primary)" />
               Menu Constraints 
@@ -467,7 +314,7 @@ export default function AdminSettings() {
             <Textarea
               value={constraintsText}
               onChange={(e) => { setConstraintsText(e.target.value); setPreviewErrors([]) }}
-              className="w-full h-40 font-mono text-body-sm"
+              className="w-full h-40 text-body-sm"
               placeholder="Enter your menu rules here..."
             />
 
@@ -478,18 +325,20 @@ export default function AdminSettings() {
             </div>
 
             {previewText && (
-              <div className="mt-8 p-5 bg-surface-soft/50 border border-hairline rounded-lg">
+              <div className="mt-8 p-5 border border-hairline rounded">
                 <h3 className="text-body text-ink mb-2">AI Interpretation</h3>
-                <p className="text-body-sm text-muted italic">{previewText}</p>
+                <p className="text-body-sm text-muted">{previewText}</p>
               </div>
             )}
 
             {previewErrors.length > 0 && (
-              <div role="alert" className="mt-4 p-3 bg-(--color-semantic-error)/10 border border-(--color-semantic-error)/20 rounded-md">
-                <h3 className="text-caption text-(--color-semantic-error) mb-1 uppercase tracking-wider">These rules can't be used yet</h3>
-                <ul className="list-disc list-inside text-body-sm text-(--color-semantic-error)/90 space-y-1">
-                  {previewErrors.map((err, i) => <li key={i}>{err}</li>)}
-                </ul>
+              <div className="mt-4">
+                <Notice tone="error">
+                  <h3 className="font-semibold mb-1">These rules can't be used yet</h3>
+                  <ul className="list-disc list-inside space-y-1">
+                    {previewErrors.map((err, i) => <li key={i}>{err}</li>)}
+                  </ul>
+                </Notice>
               </div>
             )}
             
@@ -511,26 +360,13 @@ export default function AdminSettings() {
 
         {/* Danger Zone */}
           <section id="danger" className="scroll-mt-24">
-            <Card className="p-6 shadow-none border-(--color-semantic-error) bg-(--color-semantic-error)/5">
-              <h2 className="text-card-title text-(--color-semantic-error) mb-4">Danger Zone</h2>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <p className="text-body-sm text-ink max-w-2xl">
-                  Permanently delete this hostel and all associated data, including users, dishes, menus, and issues. This action cannot be undone.
-                </p>
-                <Button 
-                  variant="danger"
-                  onClick={() => setDeleteHostelModal(true)}
-                >
-                  Delete Hostel
-                </Button>
-              </div>
-            </Card>
+            <DeleteHostel />
           </section>
         </div>
       </div>
 
       <Modal isOpen={!!deleteModal} onClose={() => setDeleteModal(null)} title="Confirm Deletion">
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <p className="text-body text-ink mb-4">
             Are you sure you want to permanently delete this category?
           </p>
@@ -561,53 +397,15 @@ export default function AdminSettings() {
         </div>
       </Modal>
 
-      <Modal isOpen={deleteHostelModal} onClose={() => setDeleteHostelModal(false)} title="Delete Hostel">
-        <div className="p-6">
-          <p className="text-body text-ink mb-4">
-            Are you absolutely sure you want to permanently delete this hostel? All data will be wiped out.
-          </p>
-          <div className="bg-(--color-semantic-error)/10 text-(--color-semantic-error) p-3 rounded text-body-sm mb-4">
-            <strong>Warning:</strong> This action is irreversible. Please type <strong>DELETE</strong> and enter your password to confirm. Only the primary admin can do this.
-            <div className="mt-3">
-              <Input
-                type="text"
-                placeholder="Type DELETE"
-                value={deleteHostelConfirm}
-                onChange={e => setDeleteHostelConfirm(e.target.value)}
-              />
-            </div>
-            <div className="mt-3">
-              <Input
-                type="password"
-                placeholder="Your password"
-                autoComplete="current-password"
-                value={deleteHostelPassword}
-                onChange={e => setDeleteHostelPassword(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="flex gap-3 justify-end">
-            <Button variant="secondary" onClick={() => setDeleteHostelModal(false)}>Cancel</Button>
-            <Button 
-              variant="danger" 
-              onClick={handleDeleteHostel}
-              disabled={deletingHostel || deleteHostelConfirm !== 'DELETE' || !deleteHostelPassword}
-            >
-              {deletingHostel ? 'Deleting...' : 'Permanently Delete'}
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
     </div>
 
       {/* Frozen Save Bar */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-canvas/80 backdrop-blur-md border-t border-hairline flex justify-center z-50 pointer-events-none">
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-canvas border-t border-hairline flex justify-center z-50 pointer-events-none">
         <div className="pointer-events-auto w-full max-w-sm">
           <Button 
             onClick={saveSettings} 
             disabled={saving || !hasChanges || !canSaveConstraints}
-            className={`w-full transition-all shadow-none ${hasChanges && canSaveConstraints ? 'bg-ink text-canvas scale-105' : 'bg-surface-soft text-muted'}`}
+            className="w-full"
           >
             {saving ? 'Saving...' : !canSaveConstraints ? 'Preview Rules First' : hasChanges ? 'Save Changes' : 'Saved'}
           </Button>

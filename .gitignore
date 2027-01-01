@@ -1,17 +1,18 @@
-# Dependencies (can be reinstalled with npm install)
+# Dependencies (reinstall with npm install)
 node_modules/
-# Environment variables (contain passwords, API keys - NEVER commit these!)
+
+# Environment variables: passwords and API keys, never commit these
 .env
 .env.local
 
-
-# Build outputs (generated files with npm run build)
+# Build output (npm run build)
 dist/
 build/
 
-.DS_Store
-docs/
+# Personal notes and old files, kept on this computer only
+docs/*
+!docs/CODEBASE_KNOWLEDGE.md
 .agents/
-backend/seed.ts
 archive/
-backend/src/scripts/
+
+.DS_Store

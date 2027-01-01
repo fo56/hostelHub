@@ -4,9 +4,9 @@ import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Notice } from '@/components/ui/notice'
 import { PasswordInput } from '@/components/ui/password-input'
 import AuthPage from '@/components/common/AuthPage'
-import { AlertCircle, CheckCircle } from 'lucide-react'
 import { authService } from '@/services/auth.service'
 
 export default function Login() {
@@ -85,29 +85,23 @@ export default function Login() {
       }
     >
       {credentialsSaved && !error && (
-        <div className="p-4 border border-(--color-semantic-success) rounded bg-(--color-canvas) flex items-start gap-3">
-          <CheckCircle className="w-5 h-5 text-(--color-semantic-success) shrink-0 mt-0.5" />
-          <div>
-            <p className="text-body-sm text-(--color-semantic-success)">Saved credentials detected</p>
-            <p className="text-caption text-(--color-semantic-success) mt-1">Your login information has been auto-filled</p>
-          </div>
-        </div>
+        <Notice tone="success">
+          <p>Saved credentials detected</p>
+          <p>Your login information has been auto-filled</p>
+        </Notice>
       )}
 
       {errorDisplay && (
-        <div className="p-4 border border-(--color-semantic-error) rounded bg-(--color-canvas) flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-(--color-semantic-error) shrink-0 mt-0.5" />
-          <div>
-            <p className="text-body-sm text-(--color-semantic-error)">Login failed</p>
-            <p className="text-body-sm text-(--color-semantic-error) mt-1">{errorDisplay}</p>
-          </div>
-        </div>
+        <Notice tone="error">
+          <p>Login failed</p>
+          <p>{errorDisplay}</p>
+        </Notice>
       )}
 
       <div className="space-y-4">
         <form onSubmit={handleLogin} className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="username" className="text-body-sm">Username</Label>
+            <Label htmlFor="username">Username</Label>
             <Input
               id="username"
               type="text"
@@ -140,7 +134,7 @@ export default function Login() {
         <Button
           variant="tertiary"
           onClick={() => navigate('/admin/register')}
-          className="p-0 underline hover:text-ink min-h-0"
+          className="px-0 hover:text-ink"
         >
           Register it
         </Button>

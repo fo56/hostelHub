@@ -110,9 +110,9 @@ export default function StudentDashboard() {
   if (!menu) {
     return (
       <div className="space-y-6 pb-6 w-full">
-        <div className="bg-canvas sm:rounded border-y sm:border-x border-(--color-hairline) p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
+        <div className="bg-canvas border border-hairline rounded p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[400px]">
           <div className="mb-4 text-muted flex justify-center"><Utensils className="w-12 h-12" /></div>
-          <h2 className="text-card-title md:text-headline mb-2 text-ink">No Menu Published Yet</h2>
+          <h2 className="text-headline mb-2 text-ink">No Menu Published Yet</h2>
           <p className="text-body text-muted max-w-md mx-auto">
             The mess admin hasn't published this week's menu yet. Please check back later once it's finalized!
           </p>
@@ -125,18 +125,18 @@ export default function StudentDashboard() {
     <div className="space-y-6 pb-6 w-full">
 
       {/* Today's Menu & Rating Section */}
-      <Card className="overflow-hidden shadow-none border-hairline">
-        <div className="p-4 border-b bg-surface-soft flex items-start sm:items-center justify-between gap-4">
+      <Card className="overflow-hidden">
+        <div className="p-4 border-b border-hairline flex items-start sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-card-title text-ink leading-tight">Today's Menu & Ratings</h2>
-            <p className="text-caption text-muted mt-1">{formatDate(new Date())}</p>
+            <p className="text-body-xs font-mono text-muted mt-1">{formatDate(new Date())}</p>
           </div>
           <Button
             onClick={() => navigate('/student/voting/status')}
-            className="whitespace-nowrap flex-shrink-0 flex items-center gap-1.5 shadow-sm hover:-translate-y-0.5 active:translate-y-0 transition-all bg-ink text-canvas hover:bg-ink/90"
+            className="shrink-0 gap-1.5"
           >
             <span className="hidden sm:inline">Vote for Menu</span>
-            <span className="sm:hidden px-1 text-caption tracking-wide">VOTE</span>
+            <span className="sm:hidden">Vote</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -149,9 +149,9 @@ export default function StudentDashboard() {
             const rotatingItems = served.rotatingItems?.map((r: any) => r.item).filter(Boolean) || []
 
             return (
-              <div key={mealData.mealName} className="flex flex-col bg-canvas sm:bg-surface/30 border border-hairline rounded-xl overflow-hidden hover:border-ink/20 transition-all">
+              <div key={mealData.mealName} className="flex flex-col bg-canvas border border-hairline rounded overflow-hidden">
                 <div
-                  className="flex items-center justify-between p-4 shrink-0 cursor-pointer sm:cursor-default border-b border-hairline bg-surface-soft/50 sm:bg-transparent"
+                  className="flex items-center justify-between p-4 shrink-0 cursor-pointer sm:cursor-default border-b border-hairline"
                   onClick={() => setExpandedMeal(expandedMeal === mealData.mealName ? '' : mealData.mealName)}
                 >
                   <h3 className="text-body m-0 flex items-center gap-2 text-ink capitalize">
@@ -159,15 +159,15 @@ export default function StudentDashboard() {
                     <ChevronDown className={`w-4 h-4 text-muted transition-transform sm:hidden ${expandedMeal === mealData.mealName ? 'rotate-180' : ''}`} />
                   </h3>
                   {served.status === 'CLOSED' && (
-                    <span className="text-[10px] tracking-wide bg-(--color-semantic-error)/10 text-(--color-semantic-error) px-2 py-1 rounded uppercase">CLOSED</span>
+                    <span className="text-caption text-muted border border-hairline px-2 py-1 rounded">CLOSED</span>
                   )}
                 </div>
 
                 <div className={`p-4 flex-grow flex-col ${expandedMeal === mealData.mealName ? 'flex' : 'hidden sm:flex'}`}>
                   {served.status === 'CLOSED' ? (
-                    <p className="text-body text-muted italic flex-grow">Mess is closed for this meal.</p>
+                    <p className="text-body text-muted flex-grow">Mess is closed for this meal.</p>
                   ) : rotatingItems.length === 0 ? (
-                    <p className="text-body text-muted italic flex-grow">Fixed menu items only.</p>
+                    <p className="text-body text-muted flex-grow">Fixed menu items only.</p>
                   ) : (
                     <div className="flex flex-col gap-3 flex-grow">
                       {rotatingItems.map((dish: any, index: number) => {
@@ -176,25 +176,25 @@ export default function StudentDashboard() {
                           <div key={dish._id} className={index > 0 ? "pt-3 border-t border-hairline" : ""}>
                             <button
                               onClick={() => setExpandedDishes(prev => ({ ...prev, [dish._id]: !prev[dish._id] }))}
-                              className="w-full flex justify-between items-center text-left focus:outline-none group"
+                              className="w-full flex justify-between items-center min-h-11 sm:min-h-8 text-left group"
                             >
                               <p className="text-body text-ink leading-tight group-hover:text-ink transition-colors">
                                 {dish.name}
                               </p>
-                              <span className="text-caption tracking-wide px-2 py-1 rounded bg-surface-soft group-hover:bg-hairline transition-colors ml-2 shrink-0">
+                              <span className="text-caption px-2 py-1 rounded border border-hairline group-hover:bg-surface-soft transition-colors ml-2 shrink-0">
                                 {isExpanded ? 'CLOSE' : 'RATE'}
                               </span>
                             </button>
 
                             {isExpanded && (
-                              <div className="space-y-4 mt-4 animate-in slide-in-from-top-2 duration-200 fade-in">
+                              <div className="space-y-4 mt-4">
                                 <div>
                                   <div className="flex gap-2 justify-between">
                                     {[1, 2, 3, 4, 5].map((star) => (
                                       <button
                                         key={star}
                                         onClick={() => handleRate(dish._id, star)}
-                                        className={`flex-1 h-9 rounded border flex items-center justify-center font-mono text-data transition-all focus:outline-none ${star <= (ratings[dish._id] || 0) ? 'bg-ink text-canvas border-ink scale-105' : 'bg-surface-soft text-ink border-hairline hover:border-ink/50'}`}
+                                        className={`flex-1 h-11 sm:h-10 rounded border flex items-center justify-center font-mono text-data transition-colors ${star <= (ratings[dish._id] || 0) ? 'bg-ink text-canvas border-ink' : 'bg-canvas text-ink border-hairline hover:border-ink/50'}`}
                                       >
                                         {star}
                                       </button>
@@ -208,13 +208,13 @@ export default function StudentDashboard() {
                                     placeholder="Write a review..."
                                     value={comments[dish._id] || ''}
                                     onChange={(e) => setComments(prev => ({ ...prev, [dish._id]: e.target.value }))}
-                                    className="w-full text-body-sm h-9 bg-surface-soft"
+                                    className="w-full"
                                   />
                                   <Button
                                     variant="primary"
                                     onClick={() => submitRating(mealData.mealName, dish._id)}
                                     disabled={!ratings[dish._id] || submitting}
-                                    className="w-full justify-center transition-all h-9 text-caption"
+                                    className="w-full"
                                   >
                                     Submit Review
                                   </Button>
@@ -234,17 +234,17 @@ export default function StudentDashboard() {
       </Card>
 
       {/* Full Weekly Menu */}
-      <Card className="overflow-hidden shadow-none border-hairline">
-        <div className="p-4 border-b bg-surface-soft">
+      <Card className="overflow-hidden">
+        <div className="p-4 border-b border-hairline">
           <h2 className="text-card-title text-ink leading-tight">Weekly Menu</h2>
           {menu.generatedAt && (
-            <p className="text-caption text-muted mt-1">Generated: <span className="font-mono text-data">{formatDate(menu.generatedAt)}</span></p>
+            <p className="text-body-xs text-muted mt-1">Generated: <span className="font-mono">{formatDate(menu.generatedAt)}</span></p>
           )}
         </div>
         <Table className="table-fixed min-w-[800px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px] lg:w-[120px] sticky left-0 bg-surface-soft z-10 border-r border-hairline">Day</TableHead>
+              <TableHead className="w-[100px] lg:w-[120px] sticky left-0 bg-surface-soft z-10 sticky-divider">Day</TableHead>
               {menu.meals.map((m: any) => (
                 <TableHead key={m.mealName}>{m.mealName}</TableHead>
               ))}
@@ -253,16 +253,16 @@ export default function StudentDashboard() {
           <TableBody>
             {MENU_DAYS.map((day, index) => (
               <TableRow key={day}>
-                <TableCell className="text-body text-ink sticky left-0 bg-canvas z-10 border-r border-hairline">{day}</TableCell>
+                <TableCell className="text-ink sticky left-0 bg-canvas z-10 sticky-divider align-top">{day}</TableCell>
                 {menu.meals.map((meal: any) => {
                   const item = meal.slots?.[index]
                   const rotatingNames = item?.rotatingItems?.map((r: any) => r.item?.name).filter(Boolean) || []
                   const fixedNames = item?.fixedItems?.map((d: any) => d.name).filter(Boolean) || []
 
                   return (
-                    <TableCell key={meal.mealName} className="text-body text-ink align-top py-2">
+                    <TableCell key={meal.mealName} className="text-ink align-top">
                       {(rotatingNames.length > 0 || fixedNames.length > 0) ? (
-                        <div className="whitespace-normal leading-tight">
+                        <div className="whitespace-normal">
                           {rotatingNames.length > 0 && (
                             <span className="text-ink">{rotatingNames.join(', ')}</span>
                           )}

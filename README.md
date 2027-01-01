@@ -121,7 +121,7 @@ cd backend && npm test    # the first run downloads a MongoDB binary
 cd frontend && npm test
 ```
 
-GitHub Actions runs type checks, both test suites and the builds on every pull request to `main`.
+GitHub Actions runs both test suites and both builds, which also check the types, on every pull request.
 
 ## Deployment
 
@@ -148,12 +148,13 @@ npm run reset-admin-password -- admin@yourhostel
 ```
 backend/                  API: routes, middlewares, controllers, services, models
   seed/                   Test database (npm run seed)
+  src/scripts/            Commands run by hand: password reset, one-off migration
   src/tests/              Unit and integration tests
 frontend/                 React site: pages, components, hooks, contexts
-codebase-analysis-docs/   How the code works, for developers
+docs/                     How the code works, for developers
 ```
 
 ## Documentation
-- [Codebase knowledge](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md): architecture, the main flows, data model, API routes and [what to know before changing code](codebase-analysis-docs/CODEBASE_KNOWLEDGE.md#before-you-change-code)
+- [Codebase knowledge](docs/CODEBASE_KNOWLEDGE.md): architecture, the main flows, data model, API routes and [what to know before changing code](docs/CODEBASE_KNOWLEDGE.md#before-you-change-code)
 
 Protected API routes need an `Authorization: Bearer <token>` header with the access token from `POST /api/auth/login`.

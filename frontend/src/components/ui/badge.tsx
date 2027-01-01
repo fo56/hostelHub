@@ -29,7 +29,7 @@ function Badge({ className, variant = "default", ...props }: BadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center text-caption px-2.5 py-1 rounded ${variantClasses} ${className || ""}`}
+      className={`inline-flex items-center text-caption px-2 py-1 rounded ${variantClasses} ${className || ""}`}
       {...props}
     />
   )

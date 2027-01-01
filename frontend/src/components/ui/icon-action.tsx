@@ -20,7 +20,7 @@ export function IconAction({ icon: Icon, title, tone, onClick }: IconActionProps
   return (
     <button
       onClick={(e) => { e.stopPropagation(); onClick() }}
-      className={`p-1.5 text-muted rounded transition-colors ${TONES[tone]}`}
+      className={`inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 text-muted rounded transition-colors ${TONES[tone]}`}
       title={title}
     >
       <Icon className="w-4 h-4" />

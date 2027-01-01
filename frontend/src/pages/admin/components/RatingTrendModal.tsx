@@ -35,7 +35,7 @@ export default function RatingTrendModal({ isOpen, onClose, trendStats }: Rating
               />
               <YAxis stroke="var(--color-muted)" fontSize={12} domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tickLine={false} axisLine={false} />
               <Tooltip 
-                contentStyle={{ backgroundColor: 'var(--color-canvas)', border: '1px solid var(--color-hairline)', borderRadius: '4px', padding: '4px 8px' }}
+                contentStyle={{ backgroundColor: 'var(--color-canvas)', border: '1px solid var(--color-hairline)', borderRadius: '6px', padding: '4px 8px' }}
                 itemStyle={{ fontWeight: 500, fontSize: '12px' }}
               />
               <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} iconType="circle" iconSize={8} />

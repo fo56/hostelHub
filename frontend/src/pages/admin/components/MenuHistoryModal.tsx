@@ -4,6 +4,7 @@ import { Calendar, Trash2 } from 'lucide-react'
 import { useApi } from '../../../hooks/useApi'
 import { MENU_DAYS } from '../../../lib/constants'
 import { formatDate } from '../../../lib/utils'
+import { Badge } from '../../../components/ui/badge'
 import { Button } from '../../../components/ui/button'
 import { IconAction } from '../../../components/ui/icon-action'
 import { Modal } from '../../../components/ui/modal'
@@ -64,7 +65,7 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-card-title text-ink">{viewingPastMenu.variantLabel || 'Standard Menu'}</h3>
-                  <span className="text-body text-muted flex items-center gap-2">
+                  <span className="text-body-sm text-muted flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-primary" />
                     Effective From: {formatDate(viewingPastMenu.effectiveFrom)} 
                     {viewingPastMenu.effectiveTo ? ` - ${formatDate(viewingPastMenu.effectiveTo)}` : ' - Present'}
@@ -73,10 +74,10 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                 <Button variant="secondary" onClick={() => setViewingPastMenu(null)}>Back to History</Button>
               </div>
               
-              <div className="overflow-x-auto overflow-y-auto max-h-[65vh] w-full border border-hairline rounded-lg mt-2">
+              <div className="overflow-x-auto overflow-y-auto max-h-[65vh] w-full border border-hairline rounded mt-2">
                 <Table className="table-fixed min-w-[800px]">
                   <TableHeader>
-                    <TableRow className="bg-surface-soft">
+                    <TableRow>
                       <TableHead className="w-[100px] lg:w-[120px]">Day</TableHead>
                       {viewingPastMenu.meals.map((meal: any) => (
                         <TableHead key={meal.mealName}>{meal.mealName}</TableHead>
@@ -85,7 +86,7 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                   </TableHeader>
                   <TableBody>
                     {MENU_DAYS.map((day, index) => (
-                      <TableRow key={day} className="transition-colors hover:bg-surface-soft">
+                      <TableRow key={day}>
                         <TableCell className="text-ink">{day}</TableCell>
                         {viewingPastMenu.meals.map((meal: any) => {
                           const slot = meal.slots?.[index];
@@ -94,16 +95,16 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                           const fixedNames = slot.fixedItems?.map((d: any) => d.name) || [];
                           
                           return (
-                            <TableCell key={meal.mealName} className="text-body-sm border-l border-hairline align-top py-2">
+                            <TableCell key={meal.mealName} className="text-body-sm align-top py-2">
                               {(fixedNames.length > 0 || (slot.rotatingItems && slot.rotatingItems.length > 0)) ? (
                                 <div className="flex flex-col gap-1">
                                   {slot.rotatingItems?.map((r: any, i: number) => {
                                     const name = r.item?.name || r.item?.dishId?.name;
                                     if (!name) return null;
-                                    return <span key={`rot-${i}`} className="text-ink whitespace-normal text-body opacity-100">{name}</span>
+                                    return <span key={`rot-${i}`} className="text-ink whitespace-normal">{name}</span>
                                   })}
                                   {fixedNames.map((name: string, i: number) => (
-                                    <span key={`fix-${i}`} className="text-body whitespace-normal text-ink">{name}</span>
+                                    <span key={`fix-${i}`} className="whitespace-normal text-muted">{name}</span>
                                   ))}
                                 </div>
                               ) : (
@@ -124,14 +125,14 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                 View past published menus or delete old ones to reset generation history.
               </p>
               <div className="flex flex-col">
-                <div className="overflow-x-auto overflow-y-auto max-h-[60vh] w-full border border-hairline rounded-lg bg-canvas">
+                <div className="overflow-x-auto overflow-y-auto max-h-[60vh] w-full border border-hairline rounded bg-canvas">
                   <Table>
                         <TableHeader className="bg-surface-soft">
                           <TableRow>
                             <TableHead>Effective Period</TableHead>
                             <TableHead>Variant Name</TableHead>
-                            <TableHead className="text-center">Status</TableHead>
-                            <TableHead className="text-center">Actions</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Actions</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -139,16 +140,16 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                             historyMenus.map(hMenu => (
                               <TableRow 
                                 key={hMenu._id} 
-                                className="transition-colors hover:bg-surface-soft cursor-pointer"
+                                className="cursor-pointer"
                                 onClick={() => setViewingPastMenu(hMenu)}
                               >
                                 <TableCell className="text-ink whitespace-nowrap">
-                                  <div className="text-caption text-muted flex items-center gap-2">
-                                    <span className="bg-canvas px-1.5 py-0.5 rounded border border-hairline">
+                                  <div className="text-muted font-mono flex items-center gap-2">
+                                    <span className="text-ink">
                                       {hMenu.effectiveFrom ? formatDate(hMenu.effectiveFrom) : 'N/A'}
                                     </span>
                                     to
-                                    <span className="bg-canvas px-1.5 py-0.5 rounded border border-hairline">
+                                    <span className="text-ink">
                                       {hMenu.effectiveTo ? formatDate(hMenu.effectiveTo) : 'Present'}
                                     </span>
                                   </div>
@@ -156,15 +157,10 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                                 <TableCell className="text-muted text-body-sm">
                                   {hMenu.variantLabel || 'Standard Menu'}
                                 </TableCell>
-                                <TableCell className="text-center">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px]  border ${
-                                    hMenu.status === 'PUBLISHED' ? 'border-[var(--color-semantic-success)] text-[var(--color-semantic-success)] bg-[var(--color-semantic-success)]/10' :
-                                    'border-muted text-muted bg-surface-soft'
-                                  }`}>
-                                    {hMenu.status}
-                                  </span>
+                                <TableCell>
+                                  <Badge variant={hMenu.status === 'PUBLISHED' ? 'success' : 'outline'}>{hMenu.status}</Badge>
                                 </TableCell>
-                                <TableCell className="text-center">
+                                <TableCell>
                                   {hMenu.status !== 'PUBLISHED' && (
                                     <IconAction icon={Trash2} title="Delete from History" tone="error" onClick={() => setMenuToDelete(hMenu._id)} />
                                   )}
@@ -173,7 +169,7 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
                             ))
                           ) : (
                             <TableRow>
-                              <TableCell colSpan={5} className="text-center py-8 text-muted">
+                              <TableCell colSpan={5} className="py-8 text-muted">
                                 No published history found.
                               </TableCell>
                             </TableRow>
@@ -194,7 +190,7 @@ export function MenuHistoryModal({ onClose, onDeleted }: MenuHistoryModalProps) 
           </p>
           <div className="flex justify-end gap-3 mt-4">
             <Button variant="secondary" onClick={() => setMenuToDelete(null)}>Cancel</Button>
-            <Button variant="primary" className="bg-[var(--color-semantic-error)] text-white hover:bg-[var(--color-semantic-error)]/90 border-transparent" onClick={() => handleDeleteMenu(menuToDelete!)}>
+            <Button variant="danger" onClick={() => handleDeleteMenu(menuToDelete!)}>
               Delete Menu
             </Button>
           </div>

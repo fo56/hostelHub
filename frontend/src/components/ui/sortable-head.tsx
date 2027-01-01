@@ -6,7 +6,6 @@ interface SortableHeadProps {
   sortKey: string
   sortConfig: SortConfig
   onSort: (key: string) => void
-  align?: 'center' | 'left'
   className?: string
 }
 
@@ -16,18 +15,16 @@ export function SortableHead({
   sortKey,
   sortConfig,
   onSort,
-  align = 'center',
   className = 'hover:bg-surface',
 }: SortableHeadProps) {
   const arrow = sortConfig?.key === sortKey ? (sortConfig.direction === 'asc' ? '↑' : '↓') : ''
-  const centered = align === 'center'
 
   return (
     <TableHead
-      className={`${centered ? 'text-center' : ''} cursor-pointer transition-colors ${className}`}
+      className={`cursor-pointer transition-colors ${className}`}
       onClick={() => onSort(sortKey)}
     >
-      <div className={`flex items-center gap-1 ${centered ? 'justify-center' : ''}`}>
+      <div className="flex items-center gap-1">
         {label} <span className="w-3 inline-block text-center">{arrow}</span>
       </div>
     </TableHead>
